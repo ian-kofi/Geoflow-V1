@@ -353,14 +353,15 @@ export const SPATIAL_NODE_TYPES = {
     label: 'Cut to Outline',
     category: 'raster',
     icon: 'crop',
-    description: 'Keeps only the part of an image inside an outline (connect the outline to Mask). GIS term: clip raster.',
+    description: 'Keeps only the part of an image, roads, rivers, buildings or other shapes inside an outline. Connect what you want to cut to Data, and the outline to Mask. Anything crossing the outline is cut at it. GIS term: clip.',
+    // The Data input keeps the id 'raster' so workflows saved earlier still connect to it.
     inputs: [
-      { id: 'raster', label: 'Raster' },
+      { id: 'raster', label: 'Data' },
       { id: 'mask', label: 'Mask' },
     ],
     defaults: { crop: true },
-    params: [{ key: 'crop', label: 'Trim away the empty edges', type: 'toggle' }],
-    summary: () => 'Image inside the outline',
+    params: [{ key: 'crop', label: 'Trim away the empty edges', type: 'toggle', hint: 'Only applies to images.' }],
+    summary: () => 'Only what is inside the outline',
   },
   ZonalStatsNode: {
     label: 'Average per Area',

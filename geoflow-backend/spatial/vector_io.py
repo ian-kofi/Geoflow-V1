@@ -60,18 +60,19 @@ def geometry_kinds(gdf):
     return kinds
 
 
-def render_vector(gdf, name, tag, column=None, cmap="viridis", outline=None):
+def render_vector(gdf, name, tag, column=None, cmap="viridis", outline=None, color=None):
     """Draws a preview PNG of the shapes and returns its file name.
 
     If `column` is given, features are coloured by that attribute using the `cmap` colour
-    scale. `outline` is an optional outline drawn faintly underneath for context.
+    scale. Otherwise they're drawn in `color`, or light blue if that isn't given. `outline`
+    is an optional outline drawn faintly underneath for context.
     """
     minx, miny, maxx, maxy = gdf.total_bounds
     pad = max(maxx - minx, maxy - miny, 1e-4) * 0.04
     fig, ax = new_map_figure((minx - pad, miny - pad, maxx + pad, maxy + pad))
     if outline is not None:
         outline.boundary.plot(ax=ax, color=BOUNDARY_EDGE, linewidth=0.8, alpha=0.6)
-    style = {"column": column, "cmap": cmap} if column else {"color": PREVIEW_COLOR}
+    style = {"column": column, "cmap": cmap} if column else {"color": color or PREVIEW_COLOR}
     kinds = geometry_kinds(gdf)
     if "polygon" in kinds:
         polys = gdf[gdf.geometry.geom_type.str.contains("Polygon")]
@@ -91,15 +92,16 @@ def render_vector(gdf, name, tag, column=None, cmap="viridis", outline=None):
 def column_legend(gdf, column, cmap, label):
     """A colour scale legend for features coloured by a number column.
 
-    It includes the colour scale's name, so later nodes can keep using the same colours.
+    It includes the column and colour scale names, so later nodes can keep the same colours.
     """
     values = gdf[column].astype(float)
     return {"type": "continuous", "label": label, "unit": "", "min": float(np.nanmin(values)),
             "max": float(np.nanmax(values)), "colors": [to_hex(colormaps[cmap](i / 7)) for i in range(8)],
-            "cmap": cmap}
+            "cmap": cmap, "column": column}
 
 
-def vector_result(gdf, name, tag, column=None, cmap="viridis", legend_label=None, details=None, outline=None):
+def vector_result(gdf, name, tag, column=None, cmap="viridis", legend_label=None, details=None, outline=None,
+                  color=None):
     """Saves a vector result with its preview and returns the fields the node sends back.
 
     If the result is made only of shapes (polygons), it's also passed on as an outline. That
@@ -110,7 +112,7 @@ def vector_result(gdf, name, tag, column=None, cmap="viridis", legend_label=None
         raise InputError("The result is empty. No features matched.")
     gdf = gdf.to_crs(epsg=4326)
     path = write_vector(gdf, name, tag)
-    image = render_vector(gdf, name, tag, column=column, cmap=cmap, outline=outline)
+    image = render_vector(gdf, name, tag, column=column, cmap=cmap, outline=outline, color=color)
     minx, miny, maxx, maxy = (float(v) for v in gdf.total_bounds)
     bounds = [miny, maxy, minx, maxx]
     kinds = geometry_kinds(gdf)

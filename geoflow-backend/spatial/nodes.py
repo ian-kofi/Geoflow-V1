@@ -20,10 +20,11 @@ from rasterio.warp import reproject, transform_bounds
 from scipy import ndimage
 
 from . import hydrology, raster_ops, stac, terrain, vector_ops
-from .common import Context, InputError
+from .common import VECTOR_KEYS, Context, InputError
 from .raster_io import (MAX_PIXELS, Raster, align_to, category_colors, pixel_size_m, preview_like, raster_result,
                         read_raster, resolution_label)
 from .vector_io import read_vector, vector_result
+from plotting import LAYER_COLORS
 
 RASTER_EXTENSIONS = (".tif", ".tiff", ".img", ".vrt", ".jp2")
 VECTOR_EXTENSIONS = (".geojson", ".json", ".gpkg", ".kml", ".shp", ".fgb", ".zip")
@@ -302,7 +303,14 @@ def reclassify(ctx: Context):
 
 
 def clip_raster(ctx: Context):
-    """Cut to Outline: keeps only the part of a raster inside an outline."""
+    """Cut to Outline: keeps only the part of whatever is connected that's inside an outline.
+
+    Works on rasters and on vector data. Lines and shapes that cross the outline are cut at it.
+    """
+    if not ctx.inputs("mask"):
+        raise InputError("Connect an Outline node to the Mask input, so there's an area to cut to.")
+    if not any(ctx.safe_path(p.get("rasterPath")) for p in ctx.inputs("raster")):
+        return _cut_vector(ctx)
     raster = ctx.raster_input("raster")
     mask = ctx.vector_input("mask", label="an outline (for example an Outline node)")
     clipped = raster_ops.clip_raster(raster, mask, ctx.flag("crop", True))
@@ -311,6 +319,41 @@ def clip_raster(ctx: Context):
     source = next((p for p in ctx.inputs("raster") if p.get("rasterPath")), {})
     dtype = "uint8" if (source.get("legend") or {}).get("type") == "categorical" else "float32"
     return raster_result(clipped, "clip", ctx.tag, preview_like(source.get("legend"), clipped), dtype=dtype)
+
+
+def _cut_vector(ctx):
+    """The vector side of Cut to Outline: lines, points or shapes cut at the outline."""
+    if not ctx.inputs("raster"):
+        raise InputError("Connect what you want to cut to the Data input: a raster, or vector data such as "
+                         "Map Features.")
+    data = ctx.vector_input("raster", label="a raster or vector data")
+    mask = ctx.vector_input("mask", label="an outline (for example an Outline node)")
+    mask = mask[mask.geometry.geom_type.str.contains("Polygon")]
+    if mask.empty:
+        raise InputError("The Mask input needs an area to cut to, for example an Outline node.")
+    result = vector_ops.spatial_filter(data, mask, "clip")
+    if result.empty:
+        raise InputError("Nothing connected to Data is inside the outline.")
+
+    source = next(p for p in ctx.inputs("raster") if any(ctx.safe_path(p.get(key)) for key in VECTOR_KEYS))
+    # Keep the input's look: contour lines keep their height colours and roads stay yellow.
+    legend = source.get("legend") or {}
+    column = legend.get("column") or ("elevation" if "elevation" in result.columns else None)
+    if column not in result.columns:
+        column = None
+    layer_type = source.get("layerType")
+    output = vector_result(result, "clip", ctx.tag, outline=mask, column=column,
+                           cmap=_upstream_cmap([source], "terrain" if column == "elevation" else "viridis"),
+                           legend_label=legend.get("label") or ("Height (m)" if column == "elevation" else None),
+                           color=LAYER_COLORS.get(layer_type),
+                           details={"Features before": f"{len(data):,}"})
+    if layer_type:
+        # Still map features, so Combine Layers draws them on top in their own colour rather
+        # than treating cut buildings as the outline.
+        output.update(layerGeojsonPath=output["vectorPath"], layerType=layer_type)
+        output.pop("boundaryShpPath", None)
+        output.pop("boundaryBounds", None)
+    return output
 
 
 def zonal_statistics(ctx: Context):

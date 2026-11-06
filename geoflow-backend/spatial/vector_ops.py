@@ -4,6 +4,7 @@ Each function takes and returns a GeoDataFrame. Distances and areas are worked o
 in the local UTM zone, and results are returned in latitude and longitude.
 """
 import geopandas as gpd
+import shapely
 from shapely.ops import unary_union
 
 from .common import InputError
@@ -45,6 +46,39 @@ def buffer(gdf, distance_m, dissolve=False):
     return buffered.to_crs(epsg=4326)
 
 
+def _geometry_kind(geom):
+    """Whether a shape is a "Polygon", "Line" or "Point" (a MultiLineString counts as a Line)."""
+    return next((kind for kind in ("Polygon", "Line", "Point") if kind in geom.geom_type), None)
+
+
+def _parts_of_kind(geom, kind):
+    """The parts of a cut shape that are still the original kind, as one shape, or None.
+
+    Cutting can leave stray bits of a lower kind, like a single point where a road only
+    touches the outline. Those are dropped, so a road stays a line and a building an area.
+    """
+    parts = [part for part in shapely.get_parts(geom) if kind in part.geom_type]
+    if not parts:
+        return None
+    if len(parts) == 1:
+        return parts[0]
+    return {"Polygon": shapely.multipolygons, "Line": shapely.multilinestrings, "Point": shapely.multipoints}[kind](parts)
+
+
+def _clip_keeping_features(data, mask_shape):
+    """Cuts features at the mask, keeping one row for each feature that's still inside.
+
+    A river weaving in and out of an outline becomes one feature in several pieces, not a
+    new row per piece, so feature counts stay meaningful and attributes aren't repeated.
+    """
+    data = data.reset_index(drop=True)
+    kinds = data.geometry.map(_geometry_kind)
+    result = gpd.clip(data, mask_shape).copy()
+    cut = [_parts_of_kind(geom, kinds[i]) for i, geom in zip(result.index, result.geometry)]
+    result = result.set_geometry(gpd.GeoSeries(cut, index=result.index, crs=result.crs))
+    return result[result.geometry.notna() & ~result.geometry.is_empty]
+
+
 def spatial_filter(data, mask, mode):
     """Keeps, cuts or removes features of `data` depending on where they are compared with `mask`.
 
@@ -62,7 +96,7 @@ def spatial_filter(data, mask, mode):
     elif mode == "outside":
         result = data[~geoms.intersects(mask_shape)]
     elif mode == "clip":
-        result = gpd.clip(data.set_geometry(geoms), mask_shape)
+        result = _clip_keeping_features(data.set_geometry(geoms), mask_shape)
     elif mode == "erase":
         result = data.set_geometry(geoms.difference(mask_shape))
         result = result[~result.geometry.is_empty]
