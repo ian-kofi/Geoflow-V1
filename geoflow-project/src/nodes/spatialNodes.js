@@ -21,6 +21,20 @@ const COLLECTIONS = [
 // Ground height and water history don't change over time, so they have no dates or cloud limit.
 const isDem = (d) => d.collection === 'cop-dem-glo-30' || d.collection === 'jrc-gsw';
 
+// What the data node can give you from a satellite photo. The values match SATELLITE_MEASURES in
+// geoflow-backend/spatial/nodes.py.
+const MEASURES = [
+  ['bands', 'The photo itself (all colour bands)'],
+  ['temperature', 'Surface temperature, °C (Landsat only)'],
+  ['ndvi', 'Vegetation: how green / plant health (NDVI)'],
+  ['savi', 'Vegetation on dry, sparse land (SAVI)'],
+  ['evi', 'Vegetation in dense forest (EVI)'],
+  ['ndwi', 'Open water (NDWI)'],
+  ['mndwi', 'Water in towns (MNDWI)'],
+  ['ndbi', 'Built-up areas (NDBI)'],
+  ['nbr', 'Burned areas (NBR)'],
+];
+
 const INDICES = [
   ['ndvi', 'How green / plant health (NDVI)'],
   ['savi', 'Plant health on dry, sparse land (SAVI)'],
@@ -59,11 +73,11 @@ export const SPATIAL_NODE_TYPES = {
     category: 'source',
     icon: 'cloudDown',
     description:
-      'Recent satellite photos (a cloud free mix of the clearest days) or ground height for your area, from Microsoft Planetary Computer. GIS term: STAC search.',
+      'Recent satellite photos (a cloud free mix of the clearest days), measurements from them such as NDVI or surface temperature, or ground height for your area, from Microsoft Planetary Computer. GIS term: STAC search.',
     // Written as a getter so each new node gets the last 3 months up to today, not up to the
     // day the app was loaded.
     get defaults() {
-      return { collection: 'sentinel-2-l2a', startDate: isoDate(90), endDate: isoDate(0), maxCloud: 20 };
+      return { collection: 'sentinel-2-l2a', measure: 'bands', startDate: isoDate(90), endDate: isoDate(0), maxCloud: 20 };
     },
     params: [
       {
@@ -72,6 +86,14 @@ export const SPATIAL_NODE_TYPES = {
         type: 'select',
         options: COLLECTIONS,
         hint: 'Photos combine the clearest days in the date range. Large areas and long date ranges take a few minutes.',
+      },
+      {
+        key: 'measure',
+        label: 'What to measure',
+        type: 'select',
+        options: MEASURES,
+        hidden: isDem,
+        hint: 'Keep "The photo itself" if you want to connect other analysis nodes to all the bands. Surface temperature is of the ground, not the air, and only Landsat can measure it.',
       },
       { key: 'startDate', label: 'From', type: 'date', hidden: isDem },
       { key: 'endDate', label: 'To', type: 'date', hidden: isDem },
@@ -82,7 +104,7 @@ export const SPATIAL_NODE_TYPES = {
         ? 'Water history 1984 to 2021'
         : isDem(d)
           ? 'Ground height (30 m)'
-          : `${label(COLLECTIONS, d.collection).split(' ·')[0]} · ${d.startDate} to ${d.endDate}`,
+          : `${d.measure && d.measure !== 'bands' ? label(MEASURES, d.measure).split(' (')[0] : label(COLLECTIONS, d.collection).split(' ·')[0]} · ${d.startDate} to ${d.endDate}`,
   },
   LocalFileNode: {
     label: 'Your Own File',

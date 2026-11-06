@@ -86,6 +86,7 @@ COLLECTIONS = {
         "optical": True, "query": {"platform": {"in": ["landsat-8", "landsat-9"]}},
         "bands": {"blue": "blue", "green": "green", "red": "red", "nir": "nir08", "swir16": "swir16",
                   "swir22": "swir22"},
+        "extra_bands": {"lwir11": "lwir11"},   # thermal, only read when surface temperature is asked for
         "mask": "qa_pixel",
     },
     "cop-dem-glo-30": {
@@ -233,17 +234,20 @@ def _read(href, grid, resampling, default_nodata=0):
                 return vrt.read(1)
 
 
-def _scale(collection, item, arr):
-    """Turns stored whole numbers into reflectance (the share of light reflected, 0 to 1).
+def _scale(collection, item, arr, band=None):
+    """Turns stored whole numbers into real values.
 
-    Sentinel-2 scenes processed since 2022 (baseline 4.0 or later) store values with an
-    extra 1000 added, which has to come off first.
+    Most bands become reflectance (the share of light reflected, 0 to 1). Sentinel-2 scenes
+    processed since 2022 (baseline 4.0 or later) store values with an extra 1000 added, which
+    has to come off first. Landsat's thermal band becomes surface temperature in °C.
     """
     props = item["properties"]
     if collection == "sentinel-2-l2a":
         offset = 1000 if float(props.get("s2:processing_baseline", "0") or 0) >= 4 else 0
         return (arr - offset) / 10_000
     if collection == "landsat-c2-l2":
+        if band == "lwir11":
+            return arr * 0.00341802 + 149.0 - 273.15   # stored values to kelvin, then to °C
         return arr * 0.0000275 - 0.2
     return arr
 
@@ -289,7 +293,7 @@ def _load_mosaic(collection, preset, items, grid, resampling):
         if not take.any():
             continue
         for i, name in enumerate(names):
-            out[i][take] = _scale(collection, item, arrays[name])[take]
+            out[i][take] = _scale(collection, item, arrays[name], name)[take]
         used.append(item)
         if not np.isnan(out[0]).any():
             break
@@ -347,7 +351,7 @@ def _load_median_composite(collection, preset, items, grid, resampling):
             continue
         out[names.index("blue")][take] = stack[index][take]
         for name, arr in arrays.items():
-            out[names.index(name)][take] = _scale(collection, item, arr)[take]
+            out[names.index(name)][take] = _scale(collection, item, arr, name)[take]
         used.append(item)
         print(f"STAC: {item['id']} supplied {100 * take.mean():.0f}% of pixels")
     return out, used
@@ -421,7 +425,7 @@ def _load_coverage_mosaic(collection, preset, items, grid, resampling, out=None,
             if not take.any():
                 continue
             for i, name in enumerate(names):
-                target[i][take] = _scale(collection, item, arrays[name])[take]
+                target[i][take] = _scale(collection, item, arrays[name], name)[take]
             used.append(item)
     return out, used
 
@@ -514,17 +518,23 @@ def _per_tile(items, per_tile, cap):
     return chosen
 
 
-def load(collection, bounds, start, end, max_cloud, area=None):
+def load(collection, bounds, start, end, max_cloud, area=None, bands=None):
     """Loads a collection over an area. This is what the Satellite and Elevation Data node calls.
 
-    bounds is [south, north, west, east] and area the outline, if one is connected. Returns
-    the raster, notes for the node's details panel, and whether it's a satellite photo.
+    bounds is [south, north, west, east] and area the outline, if one is connected. `bands`
+    limits a satellite photo to the named bands, which saves time and memory, and is how the
+    thermal band gets read. Blue is always included, because cloud removal relies on it.
+    Returns the raster, notes for the node's details panel, and whether it's a satellite photo.
 
     Elevation and surface water are simply pieced together tile by tile. Satellite photos are
     combined to remove clouds: by median for areas covering up to four satellite tiles, or
     tile by tile in coverage mode for bigger areas. Any gaps left are then filled.
     """
     preset = COLLECTIONS[collection]
+    if bands and preset["optical"]:
+        available = {**preset["bands"], **preset.get("extra_bands", {})}
+        wanted = ["blue", *(b for b in bands if b != "blue")]
+        preset = {**preset, "bands": {name: available[name] for name in wanted}}
     items = [it for it in search(collection, bounds, start, end, max_cloud)
              if all(asset in it["assets"] for asset in preset["bands"].values())]
     grid = _target_grid(bounds, preset["res"])

@@ -58,7 +58,7 @@ outline by later nodes.
 | Satellite Photo | Place or Outline | an Esri satellite photo of the area, cut to the outline if you like |
 | Map Features | Place or Outline | roads, main roads, railways, rivers and streams, main rivers and canals, or buildings from OpenStreetMap |
 | Country Drawing | Place | a simple SVG drawing of the country from Natural Earth |
-| Satellite and Elevation Data | Place, Outline or other shapes | Sentinel-2 or Landsat photos (cloud free), Copernicus ground height, or JRC water history, from Microsoft Planetary Computer |
+| Satellite and Elevation Data | Place, Outline or other shapes | Sentinel-2 or Landsat photos (cloud free) or measurements from them (NDVI and other indices, plus surface temperature from Landsat), Copernicus ground height, or JRC water history, from Microsoft Planetary Computer |
 | Your Own File | nothing | your GeoTIFF, GeoJSON, GeoPackage, KML or shapefile |
 
 ### Hills and terrain

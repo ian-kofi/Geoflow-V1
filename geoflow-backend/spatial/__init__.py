@@ -20,7 +20,7 @@ from .tiles import CACHE_HEADERS as TILE_HEADERS, render_tile
 
 # Form fields that are node settings rather than uploaded files. The names match the `key` of
 # each setting in geoflow-project/src/nodes/spatialNodes.js.
-PARAM_KEYS = {"collection", "startDate", "endDate", "maxCloud", "units", "zFactor", "azimuth", "altitude",
+PARAM_KEYS = {"collection", "measure", "startDate", "endDate", "maxCloud", "units", "zFactor", "azimuth", "altitude",
               "interval", "expression", "index", "method", "breaks", "classes", "labels", "crop", "band", "stat",
               "distance", "dissolve", "mode", "field", "colormap", "reverse", "stretch", "min", "max", "hillshade", "factor", "cellSize", "minArea", "terrainStreams", "resultName",
               *(f"{name}{key}" for name in ("weight", "risk", "range") for key in "ABCD")}

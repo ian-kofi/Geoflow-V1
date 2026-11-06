@@ -31,8 +31,14 @@ VECTOR_EXTENSIONS = (".geojson", ".json", ".gpkg", ".kml", ".shp", ".fgb", ".zip
 
 # Loading data
 
+# The node's "What to measure" choices for satellite photos: the photo's own bands, surface
+# temperature (Landsat only, because Sentinel-2 has no thermal band), or a spectral index.
+SATELLITE_MEASURES = ("bands", "temperature", *raster_ops.SPECTRAL_INDICES)
+
+
 def stac_search(ctx: Context):
-    """Satellite and Elevation Data: satellite photos, ground height or water history for the area."""
+    """Satellite and Elevation Data: satellite photos, a measurement worked out from them (such
+    as NDVI or surface temperature), ground height or water history for the area."""
     bounds = ctx.area_bounds()
     if not bounds:
         raise InputError("Satellite and Elevation Data needs an area. Connect a Place or an Outline.")
@@ -50,8 +56,30 @@ def stac_search(ctx: Context):
             area = polygons.geometry.union_all().simplify(0.005)
     except InputError:
         pass
-    raster, details, optical = stac.load(collection, bounds, start, end, ctx.number("maxCloud", 20, 0, 100), area)
-    if optical:
+
+    measure = ctx.choice("measure", SATELLITE_MEASURES, "bands") if stac.COLLECTIONS[collection]["optical"] else "bands"
+    if measure == "temperature" and collection != "landsat-c2-l2":
+        raise InputError("Surface temperature needs a thermal band, which only Landsat has. "
+                         "Set What to get to Landsat.")
+    if measure == "temperature":
+        bands = ["lwir11"]
+    elif measure != "bands":
+        bands = raster_ops.SPECTRAL_INDICES[measure]["bands"]
+    else:
+        bands = None
+
+    raster, details, optical = stac.load(collection, bounds, start, end, ctx.number("maxCloud", 20, 0, 100), area, bands)
+    if measure == "temperature":
+        raster = raster.with_data(raster.band("lwir11")[None], ["surface_temperature"])
+        preview = {"mode": "continuous", "cmap": "RdYlBu_r", "unit": "°C", "label": "Surface temperature"}
+        details["Measure"] = "Surface temperature of the ground, not the air"
+    elif measure != "bands":
+        spec = raster_ops.SPECTRAL_INDICES[measure]
+        raster = raster_ops.spectral_index(raster, measure)
+        vmin, vmax = spec["range"]
+        preview = {"mode": "continuous", "cmap": spec["cmap"], "vmin": vmin, "vmax": vmax, "label": spec["label"]}
+        details["Measure"] = f"{spec['label']} ({spec['about']})"
+    elif optical:
         preview = {"mode": "rgb", "label": "True colour (red, green, blue)"}
     elif collection == "jrc-gsw":
         preview = {"mode": "continuous", "cmap": "Blues", "vmin": 0, "vmax": 100, "unit": "%",
