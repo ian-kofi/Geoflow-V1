@@ -254,7 +254,8 @@ function Editor() {
       return {
         ...e,
         animated: target?.data.status === 'running',
-        style: kind ? { stroke: `var(--kind-${kind})`, strokeWidth: 2 } : undefined,
+        // A variable rather than a stroke, so the selected style below can still change the line
+        style: kind ? { '--edge-color': `var(--kind-${kind})` } : undefined,
       };
     });
   }, [edges, edgeStateKey]);

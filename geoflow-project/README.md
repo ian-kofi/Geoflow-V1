@@ -65,7 +65,7 @@ outline by later nodes.
 
 | Node | Needs | Makes |
 |---|---|---|
-| Steepness (Slope), Slope Direction (Aspect), Ruggedness, Shaded Relief | ground height | terrain rasters, worked out with Horn's method like ArcGIS and GDAL |
+| Steepness (Slope), Slope Direction (Aspect), Ruggedness, Hillshade | ground height | terrain rasters, worked out with Horn's method like ArcGIS and GDAL |
 | Contour Lines | ground height | lines of equal height |
 | Height Above River (HAND) | ground height, and optionally mapped rivers | how many metres each place sits above the river it drains into |
 

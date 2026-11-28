@@ -160,11 +160,11 @@ def ruggedness(ctx: Context):
 
 
 def hillshade(ctx: Context):
-    """Shaded Relief: hills and valleys lit by a sun in the chosen position."""
+    """Hillshade: hills and valleys lit by a sun in the chosen position."""
     dem = _dem(ctx)
     values = terrain.hillshade(dem, ctx.number("azimuth", 315, 0, 360), ctx.number("altitude", 45, 0, 90),
                                _z_factor(ctx))
-    preview = {"mode": "continuous", "cmap": "gray", "vmin": 0, "vmax": 255, "label": "Shaded relief"}
+    preview = {"mode": "continuous", "cmap": "gray", "vmin": 0, "vmax": 255, "label": "Hillshade"}
     return raster_result(dem.with_data(values[None], ["hillshade"]), "hillshade", ctx.tag, preview)
 
 

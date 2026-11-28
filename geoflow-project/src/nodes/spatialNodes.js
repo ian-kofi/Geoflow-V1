@@ -167,10 +167,10 @@ export const SPATIAL_NODE_TYPES = {
   HillshadeNode: {
     produces: ['raster'],
     accepts: ['raster'],
-    label: 'Shaded Relief',
+    label: 'Hillshade',
     category: 'terrain',
     icon: 'hillshade',
-    description: 'Shows hills and valleys as if lit by the sun, from Ground height data. GIS term: hillshade.',
+    description: 'Shows hills and valleys as if lit by the sun, from Ground height data. Also called shaded relief.',
     defaults: { azimuth: 315, altitude: 45, zFactor: 1 },
     params: [
       { key: 'azimuth', label: 'Sun direction', type: 'compass', step: 5 },

@@ -1,5 +1,5 @@
 /**
- * The two dials on the Shaded Relief node: a compass for the sun's direction and a quarter
+ * The two dials on the Hillshade node: a compass for the sun's direction and a quarter
  * circle for its height above the horizon. Drag on a dial, or use the arrow keys, to change it.
  */
 import { useRef } from 'react';

@@ -963,6 +963,19 @@ kbd {
   cursor: not-allowed;
 }
 
+/* Connection lines take their data kind's colour (set as --edge-color on each line). A selected
+   line keeps its colour and gets thicker with a soft glow, so it's clear which one is picked. */
+.react-flow .react-flow__edge-path {
+  stroke: var(--edge-color, var(--xy-edge-stroke, var(--xy-edge-stroke-default)));
+  stroke-width: 2;
+}
+.react-flow .react-flow__edge.selected .react-flow__edge-path,
+.react-flow .react-flow__edge.selectable:focus-visible .react-flow__edge-path {
+  stroke: var(--edge-color, var(--primary));
+  stroke-width: 4;
+  filter: drop-shadow(0 0 4px var(--edge-color, var(--primary)));
+}
+
 /* The key to the dot colours, in the canvas corner */
 .gf-kinds {
   display: flex;

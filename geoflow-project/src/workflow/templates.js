@@ -22,7 +22,7 @@ export const TEMPLATES = [
   {
     id: 'slope-risk',
     name: 'Slope stability',
-    description: 'Ground height turned into steepness, grouped into Low, Medium and High risk, with shaded relief and contours.',
+    description: 'Ground height turned into steepness, grouped into Low, Medium and High risk, with hillshade and contours.',
     build: (place = 'Akosombo') => {
       const location = createNode('LocationNode', { x: 0, y: 160 }, { location: place });
       const boundary = createNode('BoundaryNode', { x: 320, y: 140 }, { boundarySource: 'city' });
