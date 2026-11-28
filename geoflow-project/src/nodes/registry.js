@@ -69,6 +69,7 @@ export const NODE_TYPES = {
     summary: (d) => (d.place ? `${d.place.name}${d.place.country && !d.place.isCountry ? `, ${d.place.country}` : ''}` : d.location || 'No place set'),
   },
   BoundaryNode: {
+    accepts: ['place'],
     label: 'Outline',
     category: 'source',
     icon: 'boundary',
@@ -96,6 +97,7 @@ export const NODE_TYPES = {
       d.boundarySource === 'city' ? 'Town or city outline' : `Borders · ${label(DETAIL_LEVELS, d.boundaryAdminLevel)}`,
   },
   SatelliteNode: {
+    accepts: ['place'],
     label: 'Satellite Photo',
     category: 'source',
     icon: 'satellite',
@@ -121,6 +123,7 @@ export const NODE_TYPES = {
     summary: (d) => `Detail ${d.satelliteZoom}${d.clipToBoundary ? ' · inside outline' : ''}`,
   },
   LayerNode: {
+    accepts: ['place'],
     label: 'Map Features',
     category: 'source',
     icon: 'layers',
@@ -131,6 +134,7 @@ export const NODE_TYPES = {
     swatch: (d) => LAYER_COLORS[d.layerType],
   },
   GeoFileNode: {
+    accepts: ['place'],
     label: 'Country Drawing',
     category: 'source',
     icon: 'file',
@@ -141,6 +145,7 @@ export const NODE_TYPES = {
     summary: () => 'Country shape drawing',
   },
   RasterizerNode: {
+    accepts: ['image'],
     label: 'Drawing to Picture',
     category: 'process',
     icon: 'grid',
@@ -158,6 +163,7 @@ export const NODE_TYPES = {
     summary: (d) => `${d.dpi} DPI`,
   },
   CompositeNode: {
+    accepts: ['outline'],
     label: 'Combine Layers',
     category: 'process',
     icon: 'composite',
@@ -168,6 +174,7 @@ export const NODE_TYPES = {
     summary: (d) => `Features ${Math.round(d.alpha * 100)}%`,
   },
   OutputImageNode: {
+    accepts: ['image'],
     label: 'Final Map',
     category: 'output',
     icon: 'image',

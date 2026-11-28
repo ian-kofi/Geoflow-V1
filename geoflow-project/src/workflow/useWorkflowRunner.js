@@ -8,6 +8,7 @@ import { API_URL, MAX_PARALLEL } from '../config.js';
 import { NODE_TYPES } from '../nodes/registry.js';
 import { fileStore } from './fileStore.js';
 import { parentsOf, stableStringify, topoSort, withAncestors } from './graph.js';
+import { missingInput } from './inputs.js';
 
 /** Thrown for a node that wasn't run because a node before it failed. */
 class SkipError extends Error {}
@@ -142,6 +143,7 @@ export function useWorkflowRunner() {
       let executed = 0;
       let cached = 0;
       let failed = 0;
+      let waiting = 0;
 
       order.forEach((id) => updateNodeData(id, { status: 'queued' }));
       log('info', `Running ${order.length} node${order.length === 1 ? '' : 's'}${force ? ' (forced)' : ''}…`);
@@ -167,6 +169,14 @@ export function useWorkflowRunner() {
           const parentOutputs = edges
             .filter((e) => e.target === id && results.has(e.source))
             .map((e) => (e.targetHandle ? { ...results.get(e.source), _input: e.targetHandle } : results.get(e.source)));
+          // Don't send a node that has nothing usable coming in. It waits, and so do the nodes after it.
+          const missing = missingInput(def, parentOutputs);
+          if (missing) {
+            updateNodeData(id, { status: 'skipped', error: missing });
+            waiting += 1;
+            throw new SkipError();
+          }
+
           // A fingerprint of everything that decides this node's result. If it matches the
           // last run, the saved result can be reused.
           const signature = stableStringify({
@@ -184,7 +194,11 @@ export function useWorkflowRunner() {
           }
 
           return limit(async () => {
-            if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            // Stop was pressed while this node waited its turn
+            if (controller.signal.aborted) {
+              updateNodeData(id, { status: node.data.result ? 'stale' : 'idle' });
+              throw new DOMException('Aborted', 'AbortError');
+            }
             updateNodeData(id, { status: 'running', error: null, startedAt: Date.now() });
             const t0 = performance.now();
             try {
@@ -221,19 +235,15 @@ export function useWorkflowRunner() {
         return task;
       };
 
+      // Every path in runNode sets the node's final status, so nothing is left as queued.
       await Promise.allSettled(order.map(runNode));
-
-      // Any node still marked as queued was never reached (because Stop was pressed, for example).
-      getNodes()
-        .filter((n) => n.data.status === 'queued')
-        .forEach((n) => updateNodeData(n.id, { status: n.data.result ? 'stale' : 'idle' }));
 
       const total = ((performance.now() - started) / 1000).toFixed(1);
       if (controller.signal.aborted) log('warn', 'Run stopped.');
       else
         log(
           failed ? 'warn' : 'success',
-          `Done in ${total}s · ${executed} ran · ${cached} cached${failed ? ` · ${failed} failed` : ''}`,
+          `Done in ${total}s · ${executed} ran · ${cached} cached${failed ? ` · ${failed} failed` : ''}${waiting ? ` · ${waiting} waiting for inputs` : ''}`,
         );
       abortRef.current = null;
       setRunning(false);

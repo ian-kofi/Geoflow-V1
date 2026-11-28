@@ -69,6 +69,7 @@ export const SPATIAL_NODE_TYPES = {
   // Getting data
 
   StacNode: {
+    accepts: ['area'],
     label: 'Satellite and Elevation Data',
     category: 'source',
     icon: 'cloudDown',
@@ -127,6 +128,7 @@ export const SPATIAL_NODE_TYPES = {
   // Terrain
 
   SlopeNode: {
+    accepts: ['raster'],
     label: 'Steepness (Slope)',
     category: 'terrain',
     icon: 'mountain',
@@ -139,6 +141,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => `Steepness in ${d.units}`,
   },
   AspectNode: {
+    accepts: ['raster'],
     label: 'Slope Direction (Aspect)',
     category: 'terrain',
     icon: 'compass',
@@ -148,6 +151,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: () => 'Facing direction',
   },
   RuggednessNode: {
+    accepts: ['raster'],
     label: 'Ruggedness',
     category: 'terrain',
     icon: 'activity',
@@ -157,6 +161,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: () => 'How rough the ground is',
   },
   HillshadeNode: {
+    accepts: ['raster'],
     label: 'Shaded Relief',
     category: 'terrain',
     icon: 'hillshade',
@@ -170,6 +175,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => `Sun from the ${compassDirection(d.azimuth)}, ${d.altitude}° high`,
   },
   ContourNode: {
+    accepts: ['raster'],
     label: 'Contour Lines',
     category: 'terrain',
     icon: 'waves',
@@ -186,8 +192,8 @@ export const SPATIAL_NODE_TYPES = {
     description:
       'How many metres each place sits above the river it drains into. Places only a few metres above their river flood first, so this is the main terrain input for flood mapping. It works out rivers from Ground height data and adds any rivers you connect to Rivers, which matters for flat land and for big rivers that start outside your area. GIS term: HAND, with stream burning.',
     inputs: [
-      { id: 'dem', label: 'Ground height' },
-      { id: 'rivers', label: 'Rivers (optional)' },
+      { id: 'dem', label: 'Ground height', accepts: ['raster'] },
+      { id: 'rivers', label: 'Rivers (optional)', accepts: ['vector'], optional: true },
     ],
     defaults: { minArea: 1, terrainStreams: 'auto' },
     params: [
@@ -219,10 +225,10 @@ export const SPATIAL_NODE_TYPES = {
     description:
       'Turns up to four factors into one risk score from 0 to 1. Each factor is scaled from 0 to 1, flipped if lower values mean more risk, and then averaged using your weights. GIS term: weighted overlay or multi-criteria analysis.',
     inputs: [
-      { id: 'A', label: 'A' },
-      { id: 'B', label: 'B' },
-      { id: 'C', label: 'C' },
-      { id: 'D', label: 'D' },
+      { id: 'A', label: 'A', accepts: ['raster'] },
+      { id: 'B', label: 'B', accepts: ['raster'], optional: true },
+      { id: 'C', label: 'C', accepts: ['raster'], optional: true },
+      { id: 'D', label: 'D', accepts: ['raster'], optional: true },
     ],
     defaults: {
       resultName: 'Combined score',
@@ -263,10 +269,10 @@ export const SPATIAL_NODE_TYPES = {
     icon: 'calculator',
     description: 'Advanced: do maths with up to four images, cell by cell. GIS term: map algebra or raster calculator.',
     inputs: [
-      { id: 'A', label: 'A' },
-      { id: 'B', label: 'B' },
-      { id: 'C', label: 'C' },
-      { id: 'D', label: 'D' },
+      { id: 'A', label: 'A', accepts: ['raster'] },
+      { id: 'B', label: 'B', accepts: ['raster'], optional: true },
+      { id: 'C', label: 'C', accepts: ['raster'], optional: true },
+      { id: 'D', label: 'D', accepts: ['raster'], optional: true },
     ],
     defaults: { expression: 'A - B' },
     params: [
@@ -282,6 +288,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => d.expression || 'No expression',
   },
   SpectralIndexNode: {
+    accepts: ['raster'],
     label: 'Vegetation and Water Index',
     category: 'raster',
     icon: 'leaf',
@@ -291,6 +298,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => label(INDICES, d.index),
   },
   ReclassifyNode: {
+    accepts: ['raster'],
     label: 'Group into Classes',
     category: 'raster',
     icon: 'classify',
@@ -310,6 +318,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => (d.method === 'manual' ? `Breaks ${d.breaks}` : `${d.classes} ${d.method} classes`),
   },
   UpscaleNode: {
+    accepts: ['raster', 'vector'],
     label: 'Change Resolution',
     category: 'raster',
     icon: 'grid',
@@ -356,8 +365,8 @@ export const SPATIAL_NODE_TYPES = {
     description: 'Keeps only the part of an image, roads, rivers, buildings or other shapes inside an outline. Connect what you want to cut to Data, and the outline to Mask. Anything crossing the outline is cut at it. GIS term: clip.',
     // The Data input keeps the id 'raster' so workflows saved earlier still connect to it.
     inputs: [
-      { id: 'raster', label: 'Data' },
-      { id: 'mask', label: 'Mask' },
+      { id: 'raster', label: 'Data', accepts: ['raster', 'vector'] },
+      { id: 'mask', label: 'Mask', accepts: ['vector'] },
     ],
     defaults: { crop: true },
     params: [{ key: 'crop', label: 'Trim away the empty edges', type: 'toggle', hint: 'Only applies to images.' }],
@@ -369,8 +378,8 @@ export const SPATIAL_NODE_TYPES = {
     icon: 'table',
     description: 'Works out the average (or highest, lowest and so on) value inside each area, like greenness per district. Makes a map and a spreadsheet table (CSV). GIS term: zonal statistics.',
     inputs: [
-      { id: 'raster', label: 'Raster' },
-      { id: 'zones', label: 'Zones' },
+      { id: 'raster', label: 'Raster', accepts: ['raster'] },
+      { id: 'zones', label: 'Zones', accepts: ['vector'] },
     ],
     defaults: { stat: 'mean', band: 1 },
     params: [
@@ -383,6 +392,7 @@ export const SPATIAL_NODE_TYPES = {
   // Styling
 
   ColourMapNode: {
+    accepts: ['raster'],
     label: 'Colour Map',
     category: 'process',
     icon: 'palette',
@@ -413,6 +423,7 @@ export const SPATIAL_NODE_TYPES = {
   // Shape tools (vectors)
 
   BufferNode: {
+    accepts: ['vector'],
     label: 'Zone Around (Buffer)',
     category: 'vector',
     icon: 'buffer',
@@ -431,8 +442,8 @@ export const SPATIAL_NODE_TYPES = {
     description:
       'Distance in metres from every place to the nearest feature, like the nearest river or road. Connect an Outline or an image to Area to set the extent. GIS term: Euclidean distance.',
     inputs: [
-      { id: 'features', label: 'Features' },
-      { id: 'extent', label: 'Area' },
+      { id: 'features', label: 'Features', accepts: ['vector'] },
+      { id: 'extent', label: 'Area', accepts: ['raster', 'vector', 'area'], optional: true },
     ],
     defaults: {},
     params: [],
@@ -444,14 +455,15 @@ export const SPATIAL_NODE_TYPES = {
     icon: 'filter',
     description: 'Keeps or cuts away the shapes in Data depending on where they are compared with Mask, like roads inside a district. GIS term: spatial filter or clip.',
     inputs: [
-      { id: 'data', label: 'Data' },
-      { id: 'mask', label: 'Mask' },
+      { id: 'data', label: 'Data', accepts: ['vector'] },
+      { id: 'mask', label: 'Mask', accepts: ['vector'] },
     ],
     defaults: { mode: 'intersects' },
     params: [{ key: 'mode', label: 'Operation', type: 'select', options: FILTER_MODES }],
     summary: (d) => label(FILTER_MODES, d.mode),
   },
   DissolveNode: {
+    accepts: ['vector'],
     label: 'Merge Shapes',
     category: 'vector',
     icon: 'merge',

@@ -1,0 +1,53 @@
+/**
+ * Checks that a node has the right kind of data coming in before it's sent to the backend, so a
+ * node with nothing connected (or with shapes plugged into something that needs a raster) waits
+ * instead of running and failing.
+ *
+ * A node type lists what it accepts in `accepts` (one input) or in each of its `inputs`. The
+ * field names match the ones the backend reads in spatial/common.py and main.py.
+ */
+
+const KINDS = {
+  raster: { label: 'a raster, like ground height, Steepness or NDVI', test: (r) => r.rasterPath },
+  vector: {
+    label: 'shapes, like an Outline, Map Features or Your Own File',
+    test: (r) => r.vectorPath || r.layerGeojsonPath || r.boundaryShpPath,
+  },
+  outline: { label: 'an Outline', test: (r) => r.boundaryShpPath },
+  place: { label: 'a Place', test: (r) => r.location || r.place },
+  area: {
+    label: 'a Place or an Outline',
+    test: (r) => r.place || r.boundaryBounds || r.vectorBounds || r.rasterBounds || r.satelliteBounds,
+  },
+  image: { label: 'a node that makes a picture', test: (r) => r.outputImageUrl },
+};
+
+const describe = (accepts) => accepts.map((k) => KINDS[k].label).join(', or ');
+const fits = (result, accepts) => accepts.some((k) => KINDS[k].test(result));
+
+/**
+ * Why the node can't run yet, or null if its inputs are fine. `parentOutputs` are the connected
+ * results, each with `_input` naming the input it's plugged into (for nodes with named inputs).
+ */
+export function missingInput(def, parentOutputs) {
+  if (def.inputs) {
+    for (const input of def.inputs) {
+      if (!input.accepts) continue;
+      const here = parentOutputs.filter((r) => r._input === input.id);
+      if (!here.length) {
+        if (input.optional) continue;
+        return `Connect ${describe(input.accepts)} to ${input.label}.`;
+      }
+      if (!here.some((r) => fits(r, input.accepts))) {
+        return `${input.label} needs ${describe(input.accepts)}. What's connected there doesn't provide it.`;
+      }
+    }
+    return null;
+  }
+  if (!def.accepts) return null;
+  if (!parentOutputs.length) return `Connect ${describe(def.accepts)}.`;
+  if (!parentOutputs.some((r) => fits(r, def.accepts))) {
+    return `Needs ${describe(def.accepts)}. What's connected doesn't provide it.`;
+  }
+  return null;
+}
