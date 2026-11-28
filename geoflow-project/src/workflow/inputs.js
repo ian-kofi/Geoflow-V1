@@ -22,6 +22,23 @@ const KINDS = {
   image: { label: 'a node that makes a picture', test: (r) => r.outputImageUrl },
 };
 
+// The four kinds shown on the connector dots, each with its own colour (--kind-* in index.css).
+// An outline is a polygon, so it shows as vector; an area can come from a place or from shapes.
+const SHOWN_AS = { raster: ['raster'], vector: ['vector'], outline: ['vector'], place: ['place'], area: ['place', 'vector'], image: ['image'] };
+export const KIND_NAMES = { raster: 'Raster', vector: 'Vector', place: 'Place', image: 'Picture' };
+
+/** The kinds to show on a dot, in a fixed order, from an `accepts` or `produces` list. */
+export function shownKinds(kinds = []) {
+  const set = new Set(kinds.flatMap((k) => SHOWN_AS[k]));
+  return Object.keys(KIND_NAMES).filter((k) => set.has(k));
+}
+
+/** What a node gives out: after a run, the kinds its result really holds (a file is raster or vector). */
+export function producedKinds(def, result) {
+  const actual = result ? (def.produces ?? []).filter((k) => KINDS[k].test(result)) : [];
+  return shownKinds(actual.length ? actual : def.produces);
+}
+
 const describe = (accepts) => accepts.map((k) => KINDS[k].label).join(', or ');
 const fits = (result, accepts) => accepts.some((k) => KINDS[k].test(result));
 

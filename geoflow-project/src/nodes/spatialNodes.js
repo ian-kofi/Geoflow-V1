@@ -69,6 +69,7 @@ export const SPATIAL_NODE_TYPES = {
   // Getting data
 
   StacNode: {
+    produces: ['raster'],
     accepts: ['area'],
     label: 'Satellite and Elevation Data',
     category: 'source',
@@ -108,6 +109,7 @@ export const SPATIAL_NODE_TYPES = {
           : `${d.measure && d.measure !== 'bands' ? label(MEASURES, d.measure).split(' (')[0] : label(COLLECTIONS, d.collection).split(' ·')[0]} · ${d.startDate} to ${d.endDate}`,
   },
   LocalFileNode: {
+    produces: ['raster', 'vector'],
     label: 'Your Own File',
     category: 'source',
     icon: 'upload',
@@ -128,6 +130,7 @@ export const SPATIAL_NODE_TYPES = {
   // Terrain
 
   SlopeNode: {
+    produces: ['raster'],
     accepts: ['raster'],
     label: 'Steepness (Slope)',
     category: 'terrain',
@@ -141,6 +144,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => `Steepness in ${d.units}`,
   },
   AspectNode: {
+    produces: ['raster'],
     accepts: ['raster'],
     label: 'Slope Direction (Aspect)',
     category: 'terrain',
@@ -151,6 +155,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: () => 'Facing direction',
   },
   RuggednessNode: {
+    produces: ['raster'],
     accepts: ['raster'],
     label: 'Ruggedness',
     category: 'terrain',
@@ -161,6 +166,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: () => 'How rough the ground is',
   },
   HillshadeNode: {
+    produces: ['raster'],
     accepts: ['raster'],
     label: 'Shaded Relief',
     category: 'terrain',
@@ -175,6 +181,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => `Sun from the ${compassDirection(d.azimuth)}, ${d.altitude}° high`,
   },
   ContourNode: {
+    produces: ['vector'],
     accepts: ['raster'],
     label: 'Contour Lines',
     category: 'terrain',
@@ -186,6 +193,7 @@ export const SPATIAL_NODE_TYPES = {
   },
 
   HandNode: {
+    produces: ['raster'],
     label: 'Height Above River (HAND)',
     category: 'terrain',
     icon: 'droplet',
@@ -219,6 +227,7 @@ export const SPATIAL_NODE_TYPES = {
   // Analysing images (rasters)
 
   WeightedOverlayNode: {
+    produces: ['raster'],
     label: 'Combine Factors',
     category: 'raster',
     icon: 'scale',
@@ -264,6 +273,7 @@ export const SPATIAL_NODE_TYPES = {
         .join(' + '),
   },
   RasterCalcNode: {
+    produces: ['raster'],
     label: 'Raster Calculator',
     category: 'raster',
     icon: 'calculator',
@@ -288,6 +298,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => d.expression || 'No expression',
   },
   SpectralIndexNode: {
+    produces: ['raster'],
     accepts: ['raster'],
     label: 'Vegetation and Water Index',
     category: 'raster',
@@ -298,6 +309,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => label(INDICES, d.index),
   },
   ReclassifyNode: {
+    produces: ['raster'],
     accepts: ['raster'],
     label: 'Group into Classes',
     category: 'raster',
@@ -318,6 +330,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => (d.method === 'manual' ? `Breaks ${d.breaks}` : `${d.classes} ${d.method} classes`),
   },
   UpscaleNode: {
+    produces: ['raster'],
     accepts: ['raster', 'vector'],
     label: 'Change Resolution',
     category: 'raster',
@@ -359,6 +372,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => `${d.cellSize ?? 10} m cells · ${d.method === 'bicubic' ? 'cubic' : d.method}`,
   },
   ClipRasterNode: {
+    produces: ['raster', 'vector'],
     label: 'Cut to Outline',
     category: 'raster',
     icon: 'crop',
@@ -373,6 +387,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: () => 'Only what is inside the outline',
   },
   ZonalStatsNode: {
+    produces: ['vector'],
     label: 'Average per Area',
     category: 'raster',
     icon: 'table',
@@ -392,6 +407,7 @@ export const SPATIAL_NODE_TYPES = {
   // Styling
 
   ColourMapNode: {
+    produces: ['raster'],
     accepts: ['raster'],
     label: 'Colour Map',
     category: 'process',
@@ -423,6 +439,7 @@ export const SPATIAL_NODE_TYPES = {
   // Shape tools (vectors)
 
   BufferNode: {
+    produces: ['vector'],
     accepts: ['vector'],
     label: 'Zone Around (Buffer)',
     category: 'vector',
@@ -436,6 +453,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => `${Number(d.distance).toLocaleString()} m${d.dissolve ? ' · merged' : ''}`,
   },
   DistanceNode: {
+    produces: ['raster'],
     label: 'Distance to Features',
     category: 'vector',
     icon: 'ruler',
@@ -450,6 +468,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: () => 'Metres to the nearest feature',
   },
   SpatialFilterNode: {
+    produces: ['vector'],
     label: 'Select by Location',
     category: 'vector',
     icon: 'filter',
@@ -463,6 +482,7 @@ export const SPATIAL_NODE_TYPES = {
     summary: (d) => label(FILTER_MODES, d.mode),
   },
   DissolveNode: {
+    produces: ['vector'],
     accepts: ['vector'],
     label: 'Merge Shapes',
     category: 'vector',

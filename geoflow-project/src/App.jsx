@@ -34,6 +34,7 @@ import { useTheme } from './useTheme.js';
 import { UiContext } from './uiContext.js';
 import QuickMapDialog from './components/QuickMapDialog.jsx';
 import Icon from './components/Icon.jsx';
+import { KIND_NAMES } from './workflow/inputs.js';
 
 // Every node type is drawn by the same component, GeoNode, which reads its look from the registry.
 const nodeTypes = Object.fromEntries(Object.keys(NODE_TYPES).map((type) => [type, GeoNode]));
@@ -381,6 +382,16 @@ function Editor() {
           >
             <Background />
             {!mapExpanded && <Controls position="bottom-left" showInteractive={false} style={{ marginBottom: 32 }} />}
+            {!mapExpanded && (
+              <Panel position="bottom-right" className="gf-kinds" aria-label="Connector colours">
+                {Object.entries(KIND_NAMES).map(([kind, name]) => (
+                  <span key={kind}>
+                    <i style={{ background: `var(--kind-${kind})` }} aria-hidden="true" />
+                    {name}
+                  </span>
+                ))}
+              </Panel>
+            )}
             {mapExpanded && (
               // The expanded map covers the canvas. The nodes stay underneath, and the toolbar sits on top.
               <div className="gf-canvas__map nodrag nopan nowheel">

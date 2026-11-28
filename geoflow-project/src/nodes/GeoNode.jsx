@@ -14,6 +14,7 @@ import { CATEGORIES, NODE_TYPES } from './registry.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
 import { exportJpeg, jpegOptions } from '../utils.js';
 import { useUi } from '../uiContext.js';
+import { KIND_NAMES, producedKinds, shownKinds } from '../workflow/inputs.js';
 
 const STATUS_LABEL = {
   idle: 'Ready',
@@ -24,6 +25,20 @@ const STATUS_LABEL = {
   error: 'Error',
   skipped: 'Skipped',
 };
+
+/**
+ * A connector dot coloured by the kinds of data it takes or gives, split into equal slices when
+ * there's more than one, plus the words for its tooltip.
+ */
+function dot(kinds, verb) {
+  const n = kinds.length;
+  if (!n) return {};
+  const background =
+    n === 1
+      ? `var(--kind-${kinds[0]})`
+      : `conic-gradient(${kinds.map((k, i) => `var(--kind-${k}) ${(i * 100) / n}% ${((i + 1) * 100) / n}%`).join(', ')})`;
+  return { style: { background }, title: `${verb} ${kinds.map((k) => KIND_NAMES[k].toLowerCase()).join(' or ')}` };
+}
 
 /** Seconds since a node started running, updated ten times a second. */
 function Timer({ since }) {
@@ -97,21 +112,24 @@ function GeoNode({ id, type, data, selected }) {
       {def.hasInput !== false &&
         (def.inputs ? (
           // Named inputs, spaced evenly down the left edge, each labelled just outside the node.
-          def.inputs.map((input, i) => (
-            <Handle
-              key={input.id}
-              id={input.id}
-              type="target"
-              position={Position.Left}
-              className="gf-handle"
-              style={{ top: `${((i + 1) / (def.inputs.length + 1)) * 100}%` }}
-              title={`${input.label} input`}
-            >
-              <span className="gf-handle__label">{input.label}</span>
-            </Handle>
-          ))
+          def.inputs.map((input, i) => {
+            const { style, title } = dot(shownKinds(input.accepts), `${input.label} takes`);
+            return (
+              <Handle
+                key={input.id}
+                id={input.id}
+                type="target"
+                position={Position.Left}
+                className="gf-handle"
+                title={title}
+                style={{ ...style, top: `${((i + 1) / (def.inputs.length + 1)) * 100}%` }}
+              >
+                <span className="gf-handle__label">{input.label}</span>
+              </Handle>
+            );
+          })
         ) : (
-          <Handle type="target" position={Position.Left} className="gf-handle" />
+          <Handle type="target" position={Position.Left} className="gf-handle" {...dot(shownKinds(def.accepts), 'Takes')} />
         ))}
 
       <header className="gf-node__header" onDoubleClick={toggleCollapsed}>
@@ -218,7 +236,7 @@ function GeoNode({ id, type, data, selected }) {
         </>
       )}
 
-      {def.hasOutput !== false && <Handle type="source" position={Position.Right} className="gf-handle" />}
+      {def.hasOutput !== false && <Handle type="source" position={Position.Right} className="gf-handle" {...dot(producedKinds(def, result), 'Gives')} />}
     </div>
   );
 }

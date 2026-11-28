@@ -10,6 +10,8 @@
  *                        form field of that name, so it has to match what the backend reads.
  *   summary              a one line description of the current settings, shown under the title
  *   inputs               named inputs, for nodes that need to tell their inputs apart
+ *   accepts, produces    the kinds of data going in and coming out (see workflow/inputs.js).
+ *                        Named inputs have their own `accepts`, and `optional` if they can be empty.
  *   clientOnly           the node runs in the browser without asking the backend (Place)
  *   hasInput, hasOutput  set to false to hide the node's input or output connector
  *   resizable            the node can be resized, with its starting and smallest sizes
@@ -58,6 +60,7 @@ const label = (options, value) => options.find(([v]) => String(v) === String(val
 
 export const NODE_TYPES = {
   LocationNode: {
+    produces: ['place'],
     label: 'Place',
     category: 'input',
     icon: 'pin',
@@ -69,6 +72,7 @@ export const NODE_TYPES = {
     summary: (d) => (d.place ? `${d.place.name}${d.place.country && !d.place.isCountry ? `, ${d.place.country}` : ''}` : d.location || 'No place set'),
   },
   BoundaryNode: {
+    produces: ['vector'],
     accepts: ['place'],
     label: 'Outline',
     category: 'source',
@@ -97,6 +101,7 @@ export const NODE_TYPES = {
       d.boundarySource === 'city' ? 'Town or city outline' : `Borders · ${label(DETAIL_LEVELS, d.boundaryAdminLevel)}`,
   },
   SatelliteNode: {
+    produces: ['image'],
     accepts: ['place'],
     label: 'Satellite Photo',
     category: 'source',
@@ -123,6 +128,7 @@ export const NODE_TYPES = {
     summary: (d) => `Detail ${d.satelliteZoom}${d.clipToBoundary ? ' · inside outline' : ''}`,
   },
   LayerNode: {
+    produces: ['vector'],
     accepts: ['place'],
     label: 'Map Features',
     category: 'source',
@@ -134,6 +140,7 @@ export const NODE_TYPES = {
     swatch: (d) => LAYER_COLORS[d.layerType],
   },
   GeoFileNode: {
+    produces: ['image'],
     accepts: ['place'],
     label: 'Country Drawing',
     category: 'source',
@@ -145,6 +152,7 @@ export const NODE_TYPES = {
     summary: () => 'Country shape drawing',
   },
   RasterizerNode: {
+    produces: ['image'],
     accepts: ['image'],
     label: 'Drawing to Picture',
     category: 'process',
@@ -163,6 +171,7 @@ export const NODE_TYPES = {
     summary: (d) => `${d.dpi} DPI`,
   },
   CompositeNode: {
+    produces: ['image'],
     accepts: ['outline'],
     label: 'Combine Layers',
     category: 'process',

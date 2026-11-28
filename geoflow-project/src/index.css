@@ -28,6 +28,11 @@
   --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The kinds of data on the connector dots, kept clear of the blue accent and status colours */
+  --kind-raster: #0d9488;
+  --kind-vector: #db2777;
+  --kind-place: #64748b;
+  --kind-image: #7c3aed;
 
   color-scheme: light;
   font-family: var(--font);
@@ -60,6 +65,10 @@
   --alert-border: rgba(229, 72, 77, 0.35);
   --shadow-small: none;
   --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --kind-raster: #2dd4bf;
+  --kind-vector: #f472b6;
+  --kind-place: #94a3b8;
+  --kind-image: #a78bfa;
 
   color-scheme: dark;
 }
@@ -935,6 +944,36 @@ kbd {
 }
 .react-flow__resize-control.line.gf-resize-line {
   border-color: var(--primary);
+}
+
+/* Connector dots are coloured by the kind of data (set inline from the node type). */
+.react-flow__handle.gf-handle {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+/* The key to the dot colours, in the canvas corner */
+.gf-kinds {
+  display: flex;
+  gap: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+}
+.gf-kinds span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gf-kinds i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 /* Named inputs (like Data and Mask) have their label outside the node, to the left of the dot. */
