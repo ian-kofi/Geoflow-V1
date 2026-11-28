@@ -9,13 +9,15 @@ from shapely.ops import unary_union
 
 from .common import InputError
 
-# The Select by Location node's options and what each one does
+# How Cut with Outline treats shapes, by which side it keeps and what happens to shapes
+# crossing the outline: cut at it, kept whole, or left out.
 FILTER_MODES = {
+    "clip": "Cut features to the mask outline",
     "intersects": "Keep features that touch the mask",
     "within": "Keep features completely inside the mask",
-    "outside": "Keep features that don't touch the mask",
-    "clip": "Cut features to the mask outline",
     "erase": "Remove the masked area from features",
+    "notwithin": "Keep features that reach outside the mask",
+    "outside": "Keep features that don't touch the mask",
 }
 
 
@@ -95,6 +97,8 @@ def spatial_filter(data, mask, mode):
         result = data[geoms.within(mask_shape)]
     elif mode == "outside":
         result = data[~geoms.intersects(mask_shape)]
+    elif mode == "notwithin":
+        result = data[~geoms.within(mask_shape)]
     elif mode == "clip":
         result = _clip_keeping_features(data.set_geometry(geoms), mask_shape)
     elif mode == "erase":

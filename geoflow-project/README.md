@@ -78,7 +78,7 @@ outline by later nodes.
 | Vegetation and Water Index | a satellite photo | NDVI, SAVI, EVI, NDWI, MNDWI, NDBI or NBR |
 | Group into Classes | a raster | named classes from your own cut-off values, equal ranges or equal counts |
 | Change Resolution | a raster or shapes | a raster with a new cell size, or shapes turned into a raster |
-| Cut with Outline | Data (a raster or vector data) and Mask | only what's inside the outline, or only what's outside it (your choice), with anything crossing it cut at the edge |
+| Cut with Outline | Data (a raster or vector data) and Mask | only what's inside the outline, or only what's outside it (your choice). Shapes crossing the outline are cut at it, kept whole or left out |
 | Average per Area | Raster and Zones | the average, lowest, highest, spread or total in each area, as a map and a CSV table |
 
 ### Shape tools
@@ -87,7 +87,6 @@ outline by later nodes.
 |---|---|---|
 | Zone Around (Buffer) | shapes | the area within a set distance of each feature |
 | Distance to Features | Features, and optionally an Area | distance in metres to the nearest feature |
-| Select by Location | Data and Mask | features kept, cut or removed depending on where they are compared with the mask |
 | Merge Shapes | shapes | shapes merged into one, or one per value of a field |
 
 ### Style and combine, and the result

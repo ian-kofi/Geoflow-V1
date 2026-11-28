@@ -214,10 +214,10 @@ export const RECIPES = [
       const { location, outline } = start(place);
       const { dem, edges } = elevation(place, location, outline);
       const lines = createNode('ContourNode', { x: COL * 3, y: 120 }, { interval: place.isCountry ? 100 : 10 });
-      const inside = createNode('SpatialFilterNode', { x: COL * 4, y: 120 }, { mode: 'clip' });
+      const inside = createNode('ClipRasterNode', { x: COL * 4, y: 120 });
       return finish(
         [location, outline, dem, lines, inside],
-        [...edges, edge(dem, lines), edge(lines, inside, 'data'), edge(outline, inside, 'mask')],
+        [...edges, edge(dem, lines), edge(lines, inside, 'raster'), edge(outline, inside, 'mask')],
         inside,
         `Contour lines · ${place.name}`,
       );

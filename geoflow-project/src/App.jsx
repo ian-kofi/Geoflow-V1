@@ -53,6 +53,32 @@ function demoNoticeDismissed() {
 }
 const TRANSIENT_STATUS = new Set(['queued', 'running']);
 
+// Select by Location was merged into Cut with Outline. Each of its modes as the new settings.
+const SELECT_MODES = {
+  clip: { keep: 'inside', crossing: 'cut' },
+  intersects: { keep: 'inside', crossing: 'whole' },
+  within: { keep: 'inside', crossing: 'drop' },
+  erase: { keep: 'outside', crossing: 'cut' },
+  outside: { keep: 'outside', crossing: 'drop' },
+};
+
+/** Turns Select by Location nodes in an older workflow into Cut with Outline nodes. */
+function upgradeSelectByLocation({ nodes = [], edges = [] }) {
+  const old = new Set(nodes.filter((n) => n.type === 'SpatialFilterNode').map((n) => n.id));
+  if (!old.size) return { nodes, edges };
+  return {
+    nodes: nodes.map((n) => {
+      if (!old.has(n.id)) return n;
+      const { mode, ...data } = n.data ?? {};
+      // Its result came from the old node, so it's kept but marked out of date.
+      const status = data.result ? 'stale' : 'idle';
+      return { ...n, type: 'ClipRasterNode', data: { ...data, ...(SELECT_MODES[mode] ?? SELECT_MODES.intersects), status } };
+    }),
+    // Its Data input is called 'raster' on Cut with Outline
+    edges: edges.map((e) => (old.has(e.target) && e.targetHandle === 'data' ? { ...e, targetHandle: 'raster' } : e)),
+  };
+}
+
 /**
  * Tidies a saved or imported workflow so it's safe to load.
  *
@@ -60,7 +86,8 @@ const TRANSIENT_STATUS = new Set(['queued', 'running']);
  * the page closed can't still be running, and chosen files can't be saved, so those are reset.
  * Settings added since the workflow was saved get their default values.
  */
-function sanitize({ nodes = [], edges = [] }) {
+function sanitize(workflow) {
+  const { nodes = [], edges = [] } = upgradeSelectByLocation(workflow);
   const valid = nodes.filter((n) => NODE_TYPES[n.type]);
   const ids = new Set(valid.map((n) => n.id));
   const typeOf = new Map(valid.map((n) => [n.id, n.type]));

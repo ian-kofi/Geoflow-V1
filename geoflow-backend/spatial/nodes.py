@@ -171,7 +171,7 @@ def hillshade(ctx: Context):
 def _upstream_cmap(parents, default):
     """The colour scale of the most recently connected result that has one, or `default`.
 
-    This is how a Colour Map placed before Contour Lines (or before Select by Location) carries
+    This is how a Colour Map placed before Contour Lines (or before Cut with Outline) carries
     its colours through to the lines. If several inputs have a colour scale, the newest
     connection wins, so adding a Colour Map changes the colours even if the elevation data is
     still connected directly as well.
@@ -324,6 +324,15 @@ def clip_raster(ctx: Context):
                          details={"Kept": "inside the outline" if inside else "outside the outline"})
 
 
+# The spatial_filter mode for each choice of side (True is inside) and crossing shapes
+CUT_MODES = {
+    (True, "cut"): "clip", (True, "whole"): "intersects", (True, "drop"): "within",
+    (False, "cut"): "erase", (False, "whole"): "notwithin", (False, "drop"): "outside",
+}
+
+CROSSING_WORDS = {"cut": ", cut at it", "whole": ", crossing shapes kept whole", "drop": ", crossing shapes left out"}
+
+
 def _keep_inside(ctx):
     """Whether Cut with Outline keeps what's inside the outline (the default) or what's outside."""
     return ctx.choice("keep", ("inside", "outside"), "inside") == "inside"
@@ -340,7 +349,9 @@ def _cut_vector(ctx):
     if mask.empty:
         raise InputError("The Mask input needs an area to cut to, for example an Outline node.")
     inside = _keep_inside(ctx)
-    result = vector_ops.spatial_filter(data, mask, "clip" if inside else "erase")
+    crossing = ctx.choice("crossing", ("cut", "whole", "drop"), "cut")
+    mode = CUT_MODES[(inside, crossing)]
+    result = vector_ops.spatial_filter(data, mask, mode)
     if result.empty:
         raise InputError(f"Nothing connected to Data is {'inside' if inside else 'outside'} the outline.")
 
@@ -356,7 +367,8 @@ def _cut_vector(ctx):
                            legend_label=legend.get("label") or ("Height (m)" if column == "elevation" else None),
                            color=LAYER_COLORS.get(layer_type),
                            details={"Features before": f"{len(data):,}",
-                                    "Kept": "inside the outline" if inside else "outside the outline"})
+                                    "Kept": f"{'inside' if inside else 'outside'} the outline"
+                                            + CROSSING_WORDS[crossing]})
     if layer_type:
         # Still map features, so Combine Layers draws them on top in their own colour rather
         # than treating cut buildings as the outline.
@@ -620,21 +632,6 @@ def buffer(ctx: Context):
     return vector_result(result, "buffer", ctx.tag, details={"Distance": f"{distance:g} m"})
 
 
-def spatial_filter(ctx: Context):
-    """Select by Location: keeps, cuts or removes features depending on where they are compared with a mask."""
-    data = ctx.vector_input("data", label="the data to filter")
-    mask = ctx.vector_input("mask", label="a mask")
-    mode = ctx.choice("mode", vector_ops.FILTER_MODES, "intersects")
-    result = vector_ops.spatial_filter(data, mask, mode)
-    # Contour lines keep their height colours and legend after being cut to an outline.
-    heights = "elevation" in result.columns
-    return vector_result(result, "filter", ctx.tag, outline=mask,
-                         column="elevation" if heights else None,
-                         cmap=_upstream_cmap(ctx.inputs("data"), "terrain"),
-                         legend_label="Height (m)" if heights else None,
-                         details={"Mode": vector_ops.FILTER_MODES[mode], "Input features": f"{len(data):,}"})
-
-
 def distance_to_features(ctx: Context):
     """Distance to Features: how far every cell is, in a straight line, from the nearest feature (rivers, roads and so on).
 
@@ -709,6 +706,5 @@ HANDLERS = {
     "UpscaleNode": resample,
     "ColourMapNode": colour_map,
     "BufferNode": buffer,
-    "SpatialFilterNode": spatial_filter,
     "DissolveNode": dissolve,
 }

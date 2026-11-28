@@ -45,12 +45,11 @@ const INDICES = [
   ['nbr', 'Burned areas (NBR)'],
 ];
 
-const FILTER_MODES = [
-  ['intersects', 'Keep features touching the mask'],
-  ['within', 'Keep features inside the mask'],
-  ['outside', 'Keep features outside the mask'],
-  ['clip', 'Clip features to the mask'],
-  ['erase', 'Erase the mask from features'],
+// What Cut with Outline does with shapes that cross the outline
+const CROSSING = [
+  ['cut', 'Cut them at the outline'],
+  ['whole', 'Keep them whole'],
+  ['drop', 'Leave them out'],
 ];
 
 const STATS = [
@@ -376,18 +375,26 @@ export const SPATIAL_NODE_TYPES = {
     label: 'Cut with Outline',
     category: 'raster',
     icon: 'crop',
-    description: 'Cuts an image, roads, rivers, buildings or other shapes with an outline, keeping either what is inside it or what is outside it. Connect what you want to cut to Data, and the outline to Mask. Anything crossing the outline is cut at it. GIS terms: clip (keep inside) and erase (keep outside).',
+    description: 'Cuts an image, roads, rivers, buildings or other shapes with an outline, keeping either what is inside it or what is outside it. Connect what you want to cut to Data, and the outline to Mask. Shapes crossing the outline can be cut at it, kept whole or left out. GIS terms: clip, erase and select by location.',
     // The Data input keeps the id 'raster' so workflows saved earlier still connect to it.
     inputs: [
       { id: 'raster', label: 'Data', accepts: ['raster', 'vector'] },
       { id: 'mask', label: 'Mask', accepts: ['vector'] },
     ],
-    defaults: { keep: 'inside', crop: true },
+    defaults: { keep: 'inside', crossing: 'cut', crop: true },
     params: [
       { key: 'keep', label: 'Keep', type: 'segmented', options: [['inside', 'Inside'], ['outside', 'Outside']] },
+      {
+        key: 'crossing',
+        label: 'Shapes crossing the outline',
+        type: 'select',
+        options: CROSSING,
+        hint: 'Only applies to shapes. Images are always cut at the outline.',
+      },
       { key: 'crop', label: 'Trim away the empty edges', type: 'toggle', hint: 'Only applies to images.' },
     ],
-    summary: (d) => (d.keep === 'outside' ? 'Only what is outside the outline' : 'Only what is inside the outline'),
+    summary: (d) =>
+      `Only what is ${d.keep === 'outside' ? 'outside' : 'inside'} the outline${d.crossing && d.crossing !== 'cut' ? `, crossing shapes ${d.crossing === 'whole' ? 'kept whole' : 'left out'}` : ''}`,
   },
   ZonalStatsNode: {
     produces: ['vector'],
@@ -469,20 +476,6 @@ export const SPATIAL_NODE_TYPES = {
     defaults: {},
     params: [],
     summary: () => 'Metres to the nearest feature',
-  },
-  SpatialFilterNode: {
-    produces: ['vector'],
-    label: 'Select by Location',
-    category: 'vector',
-    icon: 'filter',
-    description: 'Keeps or cuts away the shapes in Data depending on where they are compared with Mask, like roads inside a district. GIS term: spatial filter or clip.',
-    inputs: [
-      { id: 'data', label: 'Data', accepts: ['vector'] },
-      { id: 'mask', label: 'Mask', accepts: ['vector'] },
-    ],
-    defaults: { mode: 'intersects' },
-    params: [{ key: 'mode', label: 'Operation', type: 'select', options: FILTER_MODES }],
-    summary: (d) => label(FILTER_MODES, d.mode),
   },
   DissolveNode: {
     produces: ['vector'],
