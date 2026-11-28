@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import Icon from './Icon.jsx';
 import { API_URL } from '../config.js';
+import { setCollapsed } from '../nodes/registry.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
 
 /** Whether the backend is reachable: 'checking', 'online' or 'offline'. Checked every 15 seconds. */
@@ -37,8 +38,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
   const backend = useBackendStatus();
   const { setNodes } = useReactFlow();
   const allCollapsed = counts.total > 0 && counts.collapsed === counts.total;
-  const setAllCollapsed = (collapsed) =>
-    setNodes((nodes) => nodes.map((n) => (Boolean(n.data.collapsed) === collapsed ? n : { ...n, data: { ...n.data, collapsed } })));
+  const setAllCollapsed = (collapsed) => setNodes((nodes) => nodes.map((n) => setCollapsed(n, collapsed)));
   const progress = counts.total ? (counts.done / counts.total) * 100 : 0;
 
   return (

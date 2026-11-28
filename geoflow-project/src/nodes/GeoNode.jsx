@@ -10,7 +10,7 @@ import { Handle, NodeResizer, Position, useReactFlow } from '@xyflow/react';
 import Icon from '../components/Icon.jsx';
 import Legend from '../components/Legend.jsx';
 import ParamFields from '../components/ParamFields.jsx';
-import { CATEGORIES, NODE_TYPES } from './registry.js';
+import { CATEGORIES, NODE_TYPES, setCollapsed } from './registry.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
 import { exportJpeg, jpegOptions } from '../utils.js';
 import { useUi } from '../uiContext.js';
@@ -73,7 +73,7 @@ function GeoNode({ id, type, data, selected }) {
   const def = NODE_TYPES[type];
   const category = CATEGORIES[def.category];
   const { runNode, running, deleteNode, log } = useWorkflow();
-  const { updateNodeData, updateNode } = useReactFlow();
+  const { updateNode } = useReactFlow();
   const { showOnMap } = useUi();
   const status = data.status ?? 'idle';
   const result = data.result;
@@ -83,16 +83,7 @@ function GeoNode({ id, type, data, selected }) {
   const resizable = def.resizable && !collapsed;
   const mapBounds = result?.rasterBounds || result?.vectorBounds || (type === 'SatelliteNode' && result?.satelliteBounds);
 
-  // Collapsing isn't a setting, so it updates the node directly instead of marking it out of
-  // date. A resizable node remembers its height, so expanding it again restores its size.
-  const toggleCollapsed = () => {
-    if (!def.resizable) return updateNodeData(id, { collapsed: !collapsed });
-    updateNode(id, (node) =>
-      collapsed
-        ? { height: node.data.expandedHeight ?? def.resizable.height, data: { ...node.data, collapsed: false } }
-        : { height: undefined, data: { ...node.data, collapsed: true, expandedHeight: node.height ?? node.measured?.height } },
-    );
-  };
+  const toggleCollapsed = () => updateNode(id, (node) => setCollapsed(node, !collapsed));
 
   return (
     <div

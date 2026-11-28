@@ -217,6 +217,20 @@ export function makeNodeId(type) {
 }
 
 /** A new node of the given type at `position`, with its default settings plus any in `data`. */
+/**
+ * The node collapsed or expanded. Collapsing isn't a setting, so it doesn't mark the node out of
+ * date. A resizable node (Final Map) drops its fixed height while collapsed, or its connector
+ * would stay where the middle of the full node was, and gets that height back when expanded.
+ */
+export function setCollapsed(node, collapsed) {
+  if (Boolean(node.data.collapsed) === collapsed) return node;
+  const { resizable } = NODE_TYPES[node.type];
+  if (!resizable) return { ...node, data: { ...node.data, collapsed } };
+  return collapsed
+    ? { ...node, height: undefined, data: { ...node.data, collapsed, expandedHeight: node.height ?? node.measured?.height } }
+    : { ...node, height: node.data.expandedHeight ?? resizable.height, data: { ...node.data, collapsed } };
+}
+
 export function createNode(type, position, data = {}) {
   const { resizable } = NODE_TYPES[type];
   return {
