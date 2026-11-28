@@ -629,7 +629,8 @@ async def _run_node(request: Request):
         return JSONResponse(status_code=400, content={"status": "error", "nodeId": node_id, "detail": str(e)})
     except Exception as e:
         traceback.print_exc()
-        return JSONResponse(status_code=500, content={"status": "error", "nodeId": node_id, "detail": str(e)})
+        detail = f"Something unexpected went wrong on the server ({e}). Check this node's inputs and settings, then run it again."
+        return JSONResponse(status_code=500, content={"status": "error", "nodeId": node_id, "detail": detail})
 
     elapsed = round(time.perf_counter() - started, 2)
     print(f"Node {node_id} ({node_type}) done in {elapsed}s: {output_url}")

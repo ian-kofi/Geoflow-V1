@@ -139,6 +139,9 @@ export function useWorkflowRunner() {
       const started = performance.now();
       const results = new Map();
       const tasks = new Map();
+      // Why a node didn't produce a result, like "Outline failed: …". Nodes after it that can't
+      // run repeat the same reason, so the message always points at the real problem.
+      const causes = new Map();
       const limit = createLimiter(MAX_PARALLEL);
       let executed = 0;
       let cached = 0;
@@ -159,7 +162,11 @@ export function useWorkflowRunner() {
           const parentStates = await Promise.allSettled(parentIds.map(runNode));
           if (parentStates.some((s) => s.status === 'rejected')) {
             if (controller.signal.aborted) updateNodeData(id, { status: node.data.result ? 'stale' : 'idle' });
-            else updateNodeData(id, { status: 'skipped', error: 'An upstream node failed.' });
+            else {
+              const cause = parentIds.map((p) => causes.get(p)).find(Boolean) ?? "a node before it didn't run";
+              causes.set(id, cause);
+              updateNodeData(id, { status: 'skipped', error: `Not run because ${cause}` });
+            }
             throw new SkipError();
           }
 
@@ -172,7 +179,9 @@ export function useWorkflowRunner() {
           // Don't send a node that has nothing usable coming in. It waits, and so do the nodes after it.
           const missing = missingInput(def, parentOutputs);
           if (missing) {
+            causes.set(id, `${def.label} is missing an input: ${missing}`);
             updateNodeData(id, { status: 'skipped', error: missing });
+            log('warn', `${def.label}: ${missing}`);
             waiting += 1;
             throw new SkipError();
           }
@@ -224,6 +233,7 @@ export function useWorkflowRunner() {
                 updateNodeData(id, { status: node.data.result ? 'stale' : 'idle', error: null });
               } else {
                 failed += 1;
+                causes.set(id, `${def.label} failed: ${err.message}`);
                 updateNodeData(id, { status: 'error', error: err.message });
                 log('error', `${def.label}: ${err.message}`);
               }

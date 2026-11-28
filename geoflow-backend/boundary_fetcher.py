@@ -22,6 +22,7 @@ import geopandas as gpd
 import osmnx as ox
 
 from geocoder import enclosing_area
+from spatial.common import InputError
 from plotting import (BOUNDARY_EDGE, BOUNDARY_FILL, atomic_write_bytes, is_fresh,
                       new_map_figure, plot_tolerance, save_figure)
 
@@ -248,6 +249,17 @@ def _geocode_place(place):
     return ox.geocode_to_gdf(area_id, by_osmid=True)
 
 
+def _geocode_name(city_name):
+    """The outline of the first place OpenStreetMap finds for a typed name."""
+    try:
+        return ox.geocode_to_gdf(city_name)
+    except TypeError:
+        # osmnx raises this when the first match is only a point (many towns are mapped that way)
+        raise InputError(f"OpenStreetMap has '{city_name}' only as a point, so it has no outline. Pick the place "
+                         "from the list in the Place node (GeoFlow then uses the area around it), or type a "
+                         "district or region instead.") from None
+
+
 def fetch_city_boundary(city_name, place=None):
     """The OpenStreetMap outline of a town, city, district, park or other named area.
 
@@ -266,7 +278,7 @@ def fetch_city_boundary(city_name, place=None):
         print(f"Using cached city boundary: {geojson_path}")
         gdf = gpd.read_file(geojson_path)
     else:
-        gdf = (_geocode_place(place) if place else ox.geocode_to_gdf(city_name)).to_crs(epsg=4326)
+        gdf = (_geocode_place(place) if place else _geocode_name(city_name)).to_crs(epsg=4326)
         gdf = gdf[["display_name", "geometry"]] if "display_name" in gdf.columns else gdf[["geometry"]]
         _write_geojson(gdf, geojson_path)
 
