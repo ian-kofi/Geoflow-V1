@@ -23,7 +23,7 @@ export default function Sidebar({ collapsed, onToggleCollapsed, onMakeMap, onAdd
     <aside className="gf-sidebar">
       <div className="gf-brand">
         <span className="gf-brand__mark">
-          <Icon name="globe" size={18} />
+          <Icon name="globe" size={16} />
         </span>
         <div className="gf-brand__text">
           <div className="gf-brand__name">GeoFlow</div>
@@ -37,12 +37,12 @@ export default function Sidebar({ collapsed, onToggleCollapsed, onMakeMap, onAdd
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}
         >
-          <Icon name={collapsed ? 'sidebarOpen' : 'sidebarClose'} size={15} />
+          <Icon name={collapsed ? 'sidebarOpen' : 'sidebarClose'} size={16} />
         </button>
       </div>
 
-      <button type="button" className="gf-btn gf-btn--primary gf-make-map" onClick={onMakeMap} title="Make a map in two steps, no GIS knowledge needed">
-        <Icon name="map" size={15} />
+      <button type="button" className="gf-btn gf-make-map" onClick={onMakeMap} title="Make a map in two steps, no GIS knowledge needed">
+        <Icon name="map" size={16} />
         <span className="gf-make-map__text">Make a map</span>
       </button>
 
@@ -69,11 +69,10 @@ export default function Sidebar({ collapsed, onToggleCollapsed, onMakeMap, onAdd
                 aria-label={`Add ${def.label} node`}
               >
                 <span className="gf-palette__icon">
-                  <Icon name={def.icon} size={15} />
+                  <Icon name={def.icon} size={16} />
                 </span>
                 <span className="gf-palette__text">
                   <span className="gf-palette__label">{def.label}</span>
-                  <span className="gf-palette__desc">{def.description}</span>
                 </span>
               </button>
             ))}
@@ -82,13 +81,12 @@ export default function Sidebar({ collapsed, onToggleCollapsed, onMakeMap, onAdd
 
         <section className="gf-palette gf-palette--templates">
           <h3 className="gf-section-title">
-            <Icon name="sparkles" size={12} />
+            <Icon name="sparkles" size={16} />
             Templates
           </h3>
           {TEMPLATES.map((t) => (
-            <button key={t.id} type="button" className="gf-template" onClick={() => onTemplate(t)}>
+            <button key={t.id} type="button" className="gf-template" onClick={() => onTemplate(t)} title={t.description}>
               <span className="gf-palette__label">{t.name}</span>
-              <span className="gf-palette__desc">{t.description}</span>
             </button>
           ))}
         </section>
@@ -96,13 +94,13 @@ export default function Sidebar({ collapsed, onToggleCollapsed, onMakeMap, onAdd
 
       <div className="gf-sidebar__footer">
         <button type="button" className="gf-icon-btn" onClick={onExport} title="Export workflow as JSON">
-          <Icon name="download" size={15} />
+          <Icon name="download" size={16} />
         </button>
         <button type="button" className="gf-icon-btn" onClick={() => importRef.current?.click()} title="Import workflow JSON">
-          <Icon name="upload" size={15} />
+          <Icon name="upload" size={16} />
         </button>
         <button type="button" className="gf-icon-btn gf-icon-btn--danger" onClick={onClear} title="Clear canvas">
-          <Icon name="trash" size={15} />
+          <Icon name="trash" size={16} />
         </button>
         <input
           ref={importRef}

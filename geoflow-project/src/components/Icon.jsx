@@ -217,7 +217,7 @@ const PATHS = {
 };
 
 /** One icon by name. It takes the colour of the text around it. */
-export default function Icon({ name, size = 16, className, strokeWidth = 2 }) {
+export default function Icon({ name, size = 16, className, strokeWidth = 1.5 }) {
   const filled = name === 'play' || name === 'stop';
   return (
     <svg

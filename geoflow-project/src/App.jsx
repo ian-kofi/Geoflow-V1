@@ -11,7 +11,6 @@ import {
   addEdge,
   Background,
   Controls,
-  MiniMap,
   Panel,
   ReactFlow,
   ReactFlowProvider,
@@ -375,7 +374,6 @@ function Editor() {
           >
             <Background />
             {!mapExpanded && <Controls position="bottom-left" showInteractive={false} style={{ marginBottom: 32 }} />}
-            {!mapExpanded && <MiniMap position="bottom-right" pannable zoomable />}
             {mapExpanded && (
               // The expanded map covers the canvas. The nodes stay underneath, and the toolbar sits on top.
               <div className="gf-canvas__map nodrag nopan nowheel">
@@ -398,7 +396,7 @@ function Editor() {
                 <h2>What would you like to map?</h2>
                 <p>Pick a place and what to see, and GeoFlow builds the map for you.</p>
                 <button type="button" className="gf-btn gf-btn--primary gf-empty-canvas__main" onClick={() => setQuickMapOpen(true)}>
-                  <Icon name="map" size={15} /> Make a map
+                  <Icon name="map" size={16} /> Make a map
                 </button>
                 <p className="gf-hint">Or start from an example, or drag building blocks from the left:</p>
                 <div className="gf-empty-canvas__actions">
@@ -421,7 +419,7 @@ function Editor() {
                   .
                 </span>
                 <button type="button" className="gf-icon-btn" onClick={dismissDemoNotice} aria-label="Dismiss">
-                  <Icon name="x" size={14} />
+                  <Icon name="x" size={16} />
                 </button>
               </Panel>
             )}

@@ -45,7 +45,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
     <div className="gf-toolbar">
       {running ? (
         <button type="button" className="gf-btn gf-btn--danger" onClick={stop} title="Stop (Esc)">
-          <Icon name="stop" size={12} /> Stop
+          <Icon name="stop" size={16} /> Stop
         </button>
       ) : (
         <button
@@ -55,7 +55,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
           disabled={!counts.total}
           title="Run changed nodes (Ctrl+Enter). Shift+click re-runs everything."
         >
-          <Icon name="play" size={12} /> Run workflow
+          <Icon name="play" size={16} /> Run workflow
         </button>
       )}
       <button
@@ -65,7 +65,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
         disabled={running || !counts.total}
         title="Run every node again, even ones that haven't changed"
       >
-        <Icon name="refresh" size={15} />
+        <Icon name="refresh" size={16} />
       </button>
 
       <div className="gf-toolbar__divider" />
@@ -93,7 +93,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
         title={allCollapsed ? 'Expand all nodes' : 'Collapse all nodes'}
         aria-label={allCollapsed ? 'Expand all nodes' : 'Collapse all nodes'}
       >
-        <Icon name={allCollapsed ? 'expandAll' : 'collapseAll'} size={15} />
+        <Icon name={allCollapsed ? 'expandAll' : 'collapseAll'} size={16} />
       </button>
 
       <span className={`gf-backend gf-backend--${backend}`} title={`Backend: ${API_URL}`}>
@@ -108,7 +108,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
         title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       >
-        <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
       </button>
       <button
         type="button"
@@ -116,7 +116,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
         onClick={onToggleInspector}
         title="Toggle inspector"
       >
-        <Icon name="panel" size={15} />
+        <Icon name="panel" size={16} />
       </button>
     </div>
   );

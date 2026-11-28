@@ -47,7 +47,7 @@ function FileField({ nodeId, param, value }) {
         }}
       />
       <button type="button" className="gf-btn gf-btn--ghost gf-btn--block nodrag" onClick={() => inputRef.current?.click()}>
-        <Icon name={folder ? 'folder' : 'upload'} size={14} />
+        <Icon name={folder ? 'folder' : 'upload'} size={16} />
         {label}
       </button>
       {value?.count > 0 && (

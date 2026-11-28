@@ -260,7 +260,7 @@ export default function MapPreview({ layers, theme = 'light', focus, expanded = 
           title={expanded ? 'Move the map back to the side panel' : 'Expand the map onto the canvas'}
           aria-label={expanded ? 'Move the map back to the side panel' : 'Expand the map onto the canvas'}
         >
-          <Icon name={expanded ? 'shrink' : 'expand'} size={15} />
+          <Icon name={expanded ? 'shrink' : 'expand'} size={16} />
         </button>
       )}
 
@@ -290,7 +290,7 @@ export default function MapPreview({ layers, theme = 'light', focus, expanded = 
         <div className="gf-map__legend-head">
           <span>Layers</span>
           <button type="button" className="gf-icon-btn gf-icon-btn--small" onClick={() => fit()} disabled={!bounds} title="Zoom to data">
-            <Icon name="fit" size={13} />
+            <Icon name="fit" size={16} />
           </button>
         </div>
         {ordered.length === 0 && <p className="gf-hint">Run an Outline, Satellite Photo or Map Features node to see it here.</p>}

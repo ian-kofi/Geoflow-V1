@@ -22,11 +22,11 @@ export default function LogPanel() {
   return (
     <div className={`gf-console ${open ? 'is-open' : ''}`}>
       <button type="button" className="gf-console__bar" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <Icon name="terminal" size={13} />
+        <Icon name="terminal" size={16} />
         <span className="gf-console__title">Console</span>
         {errors > 0 && <span className="gf-badge gf-badge--error">{errors}</span>}
         {!open && last && <span className={`gf-console__last gf-log--${last.level}`}>{last.message}</span>}
-        <Icon name="chevron" size={14} className="gf-console__chevron" />
+        <Icon name="chevron" size={16} className="gf-console__chevron" />
       </button>
       {open && (
         <div className="gf-console__body">

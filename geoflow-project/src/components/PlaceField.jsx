@@ -19,6 +19,12 @@ function placeContext(place) {
 
 export { placeContext };
 
+/** A point written like the margin of a survey map, such as "53.96°N 1.08°W". */
+function formatCoords(lat, lon) {
+  if (lat == null || lon == null) return '';
+  return `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+}
+
 /**
  * A place search box that shows matching places as you type.
  *
@@ -138,10 +144,11 @@ export default function PlaceField({ id, value, place, placeholder, onTextChange
 
       {place ? (
         <div className="gf-place__picked" title={place.displayName}>
-          <Icon name="pin" size={12} />
+          <Icon name="pin" size={16} />
           <span>
             {placeContext(place) || place.name}
             <span className="gf-place__kind"> · {place.kind}</span>
+            <span className="gf-place__coords gf-mono">{formatCoords(place.lat, place.lon)}</span>
           </span>
         </div>
       ) : (

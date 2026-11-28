@@ -127,7 +127,7 @@ function GeoNode({ id, type, data, selected }) {
           <Icon name="chevron" size={14} />
         </button>
         <span className="gf-node__icon">
-          <Icon name={def.icon} size={15} />
+          <Icon name={def.icon} size={14} />
         </span>
         <div className="gf-node__titles">
           <div className="gf-node__title">{def.label}</div>
@@ -150,7 +150,7 @@ function GeoNode({ id, type, data, selected }) {
 
             {type === 'LocationNode' && result?.location && status === 'done' && (
               <div className="gf-chip">
-                <Icon name="check" size={12} /> Sending “{result.location}” to the next nodes
+                <Icon name="check" size={14} /> Sending “{result.location}” to the next nodes
               </div>
             )}
 
@@ -159,14 +159,14 @@ function GeoNode({ id, type, data, selected }) {
 
             {type === 'OutputImageNode' && !result?.outputImageUrl && (
               <div className="gf-empty">
-                <Icon name="image" size={22} />
+                <Icon name="image" size={24} />
                 Connect a node that makes an image, then run.
               </div>
             )}
 
             {data.error && (status === 'error' || status === 'skipped') && (
               <div className={`gf-alert ${status === 'skipped' ? 'gf-alert--muted' : ''}`}>
-                <Icon name="alert" size={13} />
+                <Icon name="alert" size={14} />
                 <span>{data.error}</span>
               </div>
             )}
@@ -180,7 +180,7 @@ function GeoNode({ id, type, data, selected }) {
               onClick={(e) => runNode(id, { force: e.shiftKey })}
               title="Run this node and anything it depends on (Shift+click to run them all again)"
             >
-              <Icon name="play" size={11} /> Run
+              <Icon name="play" size={14} /> Run
             </button>
             <span className="gf-node__meta">
               {status === 'running' && data.startedAt ? (
@@ -206,11 +206,11 @@ function GeoNode({ id, type, data, selected }) {
                 onClick={() => exportJpeg(jpegOptions({ data }, def)).catch((err) => log('error', err.message))}
                 title="Download a finished JPEG with a title, north arrow and legend"
               >
-                <Icon name="download" size={12} /> JPEG
+                <Icon name="download" size={14} /> JPEG
               </button>
             )}
             <button type="button" className="gf-icon-btn gf-icon-btn--danger nodrag" onClick={() => deleteNode(id)} title="Delete node">
-              <Icon name="trash" size={13} />
+              <Icon name="trash" size={14} />
             </button>
           </footer>
         </>

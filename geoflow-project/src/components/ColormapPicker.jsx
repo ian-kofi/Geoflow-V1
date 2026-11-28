@@ -39,7 +39,7 @@ export default function ColormapPicker({ id, value, reverse = false, onChange })
       >
         <span className="gf-cmap__bar" style={{ background: gradient(COLORMAPS[current], reverse) }} />
         <span className="gf-cmap__name">{current}</span>
-        <Icon name="chevron" size={12} />
+        <Icon name="chevron" size={16} />
       </button>
       {open && (
         <div className="gf-cmap__list nodrag nowheel" role="listbox" aria-label="Colour maps">

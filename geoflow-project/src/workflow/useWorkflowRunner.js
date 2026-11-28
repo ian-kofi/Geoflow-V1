@@ -203,7 +203,7 @@ export function useWorkflowRunner() {
               results.set(id, result);
               updateNodeData(id, { status: 'done', result, signature, elapsed, error: null });
               executed += 1;
-              if (!def.clientOnly) log('success', `${def.label} (${id}) finished in ${elapsed.toFixed(1)}s`);
+              if (!def.clientOnly) log('success', `${def.label} finished in ${elapsed.toFixed(1)}s`);
               return result;
             } catch (err) {
               if (err.name === 'AbortError') {
@@ -211,7 +211,7 @@ export function useWorkflowRunner() {
               } else {
                 failed += 1;
                 updateNodeData(id, { status: 'error', error: err.message });
-                log('error', `${def.label} (${id}): ${err.message}`);
+                log('error', `${def.label}: ${err.message}`);
               }
               throw err;
             }

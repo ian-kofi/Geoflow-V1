@@ -78,7 +78,7 @@ export default function QuickMapDialog({ onClose, onCreate }) {
                 onClick={() => setRecipeId(r.id)}
                 onDoubleClick={() => place && onCreate(r, place)}
               >
-                <Icon name={r.icon} size={18} />
+                <Icon name={r.icon} size={16} />
                 <span className="gf-recipe__title">{r.title}</span>
                 <span className="gf-recipe__desc">{r.description}</span>
               </button>
@@ -95,7 +95,7 @@ export default function QuickMapDialog({ onClose, onCreate }) {
               : `Takes ${recipe.time}. You can download the result as a JPEG.`}
           </span>
           <button type="button" className="gf-btn gf-btn--primary" disabled={!ready} onClick={create}>
-            <Icon name="play" size={11} /> Make my map
+            <Icon name="play" size={16} /> Make my map
           </button>
         </footer>
       </div>

@@ -112,12 +112,12 @@ function NodeDetails({ node }) {
     <div className="gf-inspector__content" style={{ '--accent': category.color }}>
       <div className="gf-inspector__head">
         <span className="gf-node__icon gf-node__icon--lg">
-          <Icon name={def.icon} size={18} />
+          <Icon name={def.icon} size={16} />
         </span>
         <div>
           <div className="gf-inspector__title">{def.label}</div>
           <div className="gf-inspector__sub">
-            {category.label} · <span className="gf-mono">{node.id}</span>
+            {category.label}
           </div>
         </div>
       </div>
@@ -126,24 +126,24 @@ function NodeDetails({ node }) {
       {def.params.length > 0 && (
         <section className="gf-card">
           <h4 className="gf-card__title">
-            <Icon name="sliders" size={13} /> Settings
+            <Icon name="sliders" size={16} /> Settings
           </h4>
           <ParamFields nodeId={node.id} def={def} data={node.data} />
         </section>
       )}
 
       <div className="gf-inspector__actions">
-        <button type="button" className="gf-btn gf-btn--primary" disabled={running} onClick={() => runNode(node.id)}>
-          <Icon name="play" size={11} /> Run node
+        <button type="button" className="gf-btn" disabled={running} onClick={() => runNode(node.id)}>
+          <Icon name="play" size={16} /> Run node
         </button>
         <button type="button" className="gf-btn gf-btn--ghost" disabled={running} onClick={() => runNode(node.id, { force: true })}>
-          <Icon name="refresh" size={13} /> Force re-run
+          <Icon name="refresh" size={16} /> Run again
         </button>
       </div>
 
       {node.data.error && (
         <div className="gf-alert">
-          <Icon name="alert" size={13} />
+          <Icon name="alert" size={16} />
           <span>{node.data.error}</span>
         </div>
       )}
@@ -151,7 +151,7 @@ function NodeDetails({ node }) {
       {imageUrl && (
         <section className="gf-card">
           <h4 className="gf-card__title">
-            <Icon name="image" size={13} /> Output
+            <Icon name="image" size={16} /> Output
           </h4>
           <a className="gf-inspector__image" href={imageUrl} target="_blank" rel="noreferrer">
             <img src={imageUrl} alt={`${def.label} output`} decoding="async" />
@@ -159,11 +159,11 @@ function NodeDetails({ node }) {
           <div className="gf-inspector__actions">
             <button
               type="button"
-              className="gf-btn gf-btn--primary gf-btn--small"
+              className="gf-btn gf-btn--small"
               onClick={() => exportJpeg(jpegOptions(node, def)).catch((err) => log('error', err.message))}
               title="A finished map picture with a title, north arrow, scale bar and legend"
             >
-              <Icon name="download" size={13} /> Download JPEG map
+              <Icon name="download" size={16} /> Download JPEG map
             </button>
             <button
               type="button"
@@ -171,10 +171,10 @@ function NodeDetails({ node }) {
               onClick={() => downloadFile(imageUrl)}
               title="Just the picture, without the title or legend"
             >
-              <Icon name="download" size={13} /> Picture only
+              <Icon name="download" size={16} /> Picture only
             </button>
             <a className="gf-btn gf-btn--ghost gf-btn--small" href={imageUrl} target="_blank" rel="noreferrer">
-              <Icon name="external" size={13} /> Open
+              <Icon name="external" size={16} /> Open
             </a>
             {(r.satelliteBounds || r.rasterBounds || r.vectorBounds || r.boundaryBounds) && (
               <button
@@ -182,7 +182,7 @@ function NodeDetails({ node }) {
                 className="gf-btn gf-btn--ghost gf-btn--small"
                 onClick={() => showOnMap(r.satelliteBounds || r.rasterBounds || r.vectorBounds || r.boundaryBounds)}
               >
-                <Icon name="map" size={13} /> {r.satelliteBounds ? 'Explore imagery on map' : 'View on map'}
+                <Icon name="map" size={16} /> {r.satelliteBounds ? 'Explore imagery on map' : 'View on map'}
               </button>
             )}
           </div>
@@ -193,7 +193,7 @@ function NodeDetails({ node }) {
       {r && (r.stats || r.details || r.rasterUrl || r.vectorGeoJsonUrl) && (
         <section className="gf-card">
           <h4 className="gf-card__title">
-            <Icon name="table" size={13} /> Analysis
+            <Icon name="table" size={16} /> Analysis
           </h4>
           {r.stats && <Stats stats={r.stats} />}
           {r.details && (
@@ -208,17 +208,17 @@ function NodeDetails({ node }) {
           <div className="gf-inspector__actions">
             {r.rasterUrl && (
               <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.rasterUrl)}>
-                <Icon name="download" size={13} /> GeoTIFF
+                <Icon name="download" size={16} /> GeoTIFF
               </button>
             )}
             {r.vectorGeoJsonUrl && (
               <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.vectorGeoJsonUrl)}>
-                <Icon name="download" size={13} /> GeoJSON
+                <Icon name="download" size={16} /> GeoJSON
               </button>
             )}
             {r.tableUrl && (
               <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.tableUrl)}>
-                <Icon name="download" size={13} /> CSV table
+                <Icon name="download" size={16} /> CSV table
               </button>
             )}
           </div>
@@ -228,7 +228,7 @@ function NodeDetails({ node }) {
       {r && (
         <section className="gf-card">
           <h4 className="gf-card__title">
-            <Icon name="map" size={13} /> Result
+            <Icon name="map" size={16} /> Result
           </h4>
           <dl className="gf-details">
             {r.location && <DetailRow label="Location">{r.location}</DetailRow>}
@@ -252,7 +252,7 @@ function NodeDetails({ node }) {
             )}
           </dl>
           <details className="gf-raw">
-            <summary>Raw response</summary>
+            <summary>Raw data</summary>
             <pre className="gf-mono">{JSON.stringify(r, null, 2)}</pre>
           </details>
         </section>
@@ -265,7 +265,7 @@ function NodeDetails({ node }) {
 function EmptyState({ counts }) {
   return (
     <div className="gf-inspector__content gf-inspector__empty">
-      <Icon name="sliders" size={28} />
+      <Icon name="sliders" size={24} />
       <h3>Nothing selected</h3>
       <p>Select a node to edit its settings and inspect its output.</p>
       <dl className="gf-details gf-shortcuts">
@@ -311,13 +311,13 @@ export default function Inspector({
     <aside className="gf-inspector">
       <div className="gf-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'node'} className={tab === 'node' ? 'is-active' : ''} onClick={() => onTabChange('node')}>
-          <Icon name="sliders" size={13} /> Inspector
+          <Icon name="sliders" size={16} /> Inspector
         </button>
         <button type="button" role="tab" aria-selected={tab === 'map'} className={tab === 'map' ? 'is-active' : ''} onClick={() => onTabChange('map')}>
-          <Icon name="map" size={13} /> Map
+          <Icon name="map" size={16} /> Map
         </button>
         <button type="button" className="gf-icon-btn gf-tabs__close" onClick={onClose} title="Close panel">
-          <Icon name="x" size={14} />
+          <Icon name="x" size={16} />
         </button>
       </div>
       {tab === 'node' ? (
@@ -328,11 +328,11 @@ export default function Inspector({
         )
       ) : mapExpanded ? (
         <div className="gf-inspector__content gf-inspector__empty">
-          <Icon name="expand" size={26} />
+          <Icon name="expand" size={24} />
           <h3>The map is on the canvas</h3>
           <p>It’s expanded over the node canvas. Your workflow is still there underneath.</p>
           <button type="button" className="gf-btn gf-btn--ghost" onClick={onToggleMapExpanded}>
-            <Icon name="shrink" size={13} /> Move map back here
+            <Icon name="shrink" size={16} /> Move map back here
           </button>
         </div>
       ) : (
