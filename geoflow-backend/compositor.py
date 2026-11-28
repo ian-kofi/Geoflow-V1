@@ -139,10 +139,12 @@ def _load_background(path, sat_bounds, extent, size):
 
 
 def composite_geodata(base_geojson_path, overlay_data, alpha=0.6,
-                      background_image_path=None, sat_bounds=None, tag="", max_size=MAX_SIZE):
+                      background_image_path=None, sat_bounds=None, tag="", max_size=MAX_SIZE, extent=None):
     """Makes the Combine Layers picture and returns its file name in outputs/.
 
-    base_geojson_path      the outline, which also sets the picture's area
+    base_geojson_path      the outline, which also sets the picture's area. Optional: without
+                           one the area is `extent` ([south, north, west, east]), or else the
+                           overlays' own extent, and no border is drawn.
     overlay_data           a list of {"path": GeoJSON file, "layer_type": "roads" and so on}
     alpha                  how strongly the features show, from 0 to 1
     background_image_path  the background picture, if any, and sat_bounds the area it covers
@@ -152,11 +154,21 @@ def composite_geodata(base_geojson_path, overlay_data, alpha=0.6,
     output_path = os.path.join("outputs", output_filename)
     alpha = max(0.0, min(1.0, float(alpha)))
 
-    base_gdf = _to_mercator(gpd.read_file(base_geojson_path))
-    if base_gdf.empty:
-        raise ValueError("Base boundary has no usable geometry")
-
-    minx, miny, maxx, maxy = base_gdf.total_bounds
+    base_gdf = None
+    if base_geojson_path:
+        base_gdf = _to_mercator(gpd.read_file(base_geojson_path))
+        if base_gdf.empty:
+            raise ValueError("Base boundary has no usable geometry")
+        minx, miny, maxx, maxy = base_gdf.total_bounds
+    elif extent:
+        south, north, west, east = extent
+        (minx, miny), (maxx, maxy) = lonlat_to_mercator(west, south), lonlat_to_mercator(east, north)
+    else:
+        boxes = [_to_mercator(gpd.read_file(o["path"])).total_bounds for o in overlay_data if os.path.exists(o["path"])]
+        if not boxes:
+            raise ValueError("Nothing to combine")
+        minx, miny = min(b[0] for b in boxes), min(b[1] for b in boxes)
+        maxx, maxy = max(b[2] for b in boxes), max(b[3] for b in boxes)
     pad = PADDING * max(maxx - minx, maxy - miny)
     minx, miny, maxx, maxy = minx - pad, miny - pad, maxx + pad, maxy + pad
 
@@ -178,7 +190,8 @@ def composite_geodata(base_geojson_path, overlay_data, alpha=0.6,
         composite = np.empty((height, width, 3), dtype=np.float32)
         composite[:] = BACKGROUND
 
-    inside = _burn(base_gdf.geometry, shape, transform)
+    # Without an outline the whole picture counts as inside
+    inside = _burn(base_gdf.geometry, shape, transform) if base_gdf is not None else np.ones(shape, dtype=bool)
     if has_background and not clipped_background:
         composite[~inside] *= OUTSIDE_DIM          # darken outside the outline so the place stands out
     elif not has_background:
@@ -215,13 +228,14 @@ def composite_geodata(base_geojson_path, overlay_data, alpha=0.6,
             print(f"Error burning overlay {path}: {e}")
 
     # The outline goes on last: a solid purple line with a soft glow either side of it.
-    line_width = max(1, round(max(width, height) / 1000))
-    edge = _burn(base_gdf.geometry.boundary, shape, transform, all_touched=True)
-    if line_width > 1:
-        edge = binary_dilation(edge, iterations=line_width - 1)
-    glow = binary_dilation(edge, iterations=line_width + 2) & ~edge
-    composite[glow] = composite[glow] * 0.55 + BOUNDARY_COLOR * 0.45
-    composite[edge] = BOUNDARY_COLOR
+    if base_gdf is not None:
+        line_width = max(1, round(max(width, height) / 1000))
+        edge = _burn(base_gdf.geometry.boundary, shape, transform, all_touched=True)
+        if line_width > 1:
+            edge = binary_dilation(edge, iterations=line_width - 1)
+        glow = binary_dilation(edge, iterations=line_width + 2) & ~edge
+        composite[glow] = composite[glow] * 0.55 + BOUNDARY_COLOR * 0.45
+        composite[edge] = BOUNDARY_COLOR
 
     Image.fromarray((np.clip(composite, 0, 1) * 255).astype(np.uint8)).save(output_path)
     print(f"Composite saved: {output_path} ({width}x{height})")

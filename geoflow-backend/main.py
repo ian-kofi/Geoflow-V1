@@ -586,11 +586,17 @@ async def _run_node(request: Request):
                     spatial_outputs["legend"] = raster_background["legend"]   # keep its legend
             if "legend" not in spatial_outputs and vector_legend:
                 spatial_outputs["legend"] = vector_legend
-            if not base_geojson_path:
-                raise NodeError("Combine Layers needs an Outline connected.")
+            if not (base_geojson_path or background_image_path or overlay_data):
+                raise NodeError("Nothing to combine. Connect an Outline, a satellite photo, an analysis result "
+                                "or map features.")
+            # Without an outline, the picture covers every connected result
+            boxes = [b for p in parent_outputs for k in ("satelliteBounds", "rasterBounds", "vectorBounds", "boundaryBounds")
+                     if isinstance(b := p.get(k), list) and len(b) == 4]
+            extent = ([min(b[0] for b in boxes), max(b[1] for b in boxes), min(b[2] for b in boxes), max(b[3] for b in boxes)]
+                      if boxes else None)
             output_filename = await run_in_threadpool(
                 composite_geodata, base_geojson_path, overlay_data, alpha,
-                background_image_path, sat_bounds, tag)
+                background_image_path, sat_bounds, tag, extent=extent)
             output_url = _output_url(output_filename)
 
         # Every analysis node (slope, HAND, NDVI, reclassify and so on) is handled by the spatial package

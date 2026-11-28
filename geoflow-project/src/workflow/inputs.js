@@ -79,7 +79,6 @@ export function missingInput(def, parentOutputs) {
   if (!parentOutputs.some((r) => fits(r, def.accepts))) {
     return `Needs ${describe(def.accepts)}. What's connected doesn't provide it.`;
   }
-  if (def.requires && !parentOutputs.some((r) => fits(r, def.requires))) return `Also connect ${describe(def.requires)}.`;
   return null;
 }
 

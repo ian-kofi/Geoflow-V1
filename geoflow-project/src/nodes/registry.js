@@ -12,8 +12,6 @@
  *   inputs               named inputs, for nodes that need to tell their inputs apart
  *   accepts, produces    the kinds of data going in and coming out (see workflow/inputs.js).
  *                        Named inputs have their own `accepts`, and `optional` if they can be empty.
- *   requires             kinds that must be among the inputs before the node runs, when it
- *                        accepts more kinds than it strictly needs (Combine Layers)
  *   clientOnly           the node runs in the browser without asking the backend (Place)
  *   hasInput, hasOutput  set to false to hide the node's input or output connector
  *   resizable            the node can be resized, with its starting and smallest sizes
@@ -175,12 +173,11 @@ export const NODE_TYPES = {
   CompositeNode: {
     produces: ['image'],
     accepts: ['outline', 'raster', 'vector', 'image'],
-    requires: ['outline'], // the photo, results and features are optional, the outline isn't
     label: 'Combine Layers',
     category: 'process',
     icon: 'composite',
     description:
-      'Puts the outline, a satellite photo or analysis result, and map features such as roads or rivers together in one finished picture. Connect them all to this node.',
+      'Puts an outline, a satellite photo or analysis result, and map features such as roads or rivers together in one finished picture. Connect any of them: with an outline the picture is framed by it and gets a border, without one it covers everything connected.',
     defaults: { alpha: 0.6 },
     params: [{ key: 'alpha', label: 'How strongly features show', type: 'slider', min: 0, max: 1, step: 0.05, percent: true }],
     summary: (d) => `Features ${Math.round(d.alpha * 100)}%`,
