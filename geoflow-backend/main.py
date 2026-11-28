@@ -548,9 +548,13 @@ async def _run_node(request: Request):
             sat_bounds = None
 
             raster_background = None
+            vector_legend = None
+            # The outline that frames the picture: a real outline if one is connected, otherwise
+            # the first result made of shapes.
+            outlines = sorted((p for p in parent_outputs if p.get("boundaryShpPath")), key=lambda p: bool(p.get("vectorPath")))
+            if outlines:
+                base_geojson_path = _within(outlines[0]["boundaryShpPath"], "files")
             for parent_output in parent_outputs:
-                if parent_output.get("boundaryShpPath") and base_geojson_path is None:
-                    base_geojson_path = _within(parent_output["boundaryShpPath"], "files")
 
                 image_url = parent_output.get("outputImageUrl") or ""
                 is_satellite = parent_output.get("satelliteBounds") or "satellite" in image_url
@@ -564,15 +568,24 @@ async def _run_node(request: Request):
                     raster_background = parent_output
 
                 layer_path = _within(parent_output.get("layerGeojsonPath"), "files")
+                vector_path = _within(parent_output.get("vectorPath"), "files")
                 if layer_path:
                     overlay_data.append({"path": layer_path,
                                          "layer_type": parent_output.get("layerType", "default")})
+                elif vector_path and vector_path != base_geojson_path:
+                    # An analysis result made of shapes or lines, drawn in its own legend colours
+                    legend = parent_output.get("legend") or {}
+                    overlay_data.append({"path": vector_path, "layer_type": "default", "column": legend.get("column"),
+                                         "cmap": legend.get("cmap"), "vmin": legend.get("min"), "vmax": legend.get("max")})
+                    vector_legend = vector_legend or parent_output.get("legend")
 
             if background_image_path is None and raster_background is not None:
                 background_image_path = _url_to_output_path(raster_background.get("outputImageUrl"))
                 sat_bounds = raster_background["rasterBounds"]
                 if raster_background.get("legend"):
                     spatial_outputs["legend"] = raster_background["legend"]   # keep its legend
+            if "legend" not in spatial_outputs and vector_legend:
+                spatial_outputs["legend"] = vector_legend
             if not base_geojson_path:
                 raise NodeError("Combine Layers needs an Outline connected.")
             output_filename = await run_in_threadpool(

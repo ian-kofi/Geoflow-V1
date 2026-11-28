@@ -18,6 +18,8 @@ from rasterio.transform import from_bounds
 from rasterio.features import rasterize as rio_rasterize
 from scipy.ndimage import binary_dilation
 
+from matplotlib import colormaps
+
 from plotting import LAYER_COLORS
 
 EARTH_RADIUS = 6378137.0
@@ -72,6 +74,20 @@ def _burn(geoms, shape, transform, all_touched=False):
         return np.zeros(shape, dtype=bool)
     return rio_rasterize(shapes, out_shape=shape, transform=transform, fill=0,
                          dtype=np.uint8, all_touched=all_touched).astype(bool)
+
+
+def _burn_by_value(gdf, overlay, shape, transform):
+    """The pixels the shapes cover, and for every pixel the colour of its value on the overlay's
+    colour scale (cmap, from vmin to vmax)."""
+    values = gdf[overlay["column"]].astype(float)
+    vmin = float(values.min() if overlay.get("vmin") is None else overlay["vmin"])
+    vmax = float(values.max() if overlay.get("vmax") is None else overlay["vmax"])
+    span = (vmax - vmin) or 1.0
+    steps = np.clip(np.round((values - vmin) / span * 254), 0, 254).astype(int) + 1   # 1 to 255, 0 is empty
+    grid = rio_rasterize([(g, int(v)) for g, v in zip(gdf.geometry, steps) if g is not None and not g.is_empty],
+                         out_shape=shape, transform=transform, fill=0, dtype=np.uint8, all_touched=True)
+    lut = colormaps[overlay.get("cmap") or "viridis"](np.linspace(0, 1, 255))[:, :3].astype(np.float32)
+    return grid > 0, lut[np.maximum(grid.astype(int) - 1, 0)]
 
 
 def _load_background(path, sat_bounds, extent, size):
@@ -181,8 +197,15 @@ def composite_geodata(base_geojson_path, overlay_data, alpha=0.6,
                 continue
             # all_touched keeps thin lines unbroken on big maps, and combining with `inside` keeps
             # them within the outline.
-            burned = _burn(gdf.geometry, shape, transform, all_touched=layer_type != "buildings") & inside
-            color = OVERLAY_COLORS.get(layer_type, OVERLAY_COLORS["default"])
+            if overlay.get("column") in gdf.columns:
+                # An analysis result coloured by a value (contour heights, an average per area)
+                # keeps the colours of its own legend.
+                burned, color = _burn_by_value(gdf, overlay, shape, transform)
+                burned &= inside
+                color = color[burned]
+            else:
+                burned = _burn(gdf.geometry, shape, transform, all_touched=layer_type != "buildings") & inside
+                color = OVERLAY_COLORS.get(layer_type, OVERLAY_COLORS["default"])
             if layer_type != "buildings":
                 # A dark edge along each line, like on a road atlas, so it's easy to see on any background.
                 casing = binary_dilation(burned, iterations=casing_width) & ~burned & inside

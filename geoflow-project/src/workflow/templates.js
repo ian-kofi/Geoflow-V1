@@ -32,9 +32,10 @@ export const TEMPLATES = [
       const hillshade = createNode('HillshadeNode', { x: 960, y: 300 });
       const contours = createNode('ContourNode', { x: 1280, y: 360 }, { interval: 25 });
       const colours = createNode('ColourMapNode', { x: 960, y: 620 }, { colormap: 'terrain', hillshade: true });
-      const output = createNode('OutputImageNode', { x: 1600, y: -40 });
+      const combined = createNode('CompositeNode', { x: 1600, y: -40 }, { alpha: 1 });
+      const output = createNode('OutputImageNode', { x: 1920, y: -40 });
       return {
-        nodes: [location, boundary, dem, slope, classes, hillshade, contours, colours, output],
+        nodes: [location, boundary, dem, slope, classes, hillshade, contours, colours, combined, output],
         edges: [
           edge(location, boundary),
           edge(boundary, dem),
@@ -43,7 +44,9 @@ export const TEMPLATES = [
           edge(slope, classes),
           edge(dem, hillshade),
           edge(dem, contours),
-          edge(classes, output),
+          edge(boundary, combined),
+          edge(classes, combined),
+          edge(combined, output),
         ],
       };
     },
@@ -59,9 +62,10 @@ export const TEMPLATES = [
       const ndvi = createNode('SpectralIndexNode', { x: 960, y: 0 });
       const clip = createNode('ClipRasterNode', { x: 1280, y: 0 });
       const zonal = createNode('ZonalStatsNode', { x: 1280, y: 340 });
-      const output = createNode('OutputImageNode', { x: 1600, y: 0 });
+      const combined = createNode('CompositeNode', { x: 1600, y: 0 }, { alpha: 1 });
+      const output = createNode('OutputImageNode', { x: 1920, y: 0 });
       return {
-        nodes: [location, boundary, s2, ndvi, clip, zonal, output],
+        nodes: [location, boundary, s2, ndvi, clip, zonal, combined, output],
         edges: [
           edge(location, boundary),
           edge(boundary, s2),
@@ -70,7 +74,9 @@ export const TEMPLATES = [
           edge(boundary, clip, 'mask'),
           edge(ndvi, zonal, 'raster'),
           edge(boundary, zonal, 'zones'),
-          edge(clip, output),
+          edge(boundary, combined),
+          edge(clip, combined),
+          edge(combined, output),
         ],
       };
     },

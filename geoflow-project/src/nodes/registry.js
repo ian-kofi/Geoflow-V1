@@ -186,7 +186,7 @@ export const NODE_TYPES = {
     summary: (d) => `Features ${Math.round(d.alpha * 100)}%`,
   },
   OutputImageNode: {
-    accepts: ['image', 'raster', 'vector'],
+    accepts: ['image'], // only finished pictures: Combine Layers, Satellite Photo or Drawing to Picture
     label: 'Final Map',
     category: 'output',
     icon: 'image',

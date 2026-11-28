@@ -6,7 +6,7 @@
  * Each recipe has a title, a description and a rough time shown in the dialog, and an icon
  * name from components/Icon.jsx.
  */
-import { createNode } from '../nodes/registry.js';
+import { createNode, NODE_TYPES } from '../nodes/registry.js';
 
 /** A connection between two nodes, optionally into a named input such as "mask". */
 function edge(source, target, targetHandle) {
@@ -39,10 +39,21 @@ function start(place, detail = 0) {
   return { location, outline };
 }
 
-/** How every recipe ends: a Final Map node after `last`, with the map's title. */
-function finish(nodes, edges, last, title) {
-  const output = createNode('OutputImageNode', { x: last.position.x + COL, y: 60 }, { title });
-  return { nodes: [...nodes, output], edges: [...edges, edge(last, output)], outputId: output.id };
+/**
+ * How every recipe ends: a Final Map node after `last`, with the map's title. Final Map only
+ * shows finished pictures, so a result that isn't one goes through Combine Layers first, drawn
+ * over the outline with its legend.
+ */
+function finish(nodes, edges, last, title, outline) {
+  let picture = last;
+  const added = [];
+  if (!NODE_TYPES[last.type].produces.includes('image')) {
+    picture = createNode('CompositeNode', { x: last.position.x + COL, y: 60 }, { alpha: 1 });
+    added.push(picture);
+    edges = [...edges, edge(outline, picture), ...(last === outline ? [] : [edge(last, picture)])];
+  }
+  const output = createNode('OutputImageNode', { x: picture.position.x + COL, y: 60 }, { title });
+  return { nodes: [...nodes, ...added, output], edges: [...edges, edge(picture, output)], outputId: output.id };
 }
 
 /** A satellite photo with one kind of map feature (roads, rivers and so on) drawn on top. */
@@ -56,7 +67,8 @@ function featuresOnPhoto(place, layerType, title) {
     [edge(location, outline), edge(outline, photo), edge(outline, features), edge(outline, combined), edge(photo, combined), edge(features, combined)],
     combined,
     title,
-  );
+        outline,
+      );
 }
 
 /** A ground height node fed by the outline, used by every terrain recipe. */
@@ -75,7 +87,7 @@ export const RECIPES = [
     build: (place) => {
       const { location, outline } = start(place);
       const photo = createNode('SatelliteNode', { x: COL * 2, y: 120 }, { satelliteZoom: zoomFor(place), clipToBoundary: true });
-      return finish([location, outline, photo], [edge(location, outline), edge(outline, photo)], photo, `Satellite photo · ${place.name}`);
+      return finish([location, outline, photo], [edge(location, outline), edge(outline, photo)], photo, `Satellite photo · ${place.name}`, outline);
     },
   },
   {
@@ -94,6 +106,7 @@ export const RECIPES = [
         [...edges, edge(dem, cut, 'raster'), edge(outline, cut, 'mask'), edge(cut, colours)],
         colours,
         `Hills and valleys · ${place.name}`,
+        outline,
       );
     },
   },
@@ -114,6 +127,7 @@ export const RECIPES = [
         [...edges, edge(dem, slope), edge(slope, cut, 'raster'), edge(outline, cut, 'mask'), edge(cut, groups)],
         groups,
         `Steep slopes · ${place.name}`,
+        outline,
       );
     },
   },
@@ -166,6 +180,7 @@ export const RECIPES = [
         ],
         colours,
         `Flood susceptibility · ${place.name}`,
+        outline,
       );
     },
   },
@@ -185,6 +200,7 @@ export const RECIPES = [
         [edge(location, outline), edge(outline, photos), edge(photos, green), edge(green, cut, 'raster'), edge(outline, cut, 'mask')],
         cut,
         `How green is ${place.name}?`,
+        outline,
       );
     },
   },
@@ -220,6 +236,7 @@ export const RECIPES = [
         [...edges, edge(dem, lines), edge(lines, inside, 'raster'), edge(outline, inside, 'mask')],
         inside,
         `Contour lines · ${place.name}`,
+        outline,
       );
     },
   },
@@ -231,7 +248,7 @@ export const RECIPES = [
     time: 'about 5 seconds',
     build: (place) => {
       const { location, outline } = start(place, place.isCountry ? 1 : 0);
-      return finish([location, outline], [edge(location, outline)], outline, `${place.isCountry ? 'Regions of' : 'Outline of'} ${place.name}`);
+      return finish([location, outline], [edge(location, outline)], outline, `${place.isCountry ? 'Regions of' : 'Outline of'} ${place.name}`, outline);
     },
   },
 ];
