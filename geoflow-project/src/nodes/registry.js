@@ -12,6 +12,8 @@
  *   inputs               named inputs, for nodes that need to tell their inputs apart
  *   accepts, produces    the kinds of data going in and coming out (see workflow/inputs.js).
  *                        Named inputs have their own `accepts`, and `optional` if they can be empty.
+ *   requires             kinds that must be among the inputs before the node runs, when it
+ *                        accepts more kinds than it strictly needs (Combine Layers)
  *   clientOnly           the node runs in the browser without asking the backend (Place)
  *   hasInput, hasOutput  set to false to hide the node's input or output connector
  *   resizable            the node can be resized, with its starting and smallest sizes
@@ -102,7 +104,7 @@ export const NODE_TYPES = {
   },
   SatelliteNode: {
     produces: ['image'],
-    accepts: ['place'],
+    accepts: ['place', 'outline'],
     label: 'Satellite Photo',
     category: 'source',
     icon: 'satellite',
@@ -129,7 +131,7 @@ export const NODE_TYPES = {
   },
   LayerNode: {
     produces: ['vector'],
-    accepts: ['place'],
+    accepts: ['place', 'outline'],
     label: 'Map Features',
     category: 'source',
     icon: 'layers',
@@ -153,7 +155,7 @@ export const NODE_TYPES = {
   },
   RasterizerNode: {
     produces: ['image'],
-    accepts: ['image'],
+    accepts: ['image', 'raster', 'vector'],
     label: 'Drawing to Picture',
     category: 'process',
     icon: 'grid',
@@ -172,7 +174,8 @@ export const NODE_TYPES = {
   },
   CompositeNode: {
     produces: ['image'],
-    accepts: ['outline'],
+    accepts: ['outline', 'raster', 'vector', 'image'],
+    requires: ['outline'], // the photo, results and features are optional, the outline isn't
     label: 'Combine Layers',
     category: 'process',
     icon: 'composite',
@@ -183,7 +186,7 @@ export const NODE_TYPES = {
     summary: (d) => `Features ${Math.round(d.alpha * 100)}%`,
   },
   OutputImageNode: {
-    accepts: ['image'],
+    accepts: ['image', 'raster', 'vector'],
     label: 'Final Map',
     category: 'output',
     icon: 'image',

@@ -79,5 +79,17 @@ export function missingInput(def, parentOutputs) {
   if (!parentOutputs.some((r) => fits(r, def.accepts))) {
     return `Needs ${describe(def.accepts)}. What's connected doesn't provide it.`;
   }
+  if (def.requires && !parentOutputs.some((r) => fits(r, def.requires))) return `Also connect ${describe(def.requires)}.`;
   return null;
+}
+
+/**
+ * Whether a connection can be drawn: what the source gives has to be something the target's
+ * input takes. A node or input with no rule takes anything.
+ */
+export function canConnect(sourceDef, sourceResult, targetDef, targetHandle) {
+  const input = targetDef.inputs?.find((i) => i.id === targetHandle);
+  const taken = shownKinds(input ? input.accepts : targetDef.accepts);
+  const given = producedKinds(sourceDef, sourceResult);
+  return !taken.length || !given.length || given.some((k) => taken.includes(k));
 }

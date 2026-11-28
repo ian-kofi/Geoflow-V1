@@ -34,7 +34,7 @@ import { useTheme } from './useTheme.js';
 import { UiContext } from './uiContext.js';
 import QuickMapDialog from './components/QuickMapDialog.jsx';
 import Icon from './components/Icon.jsx';
-import { edgeKind, KIND_NAMES } from './workflow/inputs.js';
+import { canConnect, edgeKind, KIND_NAMES } from './workflow/inputs.js';
 
 // Every node type is drawn by the same component, GeoNode, which reads its look from the registry.
 const nodeTypes = Object.fromEntries(Object.keys(NODE_TYPES).map((type) => [type, GeoNode]));
@@ -136,7 +136,7 @@ function Editor() {
   const [initial] = useState(loadInitial);
   const [nodes, setNodes, onNodesChange] = useNodesState(initial.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initial.edges);
-  const { screenToFlowPosition, fitView, getEdges, getNodes } = useReactFlow();
+  const { screenToFlowPosition, fitView, getEdges, getNode, getNodes } = useReactFlow();
   const { runAll, runNode, stop, running, markStale, log } = useWorkflow();
   const [quickMapOpen, setQuickMapOpen] = useState(initial.firstVisit);
   const [pendingRun, setPendingRun] = useState(null);
@@ -270,9 +270,13 @@ function Editor() {
       // several. The same two nodes can't be connected twice, and loops aren't allowed.
       if (handle && incoming.some((e) => e.targetHandle === handle)) return false;
       if (incoming.some((e) => e.source === conn.source && (e.targetHandle ?? null) === handle)) return false;
-      return !createsCycle(conn.source, conn.target, current);
+      if (createsCycle(conn.source, conn.target, current)) return false;
+      // Only connect a node to an input that takes the kind of data it gives (see the dot colours)
+      const source = getNode(conn.source);
+      const target = getNode(conn.target);
+      return canConnect(NODE_TYPES[source.type], source.data.result, NODE_TYPES[target.type], handle);
     },
-    [getEdges],
+    [getEdges, getNode],
   );
 
   // A new connection changes the target's inputs, so its old result no longer counts

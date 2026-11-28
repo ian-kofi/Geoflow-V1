@@ -954,6 +954,15 @@ kbd {
   box-shadow: 0 0 0 1px var(--border-strong);
 }
 
+/* While dragging a connection, the dot under the pointer shows whether it can take it */
+.react-flow__handle.gf-handle.connectingto.valid {
+  box-shadow: 0 0 0 3px var(--success);
+}
+.react-flow__handle.gf-handle.connectingto:not(.valid) {
+  box-shadow: 0 0 0 3px var(--danger);
+  cursor: not-allowed;
+}
+
 /* The key to the dot colours, in the canvas corner */
 .gf-kinds {
   display: flex;
