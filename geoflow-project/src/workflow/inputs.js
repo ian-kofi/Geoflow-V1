@@ -39,6 +39,19 @@ export function producedKinds(def, result) {
   return shownKinds(actual.length ? actual : def.produces);
 }
 
+/**
+ * The one kind of data flowing along a connection, for its colour, or null if it could still be
+ * more than one (a file that hasn't been loaded yet, for example).
+ */
+export function edgeKind(sourceDef, sourceResult, targetDef, targetHandle) {
+  const given = producedKinds(sourceDef, sourceResult);
+  if (given.length === 1) return given[0];
+  const input = targetDef.inputs?.find((i) => i.id === targetHandle);
+  const taken = shownKinds(input ? input.accepts : targetDef.accepts);
+  const both = given.filter((k) => taken.includes(k));
+  return both.length === 1 ? both[0] : null;
+}
+
 const describe = (accepts) => accepts.map((k) => KINDS[k].label).join(', or ');
 const fits = (result, accepts) => accepts.some((k) => KINDS[k].test(result));
 

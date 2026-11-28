@@ -78,7 +78,7 @@ outline by later nodes.
 | Vegetation and Water Index | a satellite photo | NDVI, SAVI, EVI, NDWI, MNDWI, NDBI or NBR |
 | Group into Classes | a raster | named classes from your own cut-off values, equal ranges or equal counts |
 | Change Resolution | a raster or shapes | a raster with a new cell size, or shapes turned into a raster |
-| Cut to Outline | Data (a raster or vector data) and Mask | only what's inside the outline, with anything crossing it cut at the edge |
+| Cut with Outline | Data (a raster or vector data) and Mask | only what's inside the outline, or only what's outside it (your choice), with anything crossing it cut at the edge |
 | Average per Area | Raster and Zones | the average, lowest, highest, spread or total in each area, as a map and a CSV table |
 
 ### Shape tools

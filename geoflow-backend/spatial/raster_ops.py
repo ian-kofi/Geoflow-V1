@@ -201,23 +201,30 @@ def reclassify(raster, method, breaks_text, class_count, labels_text, unit=""):
 
 # Cut to outline
 
-def clip_raster(raster, mask_gdf, crop=True):
-    """Blanks out every cell outside the shapes. With crop, the empty border is trimmed off too.
+def clip_raster(raster, mask_gdf, crop=True, keep_inside=True):
+    """Blanks out every cell outside the shapes, or with keep_inside=False every cell inside
+    them. With crop, the empty border is trimmed off too.
 
-    Cells the outline only touches still count as inside, so thin areas aren't lost.
+    Cells the outline only touches are kept either way, so thin areas aren't lost.
     """
     geoms = [g for g in mask_gdf.to_crs(raster.crs).geometry if g is not None and not g.is_empty]
     if not geoms:
         raise InputError("The mask has no geometry.")
-    inside = geometry_mask(geoms, out_shape=raster.shape, transform=raster.transform, invert=True, all_touched=True)
-    if not inside.any():
-        raise InputError("The mask does not overlap the raster.")
+    if keep_inside:
+        keep = geometry_mask(geoms, out_shape=raster.shape, transform=raster.transform, invert=True, all_touched=True)
+        if not keep.any():
+            raise InputError("The mask does not overlap the raster.")
+    else:
+        # geometry_mask is True for cells clear of the shapes, so this already keeps the outside
+        keep = geometry_mask(geoms, out_shape=raster.shape, transform=raster.transform, all_touched=False)
+        if not keep.any():
+            raise InputError("Nothing is left: the outline covers the whole raster.")
     data = raster.data.copy()
-    data[:, ~inside] = np.nan
+    data[:, ~keep] = np.nan
     if not crop:
         return raster.with_data(data, raster.names)
-    rows = np.flatnonzero(inside.any(axis=1))
-    cols = np.flatnonzero(inside.any(axis=0))
+    rows = np.flatnonzero(keep.any(axis=1))
+    cols = np.flatnonzero(keep.any(axis=0))
     window = Window(cols[0], rows[0], cols[-1] - cols[0] + 1, rows[-1] - rows[0] + 1)
     sliced = data[:, rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
     return Raster(sliced, raster.crs, window_transform(window, raster.transform), raster.names)

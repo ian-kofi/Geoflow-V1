@@ -303,7 +303,8 @@ def reclassify(ctx: Context):
 
 
 def clip_raster(ctx: Context):
-    """Cut to Outline: keeps only the part of whatever is connected that's inside an outline.
+    """Cut with Outline: keeps only the part of whatever is connected that's inside an outline,
+    or with keep set to outside, only the part outside it.
 
     Works on rasters and on vector data. Lines and shapes that cross the outline are cut at it.
     """
@@ -313,16 +314,23 @@ def clip_raster(ctx: Context):
         return _cut_vector(ctx)
     raster = ctx.raster_input("raster")
     mask = ctx.vector_input("mask", label="an outline (for example an Outline node)")
-    clipped = raster_ops.clip_raster(raster, mask, ctx.flag("crop", True))
+    inside = _keep_inside(ctx)
+    clipped = raster_ops.clip_raster(raster, mask, ctx.flag("crop", True), keep_inside=inside)
     # Keep the input's colours: NDVI stays red to green, ground height keeps its terrain
     # colours and photos stay as photos.
     source = next((p for p in ctx.inputs("raster") if p.get("rasterPath")), {})
     dtype = "uint8" if (source.get("legend") or {}).get("type") == "categorical" else "float32"
-    return raster_result(clipped, "clip", ctx.tag, preview_like(source.get("legend"), clipped), dtype=dtype)
+    return raster_result(clipped, "clip", ctx.tag, preview_like(source.get("legend"), clipped), dtype=dtype,
+                         details={"Kept": "inside the outline" if inside else "outside the outline"})
+
+
+def _keep_inside(ctx):
+    """Whether Cut with Outline keeps what's inside the outline (the default) or what's outside."""
+    return ctx.choice("keep", ("inside", "outside"), "inside") == "inside"
 
 
 def _cut_vector(ctx):
-    """The vector side of Cut to Outline: lines, points or shapes cut at the outline."""
+    """The vector side of Cut with Outline: lines, points or shapes cut at the outline."""
     if not ctx.inputs("raster"):
         raise InputError("Connect what you want to cut to the Data input: a raster, or vector data such as "
                          "Map Features.")
@@ -331,9 +339,10 @@ def _cut_vector(ctx):
     mask = mask[mask.geometry.geom_type.str.contains("Polygon")]
     if mask.empty:
         raise InputError("The Mask input needs an area to cut to, for example an Outline node.")
-    result = vector_ops.spatial_filter(data, mask, "clip")
+    inside = _keep_inside(ctx)
+    result = vector_ops.spatial_filter(data, mask, "clip" if inside else "erase")
     if result.empty:
-        raise InputError("Nothing connected to Data is inside the outline.")
+        raise InputError(f"Nothing connected to Data is {'inside' if inside else 'outside'} the outline.")
 
     source = next(p for p in ctx.inputs("raster") if any(ctx.safe_path(p.get(key)) for key in VECTOR_KEYS))
     # Keep the input's look: contour lines keep their height colours and roads stay yellow.
@@ -346,7 +355,8 @@ def _cut_vector(ctx):
                            cmap=_upstream_cmap([source], "terrain" if column == "elevation" else "viridis"),
                            legend_label=legend.get("label") or ("Height (m)" if column == "elevation" else None),
                            color=LAYER_COLORS.get(layer_type),
-                           details={"Features before": f"{len(data):,}"})
+                           details={"Features before": f"{len(data):,}",
+                                    "Kept": "inside the outline" if inside else "outside the outline"})
     if layer_type:
         # Still map features, so Combine Layers draws them on top in their own colour rather
         # than treating cut buildings as the outline.

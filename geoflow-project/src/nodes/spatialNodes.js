@@ -373,18 +373,21 @@ export const SPATIAL_NODE_TYPES = {
   },
   ClipRasterNode: {
     produces: ['raster', 'vector'],
-    label: 'Cut to Outline',
+    label: 'Cut with Outline',
     category: 'raster',
     icon: 'crop',
-    description: 'Keeps only the part of an image, roads, rivers, buildings or other shapes inside an outline. Connect what you want to cut to Data, and the outline to Mask. Anything crossing the outline is cut at it. GIS term: clip.',
+    description: 'Cuts an image, roads, rivers, buildings or other shapes with an outline, keeping either what is inside it or what is outside it. Connect what you want to cut to Data, and the outline to Mask. Anything crossing the outline is cut at it. GIS terms: clip (keep inside) and erase (keep outside).',
     // The Data input keeps the id 'raster' so workflows saved earlier still connect to it.
     inputs: [
       { id: 'raster', label: 'Data', accepts: ['raster', 'vector'] },
       { id: 'mask', label: 'Mask', accepts: ['vector'] },
     ],
-    defaults: { crop: true },
-    params: [{ key: 'crop', label: 'Trim away the empty edges', type: 'toggle', hint: 'Only applies to images.' }],
-    summary: () => 'Only what is inside the outline',
+    defaults: { keep: 'inside', crop: true },
+    params: [
+      { key: 'keep', label: 'Keep', type: 'segmented', options: [['inside', 'Inside'], ['outside', 'Outside']] },
+      { key: 'crop', label: 'Trim away the empty edges', type: 'toggle', hint: 'Only applies to images.' },
+    ],
+    summary: (d) => (d.keep === 'outside' ? 'Only what is outside the outline' : 'Only what is inside the outline'),
   },
   ZonalStatsNode: {
     produces: ['vector'],

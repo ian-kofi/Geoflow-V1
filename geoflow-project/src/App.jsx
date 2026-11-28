@@ -34,7 +34,7 @@ import { useTheme } from './useTheme.js';
 import { UiContext } from './uiContext.js';
 import QuickMapDialog from './components/QuickMapDialog.jsx';
 import Icon from './components/Icon.jsx';
-import { KIND_NAMES } from './workflow/inputs.js';
+import { edgeKind, KIND_NAMES } from './workflow/inputs.js';
 
 // Every node type is drawn by the same component, GeoNode, which reads its look from the registry.
 const nodeTypes = Object.fromEntries(Object.keys(NODE_TYPES).map((type) => [type, GeoNode]));
@@ -217,9 +217,19 @@ function Editor() {
   // Connections into a running node are animated. Moving a node changes `nodes` but not their
   // status, so the connections are only rebuilt when a status actually changes.
   const edgeStateKey = nodes.map((n) => `${n.id}:${n.data.status}`).join('|');
+  // Each connection is coloured by the kind of data flowing along it, like the dots at its ends.
   const displayEdges = useMemo(() => {
-    const status = new Map(nodes.map((n) => [n.id, n.data.status]));
-    return edges.map((e) => ({ ...e, animated: status.get(e.target) === 'running' }));
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    return edges.map((e) => {
+      const source = byId.get(e.source);
+      const target = byId.get(e.target);
+      const kind = source && target && edgeKind(NODE_TYPES[source.type], source.data.result, NODE_TYPES[target.type], e.targetHandle);
+      return {
+        ...e,
+        animated: target?.data.status === 'running',
+        style: kind ? { stroke: `var(--kind-${kind})`, strokeWidth: 2 } : undefined,
+      };
+    });
   }, [edges, edgeStateKey]);
 
   const selectedNode = nodes.find((n) => n.selected);

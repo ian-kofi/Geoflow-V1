@@ -335,7 +335,7 @@ def save_style(style, raster_path, name, tag):
 def preview_like(legend, raster):
     """Preview settings that make a result look like the one it came from.
 
-    Used by nodes that don't change what the values mean, like Cut to Outline, so a cut
+    Used by nodes that don't change what the values mean, like Cut with Outline, so a cut
     slope map keeps the same colours and legend as the slope map.
     """
     legend = legend or {}
