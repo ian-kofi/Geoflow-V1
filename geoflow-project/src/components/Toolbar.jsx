@@ -64,6 +64,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
         onClick={() => runAll({ force: true })}
         disabled={running || !counts.total}
         title="Run every node again, even ones that haven't changed"
+        aria-label="Run every node again"
       >
         <Icon name="refresh" size={16} />
       </button>
@@ -96,7 +97,7 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
         <Icon name={allCollapsed ? 'expandAll' : 'collapseAll'} size={16} />
       </button>
 
-      <span className={`gf-backend gf-backend--${backend}`} title={`Backend: ${API_URL}`}>
+      <span className={`gf-backend gf-backend--${backend}`} title={`Backend: ${API_URL}`} aria-live="polite">
         <span className="gf-status__dot" />
         {backend === 'online' ? 'Backend online' : backend === 'offline' ? 'Backend offline' : 'Checking…'}
       </span>
@@ -115,6 +116,8 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
         className={`gf-icon-btn ${inspectorOpen ? 'is-active' : ''}`}
         onClick={onToggleInspector}
         title="Toggle inspector"
+        aria-label="Show the side panel"
+        aria-pressed={inspectorOpen}
       >
         <Icon name="panel" size={16} />
       </button>

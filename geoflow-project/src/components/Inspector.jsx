@@ -316,7 +316,7 @@ export default function Inspector({
         <button type="button" role="tab" aria-selected={tab === 'map'} className={tab === 'map' ? 'is-active' : ''} onClick={() => onTabChange('map')}>
           <Icon name="map" size={16} /> Map
         </button>
-        <button type="button" className="gf-icon-btn gf-tabs__close" onClick={onClose} title="Close panel">
+        <button type="button" className="gf-icon-btn gf-tabs__close" onClick={onClose} title="Close panel" aria-label="Close panel">
           <Icon name="x" size={16} />
         </button>
       </div>

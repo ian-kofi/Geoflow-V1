@@ -225,6 +225,25 @@ button {
   color: var(--text);
   font: inherit;
 }
+.gf-input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+/* People who ask their system for less motion get no movement, only instant changes */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .gf-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
 
 .gf-fields {
   display: flex;

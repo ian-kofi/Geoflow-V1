@@ -93,13 +93,13 @@ export default function Sidebar({ collapsed, onToggleCollapsed, onMakeMap, onAdd
       </div>
 
       <div className="gf-sidebar__footer">
-        <button type="button" className="gf-icon-btn" onClick={onExport} title="Export workflow as JSON">
+        <button type="button" className="gf-icon-btn" onClick={onExport} title="Export workflow as JSON" aria-label="Export workflow as JSON">
           <Icon name="download" size={16} />
         </button>
-        <button type="button" className="gf-icon-btn" onClick={() => importRef.current?.click()} title="Import workflow JSON">
+        <button type="button" className="gf-icon-btn" onClick={() => importRef.current?.click()} title="Import workflow JSON" aria-label="Import workflow JSON">
           <Icon name="upload" size={16} />
         </button>
-        <button type="button" className="gf-icon-btn gf-icon-btn--danger" onClick={onClear} title="Clear canvas">
+        <button type="button" className="gf-icon-btn gf-icon-btn--danger" onClick={onClear} title="Clear canvas" aria-label="Clear canvas">
           <Icon name="trash" size={16} />
         </button>
         <input

@@ -135,6 +135,7 @@ function GeoNode({ id, type, data, selected }) {
         </div>
         <span
           className={`gf-status gf-status--${status}`}
+          aria-live="polite"
           // When collapsed the error box is hidden, so show the message on hover instead.
           title={collapsed && data.error ? `${STATUS_LABEL[status]}: ${data.error}` : STATUS_LABEL[status]}
         >
@@ -195,6 +196,7 @@ function GeoNode({ id, type, data, selected }) {
                 className="gf-icon-btn nodrag"
                 onClick={() => showOnMap(mapBounds)}
                 title={type === 'SatelliteNode' ? 'Explore zoomable imagery on the map' : 'Show on the map'}
+                aria-label={type === 'SatelliteNode' ? 'Explore zoomable imagery on the map' : 'Show on the map'}
               >
                 <Icon name="map" size={14} />
               </button>
@@ -209,7 +211,7 @@ function GeoNode({ id, type, data, selected }) {
                 <Icon name="download" size={14} /> JPEG
               </button>
             )}
-            <button type="button" className="gf-icon-btn gf-icon-btn--danger nodrag" onClick={() => deleteNode(id)} title="Delete node">
+            <button type="button" className="gf-icon-btn gf-icon-btn--danger nodrag" onClick={() => deleteNode(id)} title="Delete node" aria-label={`Delete ${def.label} node`}>
               <Icon name="trash" size={14} />
             </button>
           </footer>

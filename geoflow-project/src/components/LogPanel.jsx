@@ -30,7 +30,7 @@ export default function LogPanel() {
       </button>
       {open && (
         <div className="gf-console__body">
-          <div ref={listRef} className="gf-console__list">
+          <div ref={listRef} className="gf-console__list" aria-live="polite">
             {logs.length === 0 && <div className="gf-console__empty">Run a node to see activity here.</div>}
             {logs.map((l) => (
               <div key={l.id} className={`gf-log gf-log--${l.level}`}>

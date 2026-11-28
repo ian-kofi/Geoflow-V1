@@ -21,9 +21,9 @@ export function WorkflowProvider({ children }) {
    * matches its settings or inputs. Only nodes that had finished are changed.
    */
   const markStale = useCallback(
-    (id, includeSelf = true) => {
+    (id, includeSelf = true, edges = getEdges()) => {
       const nodes = new Map(getNodes().map((n) => [n.id, n]));
-      const ids = [...descendantsOf(id, getEdges())];
+      const ids = [...descendantsOf(id, edges)];
       if (includeSelf) ids.push(id);
       ids.forEach((nid) => {
         if (nodes.get(nid)?.data.status === 'done') updateNodeData(nid, { status: 'stale' });
@@ -52,12 +52,14 @@ export function WorkflowProvider({ children }) {
   );
 
   const deleteNode = useCallback(
-    (id) => {
-      fileStore.delete(id);
-      markStale(id, false);
-      deleteElements({ nodes: [{ id }] });
+    async (id) => {
+      // The canvas asks first (onBeforeDelete in App.jsx), so only mark the nodes after it out of
+      // date if the node really went. Its connections go with it, so remember them beforehand.
+      const edges = getEdges();
+      const { deletedNodes } = await deleteElements({ nodes: [{ id }] });
+      if (deletedNodes.length) markStale(id, false, edges);
     },
-    [deleteElements, markStale],
+    [deleteElements, getEdges, markStale],
   );
 
   const runNode = useCallback((id, opts) => execute([id], opts), [execute]);

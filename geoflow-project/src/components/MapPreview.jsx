@@ -289,7 +289,7 @@ export default function MapPreview({ layers, theme = 'light', focus, expanded = 
       <div className="gf-map__legend">
         <div className="gf-map__legend-head">
           <span>Layers</span>
-          <button type="button" className="gf-icon-btn gf-icon-btn--small" onClick={() => fit()} disabled={!bounds} title="Zoom to data">
+          <button type="button" className="gf-icon-btn gf-icon-btn--small" onClick={() => fit()} disabled={!bounds} title="Zoom to data" aria-label="Zoom to data">
             <Icon name="fit" size={16} />
           </button>
         </div>

@@ -248,6 +248,12 @@ function Editor() {
 
   const onEdgesDelete = useCallback((deleted) => deleted.forEach((e) => markStale(e.target)), [markStale]);
   const onNodesDelete = useCallback((deleted) => deleted.forEach((n) => fileStore.delete(n.id)), []);
+  // Deleting nodes (by button or the Delete key) asks first. Removing only a connection doesn't.
+  const onBeforeDelete = useCallback(
+    async ({ nodes: going }) =>
+      !going.length || window.confirm(going.length === 1 ? 'Delete this node?' : `Delete ${going.length} nodes?`),
+    [],
+  );
 
   // Adds a node at `position`, or near the middle of the canvas if none is given (when a
   // palette item is clicked rather than dragged).
@@ -359,6 +365,7 @@ function Editor() {
             onConnect={onConnect}
             onEdgesDelete={onEdgesDelete}
             onNodesDelete={onNodesDelete}
+            onBeforeDelete={onBeforeDelete}
             isValidConnection={isValidConnection}
             onDrop={onDrop}
             onDragOver={onDragOver}
