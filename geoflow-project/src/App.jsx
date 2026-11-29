@@ -34,6 +34,7 @@ import { useTheme } from './useTheme.js';
 import { UiContext } from './uiContext.js';
 import QuickMapDialog from './components/QuickMapDialog.jsx';
 import Icon from './components/Icon.jsx';
+import { normaliseWorkflow, placeNodes } from './workflow/importFormat.js';
 import { canConnect, edgeKind, KIND_NAMES } from './workflow/inputs.js';
 
 // Every node type is drawn by the same component, GeoNode, which reads its look from the registry.
@@ -87,12 +88,13 @@ function upgradeSelectByLocation({ nodes = [], edges = [] }) {
  * Settings added since the workflow was saved get their default values.
  */
 function sanitize(workflow) {
-  const { nodes = [], edges = [] } = upgradeSelectByLocation(workflow);
+  const { nodes = [], edges = [] } = upgradeSelectByLocation(normaliseWorkflow(workflow));
   const valid = nodes.filter((n) => NODE_TYPES[n.type]);
   const ids = new Set(valid.map((n) => n.id));
   const typeOf = new Map(valid.map((n) => [n.id, n.type]));
+  const validEdges = edges.filter((e) => ids.has(e.source) && ids.has(e.target));
   return {
-    nodes: valid.map(({ id, type, position, data, width, height }) => {
+    nodes: placeNodes(valid, validEdges).map(({ id, type, position, data, width, height }) => {
       const { geoFiles, startedAt, ...rest } = data ?? {};
       const status = TRANSIENT_STATUS.has(rest.status) ? (rest.result ? 'stale' : 'idle') : rest.status ?? 'idle';
       const { resizable } = NODE_TYPES[type];
@@ -102,13 +104,11 @@ function sanitize(workflow) {
         : {};
       return { id, type, position, ...size, data: { ...NODE_TYPES[type].defaults, ...rest, status } };
     }),
-    edges: edges
-      .filter((e) => ids.has(e.source) && ids.has(e.target))
-      .map(({ id, source, target, targetHandle }) => {
-        // Saved before this node type had named inputs, so connect it to the first one.
-        const handle = targetHandle ?? NODE_TYPES[typeOf.get(target)].inputs?.[0]?.id;
-        return { id: id ?? `e_${source}_${target}`, source, target, ...(handle ? { targetHandle: handle } : {}) };
-      }),
+    edges: validEdges.map(({ id, source, target, targetHandle }) => {
+      // Saved before this node type had named inputs, so connect it to the first one.
+      const handle = targetHandle ?? NODE_TYPES[typeOf.get(target)].inputs?.[0]?.id;
+      return { id: id ?? `e_${source}_${target}`, source, target, ...(handle ? { targetHandle: handle } : {}) };
+    }),
   };
 }
 
@@ -361,10 +361,13 @@ function Editor() {
   const onImport = useCallback(
     async (file) => {
       try {
-        const workflow = sanitize(JSON.parse(await file.text()));
+        const parsed = JSON.parse(await file.text());
+        const workflow = sanitize(parsed);
         if (!workflow.nodes.length) throw new Error('No nodes found');
         replaceWorkflow(workflow);
-        log('info', `Imported ${workflow.nodes.length} nodes from ${file.name}`);
+        const skipped = (parsed.nodes ?? []).filter((n) => !NODE_TYPES[n.type] && n.type !== 'SpatialFilterNode');
+        const note = skipped.length ? ` Skipped ${skipped.length} of an unknown type: ${[...new Set(skipped.map((n) => n.type))].join(', ')}.` : '';
+        log('info', `Imported ${workflow.nodes.length} nodes from ${file.name}.${note}`);
       } catch (err) {
         log('error', `Import failed: ${err.message}`);
       }
