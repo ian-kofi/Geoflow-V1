@@ -87,7 +87,7 @@ export const NODE_TYPES = {
         label: 'Borders from',
         type: 'select',
         options: BOUNDARY_SOURCES,
-        hint: 'For a town or city, it automatically uses the town outline.',
+        hint: 'For a town or city, it uses the town outline, unless you name areas to keep below.',
       },
       {
         key: 'boundaryAdminLevel',
@@ -97,9 +97,19 @@ export const NODE_TYPES = {
         hidden: (d) => d.boundarySource === 'city',
         hint: 'Country gives one outline. Regions and Districts divide the country into its parts (GIS levels ADM0 to ADM3).',
       },
+      {
+        key: 'keepAreas',
+        label: 'Keep only these areas',
+        type: 'text',
+        placeholder: 'Optional, for example Kumasi, Asokwa, Oforikrom',
+        hidden: (d) => d.boundarySource === 'city',
+        hint: 'Names separated by commas, each matching the start of an area name. Works with Regions, Districts or Sub-districts, also when the place is a town, using the country it is in. Connect Merge Shapes after this to make them one outline.',
+      },
     ],
     summary: (d) =>
-      d.boundarySource === 'city' ? 'Town or city outline' : `Borders · ${label(DETAIL_LEVELS, d.boundaryAdminLevel)}`,
+      d.boundarySource === 'city'
+        ? 'Town or city outline'
+        : `Borders · ${label(DETAIL_LEVELS, d.boundaryAdminLevel)}${d.keepAreas?.trim() ? ` · ${d.keepAreas.split(',').filter((n) => n.trim()).length} picked` : ''}`,
   },
   SatelliteNode: {
     produces: ['image'],

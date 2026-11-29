@@ -71,8 +71,9 @@ The outline (border) of your place, which can be split into regions or districts
 
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
-| Borders from<br>*For a town or city, it automatically uses the town outline.* | `boundarySource` | `geoboundaries` Official borders (recommended)<br>`gadm` Official borders, alternative set (GADM)<br>`city` Town or city outline | `geoboundaries` |
+| Borders from<br>*For a town or city, it uses the town outline, unless you name areas to keep below.* | `boundarySource` | `geoboundaries` Official borders (recommended)<br>`gadm` Official borders, alternative set (GADM)<br>`city` Town or city outline | `geoboundaries` |
 | Split into<br>*Country gives one outline. Regions and Districts divide the country into its parts (GIS levels ADM0 to ADM3). Only shown for some choices of the other settings.* | `boundaryAdminLevel` | `0` Country<br>`1` Regions<br>`2` Districts<br>`3` Sub-districts | `0` |
+| Keep only these areas<br>*Names separated by commas, each matching the start of an area name. Works with Regions, Districts or Sub-districts, also when the place is a town, using the country it is in. Connect Merge Shapes after this to make them one outline. Only shown for some choices of the other settings.* | `keepAreas` | Text, for example `Kumasi, Asokwa, Oforikrom` |  |
 
 **Example**: In the **Slope stability** template: Place → **Outline** → Satellite and Elevation Data, Combine Layers.
 

@@ -11,6 +11,8 @@ Downloads are saved in files/ and reused next time.
 """
 import os
 import re
+import difflib
+import hashlib
 import json
 import time
 import zipfile
@@ -230,6 +232,37 @@ def fetch_gadm(country_name, admin_level=0):
     boundary_bounds = _bounds_of(gdf)
     output_filename = plot_boundary(gdf, country_name, f"gadm_{alpha3}_{admin_level}", geojson_path)
     return output_filename, geojson_path, boundary_bounds
+
+
+def keep_areas(geojson_path, names, label):
+    """Only the named areas from a set of borders, like a few districts from a country's districts.
+
+    `names` is text with names separated by commas. Each one keeps every area whose name starts
+    with it, ignoring case and spacing, so "Asokwa" finds "Asokwa  Municipal" but not "Adansi
+    Asokwa", a different district. A name that matches nothing raises InputError with the
+    closest names, so a typo is easy to spot.
+    """
+    gdf = gpd.read_file(geojson_path).to_crs(epsg=4326)
+    column = next((c for c in ("shapeName", *(f"NAME_{i}" for i in range(5, -1, -1)), "name") if c in gdf.columns), None)
+    if column is None:
+        raise InputError("These borders have no area names, so areas can't be picked by name.")
+    tidy = lambda text: " ".join(str(text).lower().split())
+    area_names = gdf[column].map(tidy)
+    typed = [n.strip() for n in names.split(",") if n.strip()]
+    wanted = [tidy(n) for n in typed]
+    keep = area_names.map(lambda a: any(a.startswith(w) for w in wanted))
+    missing = [t for t, w in zip(typed, wanted) if not area_names.map(lambda a: a.startswith(w)).any()]
+    if missing:
+        originals = dict(zip(area_names, gdf[column]))
+        close = [originals[n] for n in difflib.get_close_matches(tidy(missing[0]), list(originals), n=5, cutoff=0.4)]
+        raise InputError(f"No area named '{missing[0]}' in {label}."
+                         + (f" Close names: {', '.join(close)}." if close else ""))
+    gdf = gdf[keep]
+    key = hashlib.sha1(",".join(sorted(wanted)).encode()).hexdigest()[:8]
+    stem = os.path.splitext(os.path.basename(geojson_path))[0]
+    path = os.path.join("files", f"{stem}_only_{key}.geojson")
+    _write_geojson(gdf, path)
+    return plot_boundary(gdf, label, f"{stem}_only_{key}", path), path, _bounds_of(gdf)
 
 
 def _geocode_place(place):

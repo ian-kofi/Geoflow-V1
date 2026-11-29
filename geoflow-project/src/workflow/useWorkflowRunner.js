@@ -227,6 +227,8 @@ export function useWorkflowRunner() {
               updateNodeData(id, { status: 'done', result, signature, elapsed, error: null });
               executed += 1;
               if (!def.clientOnly) log('success', `${def.label} finished in ${elapsed.toFixed(1)}s`);
+              // A choice the backend made for the user, like using the area around a town that's only a point
+              if (result.warning) log('warn', `${def.label}: ${result.warning}`);
               return result;
             } catch (err) {
               if (err.name === 'AbortError') {

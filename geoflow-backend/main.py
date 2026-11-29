@@ -35,6 +35,7 @@ from urllib.parse import quote, unquote
 import matplotlib
 matplotlib.use("Agg")  # draw without a screen; this has to happen before anything imports pyplot
 
+import geopandas as gpd
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -46,7 +47,7 @@ from shape_test import plot_country
 from rasterizer import svgToRaster
 from layer_fetcher import fetch_layer
 from satellite_fetcher import fetch_satellite
-from boundary_fetcher import fetch_geoboundaries, fetch_gadm, fetch_city_boundary
+from boundary_fetcher import fetch_geoboundaries, fetch_gadm, fetch_city_boundary, keep_areas
 from compositor import composite_geodata
 from clipper import TILE_CACHE_HEADERS, clip_satellite, clipped_tile
 from geocoder import search_places
@@ -75,7 +76,7 @@ DATA_FOLDERS = ("outputs", "files", "uploads", "cache")
 
 # Form fields that are node settings rather than uploaded files.
 PARAM_KEYS = {"nodeType", "nodeId", "locations", "parentOutputs", "satelliteZoom", "layerType",
-              "boundarySource", "boundaryAdminLevel", "alpha", "dpi", "clipToBoundary"} | spatial.PARAM_KEYS
+              "boundarySource", "boundaryAdminLevel", "keepAreas", "alpha", "dpi", "clipToBoundary"} | spatial.PARAM_KEYS
 RASTER_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 
 # StaticFiles won't mount a folder that doesn't exist yet, so make sure they all do.
@@ -142,6 +143,23 @@ app.mount("/files", GZipMiddleware(StaticFiles(directory="files"), minimum_size=
 
 class NodeError(Exception):
     """Something wrong with a node's inputs or settings. The message is shown to the user as it is."""
+
+
+def _outline_facts(path, source, place, notes):
+    """What the Outline node used, in words: the area, its size and the source, plus any choice
+    GeoFlow made for the user (a point turned into the area around it, a switch of source)."""
+    gdf = gpd.read_file(path)
+    names = [n for c in ("display_name", "shapeName") if c in gdf.columns for n in gdf[c].astype(str)]
+    area_km2 = gdf.to_crs(gdf.estimate_utm_crs()).area.sum() / 1e6
+    if source == "city" and place and place.get("osmType") == "node" and names:
+        notes = [f"{place['name']} is only a point in OpenStreetMap, so this is the area around it: "
+                 f"{names[0].split(',')[0]} ({area_km2:,.0f} km²)."] + notes
+    details = {"Area": names[0].split(",")[0] if len(names) == 1 else f"{len(gdf):,} areas",
+               "Size": f"{area_km2:,.0f} km²",
+               "Source": {"city": "OpenStreetMap", "gadm": "GADM"}.get(source, "geoBoundaries")}
+    if notes:
+        details["Note"] = " ".join(notes)
+    return {"details": details, **({"warning": " ".join(notes)} if notes else {})}
 
 
 def _parse_json(value, default):
@@ -446,11 +464,22 @@ async def _run_node(request: Request):
             require_location()
             boundary_source = form.get("boundarySource") or "geoboundaries"
             boundary_admin_level = _int(form.get("boundaryAdminLevel"), 0, 0, 5)
-            if place and not place["isCountry"] and boundary_source != "city":
-                # Country border datasets don't work for a town or district, so use its own outline.
-                print(f"'{place['name']}' is a {place['kind']}, not a country, so using its OpenStreetMap boundary")
-                boundary_source = "city"
+            wanted_areas = (form.get("keepAreas") or "").strip()
+            notes = []   # what GeoFlow chose for the user, shown in the Console and the Inspector
             country = place["name"] if place and place["isCountry"] else location
+            if place and not place["isCountry"] and boundary_source != "city":
+                if wanted_areas:
+                    # Picking areas by name works from the borders of the place's country
+                    country = place["country"] or place["displayName"].split(",")[-1].strip()
+                    notes.append(f"Areas were picked from the official borders of {country}, the country {place['name']} is in.")
+                else:
+                    # Country border datasets don't work for a town or district, so use its own outline.
+                    notes.append(f"Official borders only cover whole countries and their parts, so this is the "
+                                 f"OpenStreetMap outline of {place['name']}. To use official districts, add their "
+                                 "names under Keep only these areas.")
+                    boundary_source = "city"
+            if wanted_areas and boundary_source != "city" and boundary_admin_level == 0:
+                raise NodeError("To keep only some areas, set Split into to Regions, Districts or Sub-districts.")
             if boundary_source == "geoboundaries":
                 result = await run_in_threadpool(fetch_geoboundaries, country, admin_level=boundary_admin_level)
             elif boundary_source == "gadm":
@@ -460,6 +489,10 @@ async def _run_node(request: Request):
             else:
                 raise NodeError(f"Unknown boundary source '{boundary_source}'")
             output_filename, boundary_shp_path, boundary_bounds = result
+            if wanted_areas and boundary_source != "city":
+                output_filename, boundary_shp_path, boundary_bounds = await run_in_threadpool(
+                    keep_areas, boundary_shp_path, wanted_areas, f"the official borders of {country}")
+            spatial_outputs.update(await run_in_threadpool(_outline_facts, boundary_shp_path, boundary_source, place, notes))
             output_url = _output_url(output_filename)
 
         # Satellite Photo: Esri imagery stitched into one picture, cut to the outline if one is connected
