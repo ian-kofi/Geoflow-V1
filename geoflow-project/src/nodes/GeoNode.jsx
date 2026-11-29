@@ -74,7 +74,7 @@ function GeoNode({ id, type, data, selected }) {
   const category = CATEGORIES[def.category];
   const { runNode, running, deleteNode, log } = useWorkflow();
   const { updateNode } = useReactFlow();
-  const { showOnMap } = useUi();
+  const { showOnMap, openOutput } = useUi();
   const status = data.status ?? 'idle';
   const result = data.result;
   const swatch = def.swatch?.(data);
@@ -83,6 +83,7 @@ function GeoNode({ id, type, data, selected }) {
   const resizable = def.resizable && !collapsed;
   const mapBounds = result?.rasterBounds || result?.vectorBounds || (type === 'SatelliteNode' && result?.satelliteBounds);
 
+  const outputDot = dot(producedKinds(def, result), 'Gives');
   const toggleCollapsed = () => updateNode(id, (node) => setCollapsed(node, !collapsed));
 
   return (
@@ -227,7 +228,20 @@ function GeoNode({ id, type, data, selected }) {
         </>
       )}
 
-      {def.hasOutput !== false && <Handle type="source" position={Position.Right} className="gf-handle" {...dot(producedKinds(def, result), 'Gives')} />}
+      {def.hasOutput !== false && (
+        // Dragging from it connects as usual; a click opens the output window instead
+        <Handle
+          type="source"
+          position={Position.Right}
+          className="gf-handle"
+          style={outputDot.style}
+          title={`${outputDot.title ?? 'Output'}. Click to see the output.`}
+          onClick={(e) => {
+            e.stopPropagation();
+            openOutput(id);
+          }}
+        />
+      )}
     </div>
   );
 }

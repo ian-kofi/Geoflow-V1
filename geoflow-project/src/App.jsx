@@ -33,6 +33,7 @@ import { downloadJson } from './utils.js';
 import { useTheme } from './useTheme.js';
 import { UiContext } from './uiContext.js';
 import QuickMapDialog from './components/QuickMapDialog.jsx';
+import OutputWindow from './components/OutputWindow.jsx';
 import Icon from './components/Icon.jsx';
 import { normaliseWorkflow, placeNodes } from './workflow/importFormat.js';
 import { canConnect, edgeKind, KIND_NAMES } from './workflow/inputs.js';
@@ -171,6 +172,7 @@ function Editor() {
   const [tab, setTab] = useState('node');
   const [mapFocus, setMapFocus] = useState(null);
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [outputId, setOutputId] = useState(null);   // the node whose output window is open
   const toggleMapExpanded = useCallback(() => setMapExpanded((e) => !e), []);
   // Shared with every node through UiContext
   const ui = useMemo(
@@ -180,6 +182,7 @@ function Editor() {
         setTab('map');
         setMapFocus({ bounds, requestedAt: Date.now() });
       },
+      openOutput: setOutputId,
     }),
     [],
   );
@@ -506,6 +509,9 @@ function Editor() {
         />
       )}
       {quickMapOpen && <QuickMapDialog onClose={() => setQuickMapOpen(false)} onCreate={createQuickMap} />}
+      {outputId && nodes.some((n) => n.id === outputId) && (
+        <OutputWindow node={nodes.find((n) => n.id === outputId)} nodes={nodes} edges={edges} onClose={() => setOutputId(null)} />
+      )}
     </div>
     </UiContext.Provider>
   );

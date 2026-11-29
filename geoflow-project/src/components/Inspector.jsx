@@ -102,7 +102,7 @@ function DetailRow({ label, children }) {
 /** Everything about the selected node: description, settings, result, downloads and details. */
 function NodeDetails({ node }) {
   const { runNode, running, log } = useWorkflow();
-  const { showOnMap } = useUi();
+  const { showOnMap, openOutput } = useUi();
   const def = NODE_TYPES[node.type];
   const category = CATEGORIES[def.category];
   const r = node.data.result;
@@ -138,6 +138,9 @@ function NodeDetails({ node }) {
         </button>
         <button type="button" className="gf-btn gf-btn--ghost" disabled={running} onClick={() => runNode(node.id, { force: true })}>
           <Icon name="refresh" size={16} /> Run again
+        </button>
+        <button type="button" className="gf-btn gf-btn--ghost" onClick={() => openOutput(node.id)}>
+          <Icon name="table" size={16} /> Output data
         </button>
       </div>
 

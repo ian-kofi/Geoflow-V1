@@ -48,6 +48,7 @@ from rasterizer import svgToRaster
 from layer_fetcher import fetch_layer
 from satellite_fetcher import fetch_satellite
 from boundary_fetcher import fetch_geoboundaries, fetch_gadm, fetch_city_boundary, keep_areas
+from spatial.inspect import inspect_raster, inspect_vector
 from compositor import composite_geodata
 from clipper import TILE_CACHE_HEADERS, clip_satellite, clipped_tile
 from geocoder import search_places
@@ -301,6 +302,26 @@ async def export_map_jpeg(request: Request):
     filename = re.sub(r"[^A-Za-z0-9 _-]+", "", title).strip().replace(" ", "_") or "geoflow_map"
     return Response(content=content, media_type="image/jpeg",
                     headers={"Content-Disposition": f'attachment; filename="{filename}.jpg"'})
+
+
+@app.post("/inspect")
+async def inspect_result(request: Request):
+    """What is inside a node's result file, as tables, for the output window in the browser.
+
+    The browser sends the result's file path (checked to be inside files/) and, for a raster,
+    its legend, so classes can be counted by name.
+    """
+    body = await request.json()
+    path = _within(body.get("path"), "files")
+    if not path:
+        return JSONResponse(status_code=400, content={"detail": "Run the node first: it has no result file yet."})
+    legend = body.get("legend") if isinstance(body.get("legend"), dict) else None
+    try:
+        if path.lower().endswith((".tif", ".tiff")):
+            return await run_in_threadpool(inspect_raster, path, legend)
+        return await run_in_threadpool(inspect_vector, path)
+    except spatial.InputError as e:
+        return JSONResponse(status_code=400, content={"detail": str(e)})
 
 
 @app.get("/geocode")
