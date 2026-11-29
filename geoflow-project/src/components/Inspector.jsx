@@ -219,6 +219,11 @@ function NodeDetails({ node }) {
                 <Icon name="download" size={16} /> GeoJSON
               </button>
             )}
+            {r.exportUrl && (
+              <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.exportUrl)}>
+                <Icon name="download" size={16} /> GeoPackage ({r.details?.To?.match(/EPSG:\d+/)?.[0] ?? 'new system'})
+              </button>
+            )}
             {r.tableUrl && (
               <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.tableUrl)}>
                 <Icon name="download" size={16} /> CSV table

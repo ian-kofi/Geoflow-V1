@@ -667,7 +667,7 @@ async def _run_node(request: Request):
             boundary_shp_path = spatial_outputs.pop("boundaryShpPath", None)
             boundary_bounds = spatial_outputs.pop("boundaryBounds", None)
             for key, url_key in (("rasterPath", "rasterUrl"), ("vectorPath", "vectorGeoJsonUrl"),
-                                 ("tablePath", "tableUrl")):
+                                 ("tablePath", "tableUrl"), ("exportPath", "exportUrl")):
                 if spatial_outputs.get(key):
                     spatial_outputs[url_key] = _versioned_url("files", spatial_outputs[key])
             style_path = spatial_outputs.pop("stylePath", None)

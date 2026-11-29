@@ -45,6 +45,15 @@ const INDICES = [
   ['nbr', 'Burned areas (NBR)'],
 ];
 
+// Where Change Coordinate System can convert to. The values match CRS_TARGETS in
+// geoflow-backend/spatial/nodes.py.
+const CRS_TARGETS = [
+  ['utm', 'UTM zone of the data (metres, best for analysis)'],
+  ['EPSG:4326', 'Latitude and longitude (WGS 84)'],
+  ['EPSG:3857', 'Web Mercator (web maps)'],
+  ['custom', 'Another system, by EPSG code'],
+];
+
 // What Cut with Outline does with shapes that cross the outline
 const CROSSING = [
   ['cut', 'Cut them at the outline'],
@@ -369,6 +378,39 @@ export const SPATIAL_NODE_TYPES = {
       },
     ],
     summary: (d) => `${d.cellSize ?? 10} m cells · ${d.method === 'bicubic' ? 'cubic' : d.method}`,
+  },
+  ReprojectNode: {
+    accepts: ['raster', 'vector'],
+    produces: ['raster', 'vector'],
+    label: 'Change Coordinate System',
+    category: 'raster',
+    icon: 'globe',
+    description:
+      'Converts a raster or vector data to another coordinate system, for example from latitude and longitude to UTM metres, or to a national grid. Vector data stays in latitude and longitude on the map, with a GeoPackage download in the new system. GIS term: project or reproject (CRS).',
+    defaults: { targetCrs: 'utm', epsg: '', method: 'bilinear' },
+    params: [
+      { key: 'targetCrs', label: 'Convert to', type: 'select', options: CRS_TARGETS },
+      {
+        key: 'epsg',
+        label: 'EPSG code',
+        type: 'text',
+        placeholder: 'For example 32630 (UTM zone 30N) or 27700 (British National Grid)',
+        hidden: (d) => d.targetCrs !== 'custom',
+        hint: 'Look codes up at epsg.io.',
+      },
+      {
+        key: 'method',
+        label: 'Resampling technique (rasters)',
+        type: 'select',
+        options: [
+          ['bilinear', 'Bilinear · smooth (continuous data)'],
+          ['cubic', 'Cubic convolution · smoother'],
+          ['nearest', 'Nearest · keeps exact values'],
+        ],
+        hint: 'Rasters of classes always use Nearest, so no new classes are invented. Terrain steps need metres, so use UTM or a national grid before them.',
+      },
+    ],
+    summary: (d) => (d.targetCrs === 'custom' ? `To EPSG:${d.epsg || '?'}` : label(CRS_TARGETS, d.targetCrs)),
   },
   ClipRasterNode: {
     produces: ['raster', 'vector'],

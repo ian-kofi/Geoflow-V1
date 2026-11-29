@@ -12,18 +12,21 @@ from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
+import pyproj
 from matplotlib import colormaps
 from rasterio.enums import Resampling
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
-from rasterio.warp import reproject, transform_bounds
+from rasterio.crs import CRS
+from rasterio.errors import CRSError
+from rasterio.warp import calculate_default_transform, reproject, transform_bounds
 from scipy import ndimage
 
 from . import hydrology, raster_ops, stac, terrain, vector_ops
 from .common import VECTOR_KEYS, Context, InputError
 from .raster_io import (MAX_PIXELS, Raster, align_to, category_colors, pixel_size_m, preview_like, raster_result,
                         read_raster, resolution_label)
-from .vector_io import read_vector, vector_result
+from .vector_io import VECTOR_DIR, read_vector, vector_result
 from plotting import LAYER_COLORS
 
 RASTER_EXTENSIONS = (".tif", ".tiff", ".img", ".vrt", ".jp2")
@@ -451,6 +454,92 @@ def resample(ctx: Context):
                          dtype="uint8" if categorical else "float32")
 
 
+# Change Coordinate System's choices: the local UTM zone, latitude and longitude, Web Mercator,
+# or any EPSG code typed in
+CRS_TARGETS = ("utm", "EPSG:4326", "EPSG:3857", "custom")
+
+
+def _target_crs(ctx, lon, lat):
+    """The coordinate system to convert to. The UTM zone is the one the data's centre is in."""
+    choice = ctx.choice("targetCrs", CRS_TARGETS, "utm")
+    if choice == "utm":
+        zone = min(60, int((lon + 180) // 6) + 1)
+        return CRS.from_epsg((32600 if lat >= 0 else 32700) + zone)
+    if choice == "custom":
+        code = ctx.text("epsg")
+        if not code:
+            raise InputError("Type the EPSG code to convert to, for example 32630 for UTM zone 30N.")
+        try:
+            return CRS.from_user_input(code if ":" in code else f"EPSG:{code}")
+        except CRSError:
+            raise InputError(f"'{code}' isn't a coordinate system GeoFlow knows. Use an EPSG code, "
+                             "for example 32630 for UTM zone 30N or 27700 for the British National Grid.") from None
+    return CRS.from_user_input(choice)
+
+
+def _crs_name(crs):
+    """A coordinate system written for people, like "WGS 84 / UTM zone 30N (EPSG:32630)"."""
+    crs = pyproj.CRS.from_user_input(crs)
+    code = crs.to_epsg()
+    return f"{crs.name} (EPSG:{code})" if code else crs.name
+
+
+def change_crs(ctx: Context):
+    """Change Coordinate System: converts a raster or vector data to another coordinate system
+    (like ArcGIS's Project Raster and Project)."""
+    source = next((p for p in ctx.inputs() if ctx.safe_path(p.get("rasterPath"))), None)
+    if source is None:
+        return _change_crs_vector(ctx)
+
+    raster = read_raster(ctx.safe_path(source["rasterPath"]))
+    west, south, east, north = transform_bounds(raster.crs, "EPSG:4326", *raster.bounds())
+    dst = _target_crs(ctx, (west + east) / 2, (south + north) / 2)
+    legend = source.get("legend") or {}
+    categorical = legend.get("type") == "categorical"
+    method = "nearest" if categorical else ctx.choice("method", RESAMPLE_METHODS, "bilinear")
+    method_label, resampling = RESAMPLE_METHODS[method]
+    rows, cols = raster.shape
+    transform, width, height = calculate_default_transform(raster.crs, dst, cols, rows, *raster.bounds())
+    if width * height * raster.data.shape[0] > MAX_PIXELS:
+        raise InputError(f"In {_crs_name(dst)} the raster would be {width:,} × {height:,} px, which is too large. "
+                         "Cut it to a smaller outline first.")
+    out = np.full((raster.data.shape[0], height, width), np.nan, dtype=np.float32)
+    for i in range(raster.data.shape[0]):
+        reproject(source=raster.data[i], destination=out[i], src_transform=raster.transform, src_crs=raster.crs,
+                  dst_transform=transform, dst_crs=dst, src_nodata=np.nan, dst_nodata=np.nan, resampling=resampling)
+    result = Raster(out, dst, transform, raster.names)
+    details = {"From": _crs_name(raster.crs), "To": _crs_name(dst), "Cell size": resolution_label(result),
+               "Technique": method_label + (" (classes are never blended)" if categorical else "")}
+    return raster_result(result, "crs", ctx.tag, preview_like(legend, result), details,
+                         dtype="uint8" if categorical else "float32")
+
+
+def _change_crs_vector(ctx):
+    """The vector side: the shapes in the new coordinate system, as a GeoPackage to download.
+
+    Between steps and on the map GeoFlow keeps shapes in latitude and longitude, as GeoJSON
+    always is, so the converted copy is the download.
+    """
+    data = ctx.vector_input(label="a raster or vector data to convert")
+    west, south, east, north = data.to_crs(epsg=4326).total_bounds
+    dst = _target_crs(ctx, (west + east) / 2, (south + north) / 2)
+    os.makedirs(VECTOR_DIR, exist_ok=True)
+    export = os.path.join(VECTOR_DIR, f"crs_{ctx.tag}.gpkg")
+    if os.path.exists(export):
+        os.remove(export)
+    data.to_crs(dst).to_file(export, driver="GPKG")
+    source = next((p for p in ctx.inputs() if any(ctx.safe_path(p.get(k)) for k in VECTOR_KEYS)), {})
+    legend = source.get("legend") or {}
+    column = legend.get("column") if legend.get("column") in data.columns else None
+    output = vector_result(data, "crs", ctx.tag, column=column, cmap=_upstream_cmap([source], "viridis"),
+                           legend_label=legend.get("label"),
+                           details={"From": _crs_name(data.crs), "To": _crs_name(dst),
+                                    "Note": f"On the map and between steps GeoFlow keeps shapes in latitude and "
+                                            f"longitude. Download the GeoPackage for the data in {_crs_name(dst)}."})
+    output["exportPath"] = export
+    return output
+
+
 def _features_to_raster(ctx, cell):
     """Turns shapes into a raster grid with the chosen cell size, like ArcGIS's Feature to Raster.
 
@@ -707,4 +796,5 @@ HANDLERS = {
     "ColourMapNode": colour_map,
     "BufferNode": buffer,
     "DissolveNode": dissolve,
+    "ReprojectNode": change_crs,
 }

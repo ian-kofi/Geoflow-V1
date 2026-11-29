@@ -180,7 +180,8 @@ export default function OutputWindow({ node, nodes, edges, onClose }) {
             <section className="gf-output__how">
               <h3>What it made: {data.kind === 'raster' ? 'a raster' : 'vector data'}</h3>
               <dl className="gf-details">
-                {Object.entries(data.summary).map(([k, v]) => (
+                {/* The step's own notes (like From and To, or what was kept) first, then what the file holds */}
+                {Object.entries({ ...(r.details ?? {}), ...data.summary }).map(([k, v]) => (
                   <div className="gf-detail" key={k}>
                     <dt>{k}</dt>
                     <dd>{v}</dd>
