@@ -129,7 +129,7 @@ npm run dev                                                       # http://local
 ```
 
 On Windows you can double click `start-geoflow.cmd` instead, once both are installed.
-See [`geoflow-project/README.md`](geoflow-project/README.md) for a list of every node.
+See [`geoflow-project/NODES.md`](geoflow-project/NODES.md) for every node, with its inputs, outputs and settings.
 
 ### Run it with Docker
 

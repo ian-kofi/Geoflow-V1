@@ -15,6 +15,7 @@
  *   clientOnly           the node runs in the browser without asking the backend (Place)
  *   hasInput, hasOutput  set to false to hide the node's input or output connector
  *   resizable            the node can be resized, with its starting and smallest sizes
+ *   browserOnly          (on a setting) used by the browser only, so the backend doesn't read it
  *
  * The analysis nodes are defined in spatialNodes.js and added at the end.
  */
@@ -191,7 +192,8 @@ export const NODE_TYPES = {
     resizable: { width: 320, height: 380, minWidth: 220, minHeight: 200 },
     description: 'Shows your finished map. Download it as a JPEG with a title and legend. Drag its corners to resize.',
     defaults: { title: '' },
-    params: [{ key: 'title', label: 'Map title', type: 'text', placeholder: 'Optional, for example Steep slopes in Akosombo' }],
+    // The title is used by the browser for the JPEG download, not by the backend
+    params: [{ key: 'title', label: 'Map title', type: 'text', placeholder: 'Optional, for example Steep slopes in Akosombo', browserOnly: true }],
     summary: (d) => d.title || 'Your finished map',
   },
   ...SPATIAL_NODE_TYPES,

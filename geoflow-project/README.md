@@ -49,53 +49,9 @@ Rasters (grids of values) are passed between nodes as GeoTIFFs and vector data (
 as GeoJSON. Both can be downloaded from the Inspector. Any result made of shapes can also be used as an
 outline by later nodes.
 
-### Start here and get map data
-
-| Node | Needs | Makes |
-|---|---|---|
-| Place | nothing | the chosen place |
-| Outline | Place | the place's border as GeoJSON, with its extent and a preview |
-| Satellite Photo | Place or Outline | an Esri satellite photo of the area, cut to the outline if you like |
-| Map Features | Place or Outline | roads, main roads, railways, rivers and streams, main rivers and canals, or buildings from OpenStreetMap |
-| Country Drawing | Place | a simple SVG drawing of the country from Natural Earth |
-| Satellite and Elevation Data | Place, Outline or other shapes | Sentinel-2 or Landsat photos (cloud free) or measurements from them (NDVI and other indices, plus surface temperature from Landsat), Copernicus ground height, or JRC water history, from Microsoft Planetary Computer |
-| Your Own File | nothing | your GeoTIFF, GeoJSON, GeoPackage, KML or shapefile |
-
-### Hills and terrain
-
-| Node | Needs | Makes |
-|---|---|---|
-| Steepness (Slope), Slope Direction (Aspect), Ruggedness, Hillshade | ground height | terrain rasters, worked out with Horn's method like ArcGIS and GDAL |
-| Contour Lines | ground height | lines of equal height |
-| Height Above River (HAND) | ground height, and optionally mapped rivers | how many metres each place sits above the river it drains into |
-
-### Analyse images
-
-| Node | Needs | Makes |
-|---|---|---|
-| Combine Factors | rasters on A to D | one 0 to 1 score from several factors (weighted overlay) |
-| Raster Calculator | rasters on A to D | any formula, like `where(A > 30, 1, 0)` or `(A.nir - A.red) / (A.nir + A.red)` |
-| Vegetation and Water Index | a satellite photo | NDVI, SAVI, EVI, NDWI, MNDWI, NDBI or NBR |
-| Group into Classes | a raster | named classes from your own cut-off values, equal ranges or equal counts |
-| Change Resolution | a raster or shapes | a raster with a new cell size, or shapes turned into a raster |
-| Cut with Outline | Data (a raster or vector data) and Mask | only what's inside the outline, or only what's outside it (your choice). Shapes crossing the outline are cut at it, kept whole or left out |
-| Average per Area | Raster and Zones | the average, lowest, highest, spread or total in each area, as a map and a CSV table |
-
-### Shape tools
-
-| Node | Needs | Makes |
-|---|---|---|
-| Zone Around (Buffer) | shapes | the area within a set distance of each feature |
-| Distance to Features | Features, and optionally an Area | distance in metres to the nearest feature |
-| Merge Shapes | shapes | shapes merged into one, or one per value of a field |
-
-### Style and combine, and the result
-
-| Node | Needs | Makes |
-|---|---|---|
-| Colour Map | a raster result | the same result with different colours, optionally with shaded relief |
-| Combine Layers | Outline, plus a photo or result and any Map Features | one finished picture with everything on it |
-| Drawing to Picture | Country Drawing | a PNG of the drawing at the chosen quality |
-| Final Map | any node with a picture | the finished map, with its legend and a JPEG download |
+Every node, with its inputs and outputs, settings and allowed values, and an example, is listed in
+[NODES.md](NODES.md). That file is generated from the node definitions in `src/nodes/`, so it always
+matches the app: run `npm run catalogue` after changing a node (`npm run build` does it too), or
+`npm run catalogue -- --check` to see whether it's up to date.
 
 The **Slope stability** and **Vegetation (NDVI)** templates in the sidebar show complete analysis workflows.

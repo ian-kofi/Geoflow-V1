@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "npm run catalogue",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "catalogue": "node scripts/node-catalogue.mjs"
   },
   "dependencies": {
     "@xyflow/react": "^12.8.0",
