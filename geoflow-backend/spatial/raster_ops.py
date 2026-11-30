@@ -141,7 +141,11 @@ def spectral_index(raster, key):
         bands[name] = band
     with np.errstate(all="ignore"):
         result = spec["fn"](bands).astype(np.float32)
-    result[~np.isfinite(result)] = np.nan
+        # Very dark pixels (water, shadow) can come out of the reflectance formula at or below
+        # zero, where the index is meaningless and can explode (NDVI of 19). Every index here
+        # lies between -1 and 1, so anything else is left empty rather than skewing averages.
+        dark = np.any([band <= 0 for band in bands.values()], axis=0)
+        result[~np.isfinite(result) | dark | (np.abs(result) > 1)] = np.nan
     return raster.with_data(result[None], [key])
 
 
