@@ -5,7 +5,9 @@
  *
  * Used both on the node itself (compact, without hints) and in the Inspector.
  */
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useReactFlow } from '@xyflow/react';
+import { API_URL } from '../config.js';
 import Icon from './Icon.jsx';
 import PlaceField from './PlaceField.jsx';
 import { CompassDial, ElevationDial } from './AngleDials.jsx';
@@ -24,10 +26,21 @@ function formatBytes(bytes) {
  * A button to choose a folder (type 'folder') or files (type 'file'). The files themselves are
  * kept in fileStore, and the node only stores a short description of them.
  */
-function FileField({ nodeId, param, value }) {
+function FileField({ nodeId, param, value, serverFile }) {
   const { setFiles } = useWorkflow();
+  const { updateNodeData } = useReactFlow();
   const inputRef = useRef(null);
   const folder = param.type === 'folder';
+
+  // With no file in the browser (after a reload or an import), the backend uses the copy it kept
+  // from an earlier run. Ask once for its name, so the node can say which file it really uses.
+  useEffect(() => {
+    if (folder || value?.count || serverFile !== undefined) return;
+    fetch(`${API_URL}/saved-upload?nodeId=${encodeURIComponent(nodeId)}`)
+      .then((res) => (res.ok ? res.json() : { files: [] }))
+      .then((body) => updateNodeData(nodeId, { serverFile: body.files?.[0] ?? null }))
+      .catch(() => {});
+  }, [folder, value?.count, serverFile, nodeId, updateNodeData]);
   const pickerProps = folder ? { webkitdirectory: '', directory: '' } : { accept: param.accept };
   const label = folder
     ? value?.count ? 'Change folder' : 'Upload folder (optional)'
@@ -42,7 +55,10 @@ function FileField({ nodeId, param, value }) {
         {...pickerProps}
         onChange={(e) => {
           const files = [...e.target.files];
-          if (files.length) setFiles(nodeId, param.key, files, describeFiles(files));
+          if (files.length) {
+            setFiles(nodeId, param.key, files, describeFiles(files));
+            updateNodeData(nodeId, { serverFile: null });   // the new file replaces the kept copy
+          }
           e.target.value = '';
         }}
       />
@@ -50,6 +66,12 @@ function FileField({ nodeId, param, value }) {
         <Icon name={folder ? 'folder' : 'upload'} size={16} />
         {label}
       </button>
+      {!value?.count && serverFile && (
+        <p className="gf-hint">
+          Using <span className="gf-mono">{serverFile}</span>, kept on the server from an earlier run. Choose a file to
+          replace it.
+        </p>
+      )}
       {value?.count > 0 && (
         <div className="gf-folder__meta">
           <span className="gf-mono">{value.root}</span>
@@ -164,7 +186,7 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             break;
           case 'folder':
           case 'file':
-            control = <FileField nodeId={nodeId} param={param} value={value} />;
+            control = <FileField nodeId={nodeId} param={param} value={value} serverFile={data.serverFile} />;
             break;
           case 'colormap':
             control = <ColormapPicker id={id} value={value} reverse={Boolean(data.reverse)} onChange={set} />;

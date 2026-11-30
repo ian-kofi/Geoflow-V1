@@ -304,6 +304,20 @@ async def export_map_jpeg(request: Request):
                     headers={"Content-Disposition": f'attachment; filename="{filename}.jpg"'})
 
 
+@app.get("/saved-upload")
+def saved_upload(nodeId: str = "", nodeType: str = "LocalFileNode"):
+    """The names of files the server kept for a Your Own File node, from an earlier run.
+
+    The browser forgets chosen files when the page reloads (or a workflow is imported), but
+    the node then uses this saved copy, so the node asks for its name to show it. Only names
+    are returned, from the node's own folder.
+    """
+    tag = _safe_tag(nodeId, nodeType)
+    folder = os.path.join("uploads", tag)
+    files = sorted(os.listdir(folder)) if tag and os.path.isdir(folder) else []
+    return {"files": files}
+
+
 @app.post("/inspect")
 async def inspect_result(request: Request):
     """What is inside a node's result file, as tables, for the output window in the browser.

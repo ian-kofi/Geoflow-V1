@@ -164,8 +164,8 @@ Recent satellite photos (a cloud free mix of the clearest days), measurements fr
 |---|---|---|---|
 | What to get<br>*Photos combine the clearest days in the date range. Large areas and long date ranges take a few minutes.* | `collection` | `sentinel-2-l2a` Satellite photo · sharp (Sentinel-2, 10 m)<br>`landsat-c2-l2` Satellite photo · wider history (Landsat, 30 m)<br>`cop-dem-glo-30` Ground height / terrain (DEM, 30 m)<br>`jrc-gsw` Past flooding and water, 1984 to 2021 (JRC, 30 m) | `sentinel-2-l2a` |
 | What to measure<br>*Keep "The photo itself" if you want to connect other analysis nodes to all the bands. Surface temperature is of the ground, not the air, and only Landsat can measure it. Only shown for some choices of the other settings.* | `measure` | `bands` The photo itself (all colour bands)<br>`temperature` Surface temperature, °C (Landsat only)<br>`ndvi` Vegetation: how green / plant health (NDVI)<br>`savi` Vegetation on dry, sparse land (SAVI)<br>`evi` Vegetation in dense forest (EVI)<br>`ndwi` Open water (NDWI)<br>`mndwi` Water in towns (MNDWI)<br>`ndbi` Built-up areas (NDBI)<br>`nbr` Burned areas (NBR) | `bands` |
-| From<br>*Only shown for some choices of the other settings.* | `startDate` | A date, YYYY-MM-DD | `2026-08-31` |
-| To<br>*Only shown for some choices of the other settings.* | `endDate` | A date, YYYY-MM-DD | `2026-11-29` |
+| From<br>*Only shown for some choices of the other settings.* | `startDate` | A date, YYYY-MM-DD | `2026-09-01` |
+| To<br>*Only shown for some choices of the other settings.* | `endDate` | A date, YYYY-MM-DD | `2026-11-30` |
 | Skip photos cloudier than<br>*Only shown for some choices of the other settings.* | `maxCloud` | Number, 0 to 100, in steps of 5 | `20` |
 
 **Example**: In the **Slope stability** template: Outline → **Satellite and Elevation Data** → Colour Map, Steepness (Slope), Hillshade, Contour Lines.

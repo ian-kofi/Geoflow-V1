@@ -132,7 +132,7 @@ export const SPATIAL_NODE_TYPES = {
         accept: '.tif,.tiff,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg',
       },
     ],
-    summary: (d) => d.localFiles?.root || 'No file chosen',
+    summary: (d) => d.localFiles?.root || (d.serverFile ? `${d.serverFile} (kept on the server)` : 'No file chosen'),
   },
 
   // Terrain
