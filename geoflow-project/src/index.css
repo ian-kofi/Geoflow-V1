@@ -2242,3 +2242,50 @@ body.is-resizing .gf-app {
 /* The edges still resize; only the square frame is hidden, so the rounded selection ring shows */
 .gf-note__resize { border-color: transparent !important; }
 .gf-note__handle { width: 9px !important; height: 9px !important; border-radius: 50% !important; background: var(--edge) !important; border: 2px solid var(--bg) !important; }
+
+/* Date wheels: day, month and year columns; the middle row is the chosen date */
+.gf-wheel {
+  --row: 28px;
+  display: grid;
+  grid-template-columns: minmax(40px, 0.7fr) minmax(84px, 1.7fr) minmax(56px, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+.gf-wheel__cell { position: relative; }
+.gf-wheel__band {
+  position: absolute;
+  inset: var(--row) 0 auto;
+  height: var(--row);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--subtle);
+  pointer-events: none;
+}
+.gf-wheel__col {
+  position: relative;
+  height: calc(var(--row) * 3);
+  padding-block: var(--row);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 6px;
+  /* Rows fade out towards the top and bottom */
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+}
+.gf-wheel__col::-webkit-scrollbar { display: none; }
+.gf-wheel__col:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; mask-image: none; }
+.gf-wheel__item {
+  height: var(--row);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  opacity: calc(1 - var(--away) * 0.3);
+  cursor: pointer;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.gf-wheel__item.is-chosen { color: var(--text); font-weight: 600; }

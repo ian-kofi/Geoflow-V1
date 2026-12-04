@@ -5,6 +5,7 @@
  *
  * Used both on the node itself (compact, without hints) and in the Inspector.
  */
+import DateWheel from './DateWheel.jsx';
 import { useEffect, useRef } from 'react';
 import { useEdges, useNodes, useReactFlow } from '@xyflow/react';
 import { layerStack, NODE_TYPES } from '../nodes/registry.js';
@@ -333,7 +334,7 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             break;
           case 'date':
             control = (
-              <input id={id} className="gf-input nodrag" type="date" value={value ?? ''} onChange={(e) => set(e.target.value)} />
+              <DateWheel id={id} value={value} onChange={set} label={param.label} />
             );
             break;
           case 'select':
