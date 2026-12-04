@@ -27,6 +27,7 @@ from .common import VECTOR_KEYS, Context, InputError
 from .raster_io import (MAX_PIXELS, Raster, align_to, category_colors, pixel_size_m, preview_like, raster_result,
                         read_raster, resolution_label)
 from .charts import chart
+from .filters import filter_rows
 from .variables import TABLE_EXTENSIONS, load_table, variable
 from .vector_io import VECTOR_DIR, read_vector, vector_result
 from plotting import LAYER_COLORS
@@ -801,4 +802,5 @@ HANDLERS = {
     "ReprojectNode": change_crs,
     "VariableNode": variable,
     "ChartNode": chart,
+    "FilterNode": filter_rows,
 }

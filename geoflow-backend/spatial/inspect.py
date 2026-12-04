@@ -4,12 +4,12 @@ of the area each covers, how a raster's values are spread, or a vector's attribu
 """
 import math
 
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 from pyproj import Transformer
 
 from .raster_io import read_raster
-from .vector_io import read_vector
 
 MAX_ROWS = 200          # attribute table rows sent to the browser
 HISTOGRAM_STEPS = 10
@@ -57,7 +57,9 @@ def inspect_raster(path, legend=None):
     bands = []
     for name, band in zip(raster.names, raster.data):
         valid = band[~np.isnan(band)]
-        bands.append({"Band": name, "Cells with data": int(valid.size),
+        empty = band.size - valid.size
+        bands.append({"Band": name, "Cells with data": int(valid.size), "Empty": int(empty),
+                      "Empty %": _number(empty / band.size * 100, 1),
                       "Lowest": _number(valid.min()) if valid.size else None,
                       "Highest": _number(valid.max()) if valid.size else None,
                       "Average": _number(valid.mean()) if valid.size else None,
@@ -86,28 +88,47 @@ def inspect_raster(path, legend=None):
     return {"kind": "raster", "summary": summary, "tables": tables}
 
 
-def inspect_table(path):
-    """A DataFrame's columns (type, how many values, lowest, highest and average) and its first rows."""
-    df = pd.read_csv(path)
-    columns = []
+def _columns_summary(df):
+    """What df.info() and df.describe() tell you, per column: its type, how many values and how
+    many empty cells it has (and what share of the rows that is), how many different values,
+    and the lowest, highest and average of a number column. Plus the totals for the summary."""
+    rows = []
     for name in df.columns:
         col = df[name]
-        numeric = pd.api.types.is_numeric_dtype(col)
-        columns.append({"Column": str(name), "Type": "number" if numeric else "text", "Values": int(col.notna().sum()),
-                        "Different values": int(col.nunique()),
-                        "Lowest": _number(col.min()) if numeric and col.notna().any() else None,
-                        "Highest": _number(col.max()) if numeric and col.notna().any() else None,
-                        "Average": _number(col.mean()) if numeric and col.notna().any() else None})
+        numeric = pd.api.types.is_numeric_dtype(col) and not pd.api.types.is_bool_dtype(col)
+        filled = int(col.notna().sum())
+        empty = len(col) - filled
+        rows.append({"Column": str(name), "Type": "number" if numeric else "true/false" if pd.api.types.is_bool_dtype(col) else "text",
+                     "Values": filled, "Empty": empty, "Empty %": _number(empty / len(col) * 100, 1) if len(col) else 0,
+                     "Different values": int(col.nunique()),
+                     "Lowest": _number(col.min()) if numeric and filled else None,
+                     "Highest": _number(col.max()) if numeric and filled else None,
+                     "Average": _number(col.mean()) if numeric and filled else None})
+    cells = df.size
+    empty = int(df.isna().sum().sum())
+    totals = {"Rows": f"{len(df):,}", "Columns": f"{len(df.columns):,}",
+              "Empty cells": f"{empty:,} of {cells:,} ({empty / cells * 100:.1f}%)" if cells else "0"}
+    table = {"title": "Columns (like df.info() and df.describe())", "columns": list(rows[0]) if rows else [], "rows": rows,
+             "bars": "Empty %"}
+    return totals, table
+
+
+def inspect_table(path):
+    """A DataFrame's columns summary (type, values, empty cells, range) and its first rows."""
+    df = pd.read_csv(path)
+    totals, columns = _columns_summary(df)
     rows = [{k: _number(v) for k, v in row.items()} for row in df.head(MAX_ROWS).to_dict("records")]
     title = "Rows" + (f" (first {MAX_ROWS} of {len(df):,})" if len(df) > MAX_ROWS else "")
-    return {"kind": "table", "summary": {"Rows": f"{len(df):,}", "Columns": f"{len(df.columns):,}"},
-            "tables": [{"title": "Columns", "columns": list(columns[0]) if columns else [], "rows": columns},
-                       {"title": title, "columns": [str(c) for c in df.columns], "rows": rows}]}
+    return {"kind": "table", "summary": totals,
+            "tables": [columns, {"title": title, "columns": [str(c) for c in df.columns], "rows": rows}]}
 
 
 def inspect_vector(path):
     """The features' attribute table (the first MAX_ROWS rows), with each one's area or length."""
-    gdf = read_vector(path)
+    # Read as it is (not turned into latitude and longitude), so its own coordinate system shows
+    gdf = gpd.read_file(path)
+    if gdf.crs is None:
+        gdf = gdf.set_crs(epsg=4326)
     kinds = sorted(set(gdf.geom_type.dropna()))
     metric = gdf.to_crs(gdf.estimate_utm_crs()) if len(gdf) else gdf
     table = gdf.drop(columns="geometry").head(MAX_ROWS).copy()
@@ -115,8 +136,9 @@ def inspect_vector(path):
         table["Area (km²)"] = metric.area.head(MAX_ROWS) / 1e6
     elif any("Line" in k for k in kinds):
         table["Length (km)"] = metric.length.head(MAX_ROWS) / 1e3
-    summary = {"Features": f"{len(gdf):,}", "Geometry": ", ".join(kinds) or "none",
-               "Coordinate system": gdf.crs.to_string() if gdf.crs else "unknown"}
+    totals, columns = _columns_summary(pd.DataFrame(gdf.drop(columns=gdf.geometry.name)))
+    summary = {"Features": f"{len(gdf):,}", "Columns": totals["Columns"], "Empty cells": totals["Empty cells"],
+               "Geometry": ", ".join(kinds) or "none", "Coordinate system": gdf.crs.to_string() if gdf.crs else "unknown"}
     if any("Polygon" in k for k in kinds):
         summary["Total area"] = f"{metric.area.sum() / 1e6:,.2f} km²"
     elif any("Line" in k for k in kinds):
@@ -124,4 +146,4 @@ def inspect_vector(path):
     rows = [{k: _number(v, 4) for k, v in row.items()} for row in table.to_dict("records")]
     title = "Attribute table" + (f" (first {MAX_ROWS} of {len(gdf):,})" if len(gdf) > MAX_ROWS else "")
     return {"kind": "vector", "summary": summary,
-            "tables": [{"title": title, "columns": list(table.columns), "rows": rows}]}
+            "tables": [columns, {"title": title, "columns": list(table.columns), "rows": rows}]}

@@ -8,11 +8,12 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { API_URL } from '../config.js';
 import { NODE_TYPES } from '../nodes/registry.js';
-import { keptColumns } from '../nodes/spatialNodes.js';
+import { conditionText, filterConditions, keptColumns } from '../nodes/spatialNodes.js';
 
 /** A setting's value in words: the option's label for a list, Yes or No for a toggle. */
 function settingText(param, value) {
   if (param.type === 'columns') return keptColumns(value).join(', ') || 'All columns';
+  if (param.type === 'conditions') return filterConditions(value).filter((c) => c.column).map(conditionText).join('; ') || 'None';
   if (value === undefined || value === null || value === '') return 'not set';
   if (param.options) return param.options.find(([v]) => String(v) === String(value))?.[1] ?? String(value);
   if (param.type === 'toggle') return value ? 'Yes' : 'No';
@@ -69,7 +70,8 @@ function DataTable({ table }) {
 
 /** The result's own file: a raster or vector to read on the server, or nothing to read. */
 function resultFile(r) {
-  return r?.rasterPath || r?.vectorPath || r?.layerGeojsonPath || r?.boundaryShpPath || r?.dataframePath || null;
+  // exportPath: vector data after Change Coordinate System, in its new system
+  return r?.rasterPath || r?.exportPath || r?.vectorPath || r?.layerGeojsonPath || r?.boundaryShpPath || r?.dataframePath || null;
 }
 
 export default function OutputWindow({ node, nodes, edges, onClose }) {

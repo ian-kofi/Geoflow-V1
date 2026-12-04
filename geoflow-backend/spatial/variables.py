@@ -93,7 +93,9 @@ def _connected_source(ctx):
         path = ctx.safe_path(parent.get("dataframePath"))
         if path:
             return path, "table", named
-        for key in VECTOR_KEYS:
+        # After Change Coordinate System the data in the new system is its GeoPackage; the
+        # GeoJSON passed between steps always stays in latitude and longitude
+        for key in ("exportPath", *VECTOR_KEYS):
             path = ctx.safe_path(parent.get(key))
             if path:
                 return path, "geo", named
@@ -151,6 +153,7 @@ def variable(ctx):
         call = (f"{reader}('{file_name}'{f', usecols={read_columns}' if read_columns else ''}"
                 f"{f', nrows={rows}' if rows else ''})")
 
+    crs = data.crs.to_string() if isinstance(data, gpd.GeoDataFrame) and data.crs else None
     if becomes == "dataframe":
         if isinstance(data, gpd.GeoDataFrame):
             # A plain table keeps the shapes as text (WKT), like a CSV export from a GIS
@@ -161,7 +164,8 @@ def variable(ctx):
         return {"dataframePath": csv_path, "tablePath": csv_path, "allColumns": columns,
                 "columns": [str(c) for c in data.columns],   # the kept ones, for later nodes' column pickers
                 "details": {"Code": f"{name} = {call}", "Becomes": "DataFrame (a table)",
-                            "Rows": f"{len(data):,}", "Columns": ", ".join(map(str, data.columns))}}
+                            "Rows": f"{len(data):,}", "Columns": ", ".join(map(str, data.columns)),
+                            **({"Coordinate system": crs} if crs else {})}}
 
     dropped = 0
     if kind == "table":
@@ -183,7 +187,8 @@ def variable(ctx):
     data = data[~data.geometry.isna() & ~data.geometry.is_empty]
     if data.empty:
         raise InputError("None of the rows have a usable location, so there is nothing to put on the map.")
-    details = {"Code": f"{name} = {call}", "Becomes": "GeoDataFrame (shapes on the map)", "Rows": f"{len(data):,}"}
+    details = {"Code": f"{name} = {call}", "Becomes": "GeoDataFrame (shapes on the map)", "Rows": f"{len(data):,}",
+               "Coordinate system": data.crs.to_string() if data.crs else "EPSG:4326"}
     if dropped:
         details["Note"] = (f"{dropped:,} row{'s' if dropped != 1 else ''} had no usable longitude or latitude "
                            f"and {'were' if dropped != 1 else 'was'} left out.")

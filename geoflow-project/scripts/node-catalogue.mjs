@@ -78,6 +78,8 @@ function allowed(p) {
       return `A file: ${p.accept}`;
     case 'folder':
       return 'A folder of files';
+    case 'conditions':
+      return 'Conditions as a JSON list: `[{"column": "price", "op": ">", "value": "500000"}]`. op is one of >, >=, <, <=, =, !=, contains, empty, notempty';
     case 'layers':
       return 'The layer stack as a JSON list, top first: `[{"id": "<node id>", "visible": true, "opacity": 0.55, "blend": "normal" or "multiply"}]`. Empty means the usual order';
     case 'column':

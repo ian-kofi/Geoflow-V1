@@ -9,6 +9,35 @@
 
 import { compassDirection } from '../components/AngleDials.jsx';
 
+// Filter's comparisons. The values match OPERATORS in geoflow-backend/spatial/filters.py.
+export const FILTER_OPERATORS = [
+  ['>', '>'],
+  ['>=', '≥'],
+  ['<', '<'],
+  ['<=', '≤'],
+  ['=', '='],
+  ['!=', '≠'],
+  ['contains', 'contains'],
+  ['empty', 'is empty'],
+  ['notempty', 'is not empty'],
+];
+
+/** Filter's conditions, stored as JSON: [{column, op, value}]. Empty (or unreadable) means none. */
+export function filterConditions(value) {
+  try {
+    const list = value ? JSON.parse(value) : [];
+    return Array.isArray(list) ? list.filter((c) => c && typeof c === 'object') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** One condition in words, like "price > 500000". */
+export function conditionText(c) {
+  const op = FILTER_OPERATORS.find(([v]) => v === c.op)?.[1] ?? c.op;
+  return ['empty', 'notempty'].includes(c.op) ? `${c.column} ${op}` : `${c.column} ${op} ${c.value ?? ''}`;
+}
+
 /** A Variable's kept columns, stored as a JSON list. Empty (or unreadable) means every column. */
 export function keptColumns(value) {
   try {
@@ -467,6 +496,37 @@ export const SPATIAL_NODE_TYPES = {
       },
     ],
     summary: (d) => `${d.cellSize ?? 10} m cells · ${d.method === 'bicubic' ? 'cubic' : d.method}`,
+  },
+  FilterNode: {
+    accepts: ['table', 'vector', 'raster'],
+    produces: ['table', 'vector', 'raster'],
+    label: 'Filter',
+    category: 'input',
+    icon: 'filter',
+    description:
+      'Keeps only the rows that meet your conditions, like buildings taller than 20 m or districts named Kumasi, joined with AND or OR. Works on tables and vector data (keeps matching rows) and rasters (keeps matching cells, using the band names). Like df[(df[\'height\'] > 20) & (df[\'class\'] == \'tower\')] in Python.',
+    // A row of column, comparison and value is too wide for a step card
+    settingsInPanel: true,
+    defaults: { conditions: '', match: 'all' },
+    params: [
+      {
+        key: 'match',
+        label: 'Keep rows that meet',
+        type: 'segmented',
+        options: [['all', 'All (AND)'], ['any', 'Any (OR)']],
+      },
+      {
+        key: 'conditions',
+        label: 'Conditions',
+        type: 'conditions',
+        hint: 'Numbers compare with >, ≥, <, ≤, = and ≠; text with =, ≠ and contains (not case sensitive).',
+      },
+    ],
+    summary: (d) => {
+      const list = filterConditions(d.conditions).filter((c) => c.column);
+      if (!list.length) return 'No conditions yet';
+      return list.map(conditionText).join(d.match === 'any' ? ' or ' : ' and ');
+    },
   },
   ReprojectNode: {
     accepts: ['raster', 'vector'],

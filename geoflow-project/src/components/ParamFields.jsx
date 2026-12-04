@@ -16,7 +16,7 @@ import { CompassDial, ElevationDial } from './AngleDials.jsx';
 import ColormapPicker from './ColormapPicker.jsx';
 import { describeFiles } from '../workflow/fileStore.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
-import { keptColumns } from '../nodes/spatialNodes.js';
+import { conditionText, filterConditions, FILTER_OPERATORS, keptColumns } from '../nodes/spatialNodes.js';
 
 /** A file size written for people, like 512 B, 40 KB or 2.5 MB. */
 function formatBytes(bytes) {
@@ -233,6 +233,59 @@ function ColumnSelect({ id, nodeId, value, own, noneLabel, onChange }) {
   );
 }
 
+/**
+ * Filter's conditions: a row each of column, comparison and value, with buttons to add and
+ * remove rows. The columns come from what's connected. Stored as JSON: [{column, op, value}].
+ */
+function ConditionsField({ id, nodeId, value, onChange }) {
+  const columns = useColumns(nodeId);
+  const saved = filterConditions(value);
+  const rows = saved.length ? saved : [{ column: '', op: '>', value: '' }];
+  const save = (next) => onChange(JSON.stringify(next));
+  const update = (i, patch) => save(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <div id={id} className="gf-conditions nodrag nowheel">
+      {rows.map((row, i) => (
+        <div key={i} className="gf-conditions__row">
+          <select className="gf-input gf-select" value={row.column ?? ''} onChange={(e) => update(i, { column: e.target.value })} aria-label={`Condition ${i + 1} column`}>
+            <option value="">Column</option>
+            {[...new Set([...columns, ...(row.column ? [row.column] : [])])].map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <select className="gf-input gf-select" value={row.op ?? '>'} onChange={(e) => update(i, { op: e.target.value })} aria-label={`Condition ${i + 1} comparison`}>
+            {FILTER_OPERATORS.map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
+          </select>
+          {['empty', 'notempty'].includes(row.op) ? (
+            <span />
+          ) : (
+            <input className="gf-input" value={row.value ?? ''} onChange={(e) => update(i, { value: e.target.value })} placeholder="Value" aria-label={`Condition ${i + 1} value`} />
+          )}
+          <button
+            type="button"
+            className="gf-icon-btn gf-icon-btn--small"
+            onClick={() => save(rows.filter((_, j) => j !== i))}
+            disabled={rows.length === 1 && !row.column}
+            aria-label={`Remove condition ${i + 1}${row.column ? `, ${conditionText(row)}` : ''}`}
+            title="Remove"
+          >
+            ×
+          </button>
+        </div>
+      ))}
+      <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => save([...rows, { column: '', op: '>', value: '' }])}>
+        + Add condition
+      </button>
+    </div>
+  );
+}
+
 /** All of a node's settings that aren't hidden by its current choices. */
 export default function ParamFields({ nodeId, def, data, compact = false }) {
   const { updateParam, runNode, running } = useWorkflow();
@@ -338,6 +391,9 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             break;
           case 'column':
             control = <ColumnSelect id={id} nodeId={nodeId} value={value} own={data.result?.allColumns} noneLabel={param.noneLabel} onChange={set} />;
+            break;
+          case 'conditions':
+            control = <ConditionsField id={id} nodeId={nodeId} value={value} onChange={set} />;
             break;
           case 'layers':
             control = <LayerStackField id={id} nodeId={nodeId} value={value} featureOpacity={data.alpha ?? 0.6} compact={compact} onChange={set} />;

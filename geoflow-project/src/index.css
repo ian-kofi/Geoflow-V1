@@ -1129,6 +1129,21 @@ kbd {
   font-size: 12px;
 }
 
+/* Filter's conditions */
+.gf-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.gf-conditions__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(64px, 0.9fr) minmax(0, 1fr) 24px;
+  gap: 4px;
+  width: 100%;
+  align-items: center;
+}
+
 /* A Variable's column picker */
 .gf-columns {
   display: flex;
