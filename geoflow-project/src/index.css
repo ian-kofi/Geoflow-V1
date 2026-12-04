@@ -904,6 +904,67 @@ kbd {
 }
 /* Nodes */
 
+/* Step cards keep GeoFlow's earlier look (graphite ramp, survey blue, IBM Plex, 12px corners)
+   while the rest of the app uses the newer palette. Redefining the tokens here means every rule
+   inside a card picks them up. */
+.gf-node {
+  --bg: #ffffff;
+  --card: #ffffff;
+  --panel: #fafafa;
+  --subtle: #f4f4f5;
+  --hover: #ececee;
+  --border: rgba(23, 23, 23, 0.08);
+  --border-strong: rgba(23, 23, 23, 0.16);
+  --text: #171717;
+  --muted: #525252;
+  --faint: #737373;
+  --primary: #2450c8;
+  --primary-hover: #1d42a8;
+  --primary-soft: #e9eefb;
+  --primary-ink: #2450c8;
+  --primary-foreground: #fff;
+  --danger: #dc2626;
+  --danger-text: #b91c1c;
+  --danger-foreground: #fff;
+  --success: #15803d;
+  --warn: #d97706;
+  --warn-text: #a16207;
+  --alert-bg: #fdf2f2;
+  --alert-border: rgba(220, 38, 38, 0.25);
+  --shadow-small: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --radius: 12px;
+  font-family: var(--font);
+  color: var(--text);
+}
+:root[data-theme='dark'] .gf-node {
+  --bg: #19191b;
+  --card: #19191b;
+  --panel: #141415;
+  --subtle: #232325;
+  --hover: #2a2a2d;
+  --border: rgba(237, 237, 237, 0.08);
+  --border-strong: rgba(237, 237, 237, 0.16);
+  --text: #ededed;
+  --muted: #a1a1a6;
+  --faint: #85858b;
+  --primary: #3f6ae0;
+  --primary-hover: #3560d4;
+  --primary-soft: #1c2440;
+  --primary-ink: #7d9cf5;
+  --primary-foreground: #fff;
+  --danger: #dc2626;
+  --danger-text: #e5484d;
+  --danger-foreground: #fff;
+  --success: #4cc38a;
+  --warn: #f5a524;
+  --warn-text: #f5a524;
+  --alert-bg: #2a1718;
+  --alert-border: rgba(229, 72, 77, 0.35);
+  --shadow-small: none;
+}
+
 .gf-node {
   --status: var(--faint);
   width: 260px;
@@ -1390,6 +1451,11 @@ kbd {
   height: 8px;
   border-radius: 50%;
   background: var(--status);
+}
+.gf-status__loop {
+  width: 14px;
+  height: 14px;
+  color: var(--status);
 }
 .gf-status--queued {
   --status: var(--primary);

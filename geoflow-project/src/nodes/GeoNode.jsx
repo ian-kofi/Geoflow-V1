@@ -8,6 +8,7 @@
 import { memo, useEffect, useState } from 'react';
 import { Handle, NodeResizer, Position, useReactFlow } from '@xyflow/react';
 import Icon from '../components/Icon.jsx';
+import MobiusLoopIcon from '../components/ui/MobiusLoopIcon.jsx';
 import Legend from '../components/Legend.jsx';
 import ParamFields from '../components/ParamFields.jsx';
 import { CATEGORIES, NODE_TYPES, setCollapsed } from './registry.js';
@@ -149,7 +150,7 @@ function GeoNode({ id, type, data, selected }) {
           // When collapsed the error box is hidden, so show the message on hover instead.
           title={collapsed && data.error ? `${STATUS_LABEL[status]}: ${data.error}` : STATUS_LABEL[status]}
         >
-          <span className="gf-status__dot" />
+          {status === 'running' ? <MobiusLoopIcon className="gf-status__loop" /> : <span className="gf-status__dot" />}
           {STATUS_LABEL[status]}
         </span>
       </header>
