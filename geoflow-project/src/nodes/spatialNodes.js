@@ -25,8 +25,8 @@ const isoDate = (daysAgo = 0) => new Date(Date.now() - daysAgo * 86_400_000).toI
 const COLLECTIONS = [
   ['sentinel-2-l2a', 'Satellite photo · sharp (Sentinel-2, 10 m)'],
   ['landsat-c2-l2', 'Satellite photo · wider history (Landsat, 30 m)'],
-  ['cop-dem-glo-30', 'Surface height (DEM, 30 m, includes buildings and trees)'],
-  ['3dep-seamless', 'Ground height, bare earth (DEM, 10 m, United States only)'],
+  ['cop-dem-glo-30', 'Surface height (DSM, 30 m, includes buildings and trees)'],
+  ['3dep-seamless', 'Ground height, bare earth (DTM, 10 m, United States only)'],
   ['jrc-gsw', 'Past flooding and water, 1984 to 2021 (JRC, 30 m)'],
 ];
 // Heights and water history don't change over time, so they have no dates or cloud limit.
@@ -124,7 +124,7 @@ export const SPATIAL_NODE_TYPES = {
       d.collection === 'jrc-gsw'
         ? 'Water history 1984 to 2021'
         : isDem(d)
-          ? d.collection === '3dep-seamless' ? 'Ground height, bare earth (10 m)' : 'Surface height (30 m)'
+          ? d.collection === '3dep-seamless' ? 'Ground height, bare earth (DTM, 10 m)' : 'Surface height (DSM, 30 m)'
           : `${d.measure && d.measure !== 'bands' ? label(MEASURES, d.measure).split(' (')[0] : label(COLLECTIONS, d.collection).split(' ·')[0]} · ${d.startDate} to ${d.endDate}`,
   },
   VariableNode: {

@@ -91,13 +91,13 @@ COLLECTIONS = {
     },
     # Surface height: radar measures the top of whatever is there, so buildings and trees are in it
     "cop-dem-glo-30": {
-        "label": "Copernicus DEM 30 m (surface)", "res": 30, "dated": False, "cloud": False, "max_items": 16,
+        "label": "Copernicus DEM GLO-30 (DSM, surface)", "res": 30, "dated": False, "cloud": False, "max_items": 16,
         "optical": False, "bands": {"elevation": "data"}, "mask": None,
     },
     # Ground height (bare earth), with buildings and trees taken out, from USGS 3DEP. It only covers
     # the United States and its territories. Each tile comes at 10 m and 30 m; "gsd" picks 10 m.
     "3dep-seamless": {
-        "label": "USGS 3DEP 10 m (bare earth)", "res": 10, "dated": False, "cloud": False, "max_items": 16,
+        "label": "USGS 3DEP 10 m (DTM, bare earth)", "res": 10, "dated": False, "cloud": False, "max_items": 16,
         "optical": False, "bands": {"elevation": "data"}, "mask": None, "gsd": 10,
     },
     # How often each 30 m cell was underwater from 1984 to 2021, as a percentage (0 never,
