@@ -123,7 +123,13 @@ function sanitize(workflow) {
         height: height ?? NOTE_SIZE.height,
         dragHandle: NOTE_DRAG_HANDLE,
         // Formatted text is cleaned, since a saved or imported file can hold any HTML
-        data: { text: String(data?.text ?? ''), ...(data?.html != null ? { html: cleanNoteHtml(data.html) } : {}), color: data?.color ?? 'yellow' },
+        // Markdown is kept as written and cleaned when it's shown
+        data: {
+          text: String(data?.text ?? ''),
+          ...(data?.html != null ? { html: cleanNoteHtml(data.html) } : {}),
+          ...(data?.mode === 'markdown' ? { mode: 'markdown', markdown: String(data.markdown ?? '') } : {}),
+          color: data?.color ?? 'yellow',
+        },
       })),
     ],
     edges: validEdges.map(({ id, source, target, targetHandle }) => {

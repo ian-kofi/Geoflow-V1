@@ -5,11 +5,13 @@
  *
  * The text is formatted with the bar that appears above a selected note (or Ctrl+B, Ctrl+I and
  * Ctrl+U), and kept as HTML in `data.html`, cleaned by noteHtml.js. `data.text` keeps the plain text.
+ * A note can also be written in Markdown (`data.mode` 'markdown', source in `data.markdown`): it shows
+ * the source while being edited and the formatted text otherwise.
  */
 import { useEffect, useRef, useState } from 'react';
 import { NodeResizer, useReactFlow } from '@xyflow/react';
 import Icon from '../components/Icon.jsx';
-import { cleanNoteHtml, NOTE_TEXT_SIZES, textToNoteHtml } from './noteHtml.js';
+import { cleanNoteHtml, markdownToNoteHtml, noteHtmlToMarkdown, NOTE_TEXT_SIZES, textToNoteHtml } from './noteHtml.js';
 
 export const NOTE_TYPE = 'StickyNote';
 export const NOTE_SIZE = { width: 220, height: 160 };
@@ -48,13 +50,30 @@ export default function StickyNote({ id, data, selected }) {
   const color = NOTE_COLORS.includes(data.color) ? data.color : 'yellow';
   const editor = useRef(null);
   const [formats, setFormats] = useState({});
+  const markdown = data.mode === 'markdown';
+  const [editingMd, setEditingMd] = useState(false);
 
-  // The text is shown once, cleaned. After that the editor holds it while you type, so the cursor
-  // isn't reset on every key. Older notes only have plain text.
+  // The text is shown once, cleaned (and again after switching back from Markdown). After that the
+  // editor holds it while you type, so the cursor isn't reset on every key. Older notes only have plain text.
   useEffect(() => {
     if (editor.current) editor.current.innerHTML = data.html != null ? cleanNoteHtml(data.html) : textToNoteHtml(data.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [markdown]);
+
+  // Switching keeps the content: formatting becomes Markdown, and Markdown becomes formatting
+  const toggleMarkdown = () => {
+    if (markdown) {
+      const html = markdownToNoteHtml(data.markdown);
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      updateNodeData(id, { mode: null, html, text: div.textContent.trim() });
+      setEditingMd(false);
+    } else {
+      const source = noteHtmlToMarkdown(editor.current?.innerHTML ?? data.html ?? textToNoteHtml(data.text));
+      updateNodeData(id, { mode: 'markdown', markdown: source, text: source.trim() });
+      setEditingMd(true);
+    }
+  };
 
   // Keep the pressed buttons in step with the cursor while this note is being edited
   useEffect(() => {
@@ -84,6 +103,19 @@ export default function StickyNote({ id, data, selected }) {
       <NodeResizer isVisible={selected} minWidth={160} minHeight={90} lineClassName="gf-note__resize" handleClassName="gf-note__handle" />
 
       <div className="gf-note__format nodrag nopan" role="toolbar" aria-label="Note formatting">
+        <button
+          type="button"
+          className={`gf-note__fmt gf-note__md ${markdown ? 'is-active' : ''}`}
+          onMouseDown={keepSelection}
+          onClick={toggleMarkdown}
+          aria-pressed={markdown}
+          aria-label="Write in Markdown"
+          title={markdown ? 'Back to the formatting buttons' : 'Write in Markdown'}
+        >
+          M↓
+        </button>
+        <span className="gf-note__sep" aria-hidden="true" />
+        {!markdown && (<>
         {FORMATS.map(([cmd, text, title]) => (
           <button
             key={cmd}
@@ -127,6 +159,7 @@ export default function StickyNote({ id, data, selected }) {
           ))}
         </span>
         <span className="gf-note__sep" aria-hidden="true" />
+        </>)}
         <span className="gf-note__colors" role="group" aria-label="Note colour">
           {NOTE_COLORS.map((c) => (
             <button
@@ -152,6 +185,39 @@ export default function StickyNote({ id, data, selected }) {
           ×
         </button>
       </div>
+      {markdown ? (
+        editingMd ? (
+          <textarea
+            className="gf-note__text gf-note__source nodrag nowheel"
+            value={data.markdown ?? ''}
+            onChange={(e) => updateNodeData(id, { markdown: e.target.value, text: e.target.value.trim() })}
+            onBlur={() => setEditingMd(false)}
+            autoFocus
+            spellCheck
+            aria-label="Note, in Markdown"
+            placeholder="Write in Markdown: # heading, **bold**, *italic*, - list, [link](https://…)"
+          />
+        ) : (
+          // Click the note to edit its Markdown; clicking a link opens it instead
+          <div
+            className={`gf-note__text gf-note__md-view nodrag nowheel ${data.text ? '' : 'is-empty'}`}
+            data-placeholder="Click to write in Markdown…"
+            tabIndex={0}
+            role="button"
+            aria-label="Note in Markdown. Press Enter to edit."
+            onClick={(e) => {
+              if (!e.target.closest('a')) setEditingMd(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.target === e.currentTarget) {
+                e.preventDefault();
+                setEditingMd(true);
+              }
+            }}
+            dangerouslySetInnerHTML={{ __html: markdownToNoteHtml(data.markdown) }}
+          />
+        )
+      ) : (
       <div
         ref={editor}
         className={`gf-note__text nodrag nowheel ${data.text ? '' : 'is-empty'}`}
@@ -169,6 +235,7 @@ export default function StickyNote({ id, data, selected }) {
           document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
         }}
       />
+      )}
     </div>
   );
 }

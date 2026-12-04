@@ -2239,6 +2239,26 @@ body.is-resizing .gf-app {
 .gf-note__text font[size='7'] { font-size: 28px; }
 .gf-note__text:focus { outline: none; }
 .gf-note__text::placeholder { color: inherit; opacity: 0.5; }
+/* Markdown: the source is shown in a fixed-width font while editing; the formatted view keeps it compact */
+.gf-note__md { font: 600 12px/1 var(--font-mono); }
+.gf-note__source { font: 12px/1.5 var(--font-mono); }
+.gf-note__md-view:focus-visible { outline: 2px solid var(--edge); outline-offset: -2px; }
+.gf-note__text :is(h1, h2, h3, h4, h5, h6) { margin: 4px 0 2px; line-height: 1.25; }
+.gf-note__text h1 { font-size: 20px; }
+.gf-note__text h2 { font-size: 17px; }
+.gf-note__text :is(h3, h4, h5, h6) { font-size: 14px; }
+.gf-note__text :is(p, blockquote, pre, table) { margin: 0 0 6px; }
+.gf-note__text :is(p, blockquote, pre, table):last-child { margin-bottom: 0; }
+.gf-note__text blockquote { padding-left: 8px; border-left: 3px solid var(--edge); opacity: 0.85; }
+.gf-note__text code { padding: 0 3px; border-radius: 4px; background: rgb(0 0 0 / 0.07); font: 0.92em var(--font-mono); }
+.gf-note__text pre { padding: 6px 8px; border-radius: 5px; background: rgb(0 0 0 / 0.07); overflow-x: auto; white-space: pre; }
+.gf-note__text pre code { padding: 0; background: none; }
+.gf-note__text hr { margin: 6px 0; border: 0; border-top: 1px solid var(--edge); }
+.gf-note__text a[href] { color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.gf-note__text table { border-collapse: collapse; font-size: 12px; }
+.gf-note__text :is(th, td) { padding: 2px 6px; border: 1px solid var(--edge); text-align: left; }
+.gf-note__text li:has(> input[type='checkbox']) { list-style: none; margin-left: -16px; }
+.gf-note__text input[type='checkbox'] { color-scheme: light; margin: 0 5px 0 0; vertical-align: -2px; accent-color: var(--note-ink); }
 /* The edges still resize; only the square frame is hidden, so the rounded selection ring shows */
 .gf-note__resize { border-color: transparent !important; }
 .gf-note__handle { width: 9px !important; height: 9px !important; border-radius: 50% !important; background: var(--edge) !important; border: 2px solid var(--bg) !important; }
