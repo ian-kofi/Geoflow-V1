@@ -128,7 +128,7 @@ export const SPATIAL_NODE_TYPES = {
           : `${d.measure && d.measure !== 'bands' ? label(MEASURES, d.measure).split(' (')[0] : label(COLLECTIONS, d.collection).split(' ·')[0]} · ${d.startDate} to ${d.endDate}`,
   },
   ChartNode: {
-    accepts: ['table', 'vector'],
+    accepts: ['table', 'vector', 'raster'],
     label: 'Chart',
     category: 'output',
     icon: 'table',
@@ -137,7 +137,7 @@ export const SPATIAL_NODE_TYPES = {
     resizable: { width: 360, height: 360, minWidth: 220, minHeight: 200 },
     settingsInPanel: true,
     description:
-      'Draws a scatter plot or a histogram from a table (a Variable) or the attributes of vector data, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. Pick the columns for each axis in the right panel. Drag its corners to resize.',
+      'Draws a scatter plot or a histogram from a table (a Variable), the attributes of vector data, or rasters, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. A raster is a grid of numbers: each band is a column and each cell a row, and two rasters chart cell by cell, like NDVI against height. Pick the columns for each axis in the right panel. Drag its corners to resize.',
     defaults: { chartType: 'scatter', xColumn: '', yColumn: '', bins: 20, chartTitle: '' },
     params: [
       { key: 'chartType', label: 'Chart', type: 'segmented', options: [['scatter', 'Scatter'], ['histogram', 'Histogram']] },

@@ -1,6 +1,10 @@
 """The Chart node: a scatter plot or a histogram of a table's columns, like df.plot.scatter(...)
-or df[column].plot.hist(...) in a notebook. It reads a DataFrame (a Variable's table) or the
-attributes of vector data, and saves the chart as a picture.
+or df[column].plot.hist(...) in a notebook. It reads a DataFrame (a Variable's table), the
+attributes of vector data, or rasters, and saves the chart as a picture.
+
+A raster is a grid of numbers, so it charts like a table: every band is a column and every
+cell a row. Several rasters are lined up on the first one's grid, so a scatter can compare
+them cell by cell, like NDVI against height.
 
 The look follows a small set of chart rules: one series colour, thin marks, dots with a white
 ring so overlaps stay readable, a hairline grid, and text in grey inks rather than the series
@@ -14,10 +18,12 @@ import numpy as np
 import pandas as pd
 
 from .common import VECTOR_KEYS, InputError
+from .raster_io import align_to, read_raster
 from .vector_io import read_vector
 
 OUTPUT_DIR = "outputs"
 CHART_TYPES = ("scatter", "histogram")
+MAX_SCATTER_POINTS = 50_000   # more cells than this are sampled at random for a scatter
 SERIES = "#257de0"        # one series, one colour
 INK = "#191919"           # titles
 INK_SOFT = "#666666"      # axis titles and tick labels
@@ -25,9 +31,29 @@ GRID = "#e7e7e7"
 AXIS = "#c2c2c2"
 
 
+def _raster_table(ctx):
+    """Every connected raster as one table: a column per band, a row per cell of the first
+    raster's grid. A band name already taken by an earlier raster keeps the earlier one."""
+    columns, reference = {}, None
+    for parent in ctx.inputs():
+        path = ctx.safe_path(parent.get("rasterPath"))
+        if not path:
+            continue
+        raster = read_raster(path)
+        reference = reference or raster
+        raster = align_to(raster, reference)
+        for name, band in zip(raster.names, raster.data):
+            columns.setdefault(str(name), band.ravel())
+    return pd.DataFrame(columns)
+
+
 def _table(ctx):
-    """The connected data as a plain table: a DataFrame from a Variable, or the attributes of
-    vector data (its shapes left out)."""
+    """The connected data as a plain table: rasters as columns of cells when the first input is a
+    raster, otherwise a DataFrame from a Variable or the attributes of vector data (its shapes
+    left out)."""
+    first = next(iter(ctx.inputs()), {})
+    if ctx.safe_path(first.get("rasterPath")):
+        return _raster_table(ctx)
     for parent in ctx.inputs():
         path = ctx.safe_path(parent.get("dataframePath"))
         if path:
@@ -37,7 +63,7 @@ def _table(ctx):
             if path:
                 gdf = read_vector(path)
                 return pd.DataFrame(gdf.drop(columns=gdf.geometry.name))
-    raise InputError("Connect a table (a Variable) or vector data to chart.")
+    raise InputError("Connect a table (a Variable), vector data or a raster to chart.")
 
 
 def _numbers(df, column, axis):
@@ -97,14 +123,25 @@ def chart(ctx):
         x, y = x[both], y[both]
         if not len(x):
             raise InputError(f"No row has values in both '{x_name}' and '{y_name}'.")
-        # 8 px dots with a white ring; fainter when there are so many that they pile up
-        ax.scatter(x, y, s=22, color=SERIES, edgecolors="white", linewidths=0.8,
-                   alpha=0.85 if len(x) <= 2000 else 0.45, zorder=3)
+        usable = len(x)
+        # The correlation uses every row; only the drawing is sampled
+        r = x.corr(y) if usable > 2 and x.std() > 0 and y.std() > 0 else None
+        if usable > MAX_SCATTER_POINTS:
+            # Too many dots to draw or read: a fixed random sample keeps the shape of the cloud
+            pick = np.random.default_rng(0).choice(usable, MAX_SCATTER_POINTS, replace=False)
+            x, y = x.iloc[pick], y.iloc[pick]
+        if len(x) <= 2000:
+            # 8 px dots with a white ring, so overlapping dots stay readable
+            ax.scatter(x, y, s=22, color=SERIES, edgecolors="white", linewidths=0.8, alpha=0.85, zorder=3)
+        else:
+            # Thousands of dots: small, faint and without rings, so dense areas read darker
+            ax.scatter(x, y, s=3, color=SERIES, linewidths=0, alpha=max(0.06, min(0.4, 800 / len(x))), zorder=3)
         ax.set_xlabel(x_name)
         ax.set_ylabel(y_name)
         title = ctx.text("chartTitle") or f"{y_name} against {x_name}"
-        r = x.corr(y) if len(x) > 2 and x.std() > 0 and y.std() > 0 else None
         details = {"Code": f"df.plot.scatter(x='{x_name}', y='{y_name}')", "Points": f"{len(x):,}"}
+        if usable > len(x):
+            details["Sample"] = f"{len(x):,} of {usable:,} chosen at random, so the chart stays readable"
         if r is not None:
             details["Correlation (r)"] = f"{r:.2f}"
     else:
@@ -123,7 +160,7 @@ def chart(ctx):
         details = {"Code": f"df['{x_name}'].plot.hist(bins={bins})", "Values": f"{len(values):,}",
                    "Average": _figure(values.mean()), "Median": _figure(values.median())}
 
-    left_out = len(df) - (len(x) if kind == "scatter" else len(x.dropna()))
+    left_out = len(df) - (usable if kind == "scatter" else len(x.dropna()))
     if left_out:
         details["Left out"] = f"{left_out:,} row{'s' if left_out != 1 else ''} without a value"
     ax.set_title(title, loc="left", color=INK, fontsize=12, pad=12)

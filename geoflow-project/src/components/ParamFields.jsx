@@ -204,7 +204,11 @@ function LayerStackField({ id, nodeId, value, featureOpacity, compact, onChange 
 function ColumnSelect({ id, nodeId, value, own, noneLabel, onChange }) {
   const edges = useEdges();
   const nodes = useNodes();
-  const fromInputs = edges.filter((e) => e.target === nodeId).flatMap((e) => nodes.find((n) => n.id === e.source)?.data.result?.columns ?? []);
+  // Tables and vector data list their columns; rasters their bands, which chart as columns
+  const fromInputs = edges.filter((e) => e.target === nodeId).flatMap((e) => {
+    const r = nodes.find((n) => n.id === e.source)?.data.result;
+    return r?.columns ?? r?.bands ?? [];
+  });
   const columns = own?.length ? own : [...new Set(fromInputs)];
   if (!columns.length) return <p className="gf-hint">Connect data and run it, to list its columns.</p>;
   return (

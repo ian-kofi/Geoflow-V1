@@ -756,11 +756,11 @@ A live map of everything connected to it: move around, switch layers on and off,
 
 Type `ChartNode`
 
-Draws a scatter plot or a histogram from a table (a Variable) or the attributes of vector data, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. Pick the columns for each axis in the right panel. Drag its corners to resize.
+Draws a scatter plot or a histogram from a table (a Variable), the attributes of vector data, or rasters, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. A raster is a grid of numbers: each band is a column and each cell a row, and two rasters chart cell by cell, like NDVI against height. Pick the columns for each axis in the right panel. Drag its corners to resize.
 
 **Inputs**
 
-- Table (DataFrame) or Vector
+- Table (DataFrame), Vector or Raster
 
 **Output**
 
