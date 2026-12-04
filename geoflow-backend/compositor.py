@@ -90,38 +90,27 @@ def _burn_by_value(gdf, overlay, shape, transform):
     return grid > 0, lut[np.maximum(grid.astype(int) - 1, 0)]
 
 
-def _load_background(path, sat_bounds, extent, size):
-    """Reads the background picture and stretches it to fit the output exactly.
+def _load_picture(path, bounds, extent, size):
+    """A picture stretched onto the output area: its colours and how see-through each pixel is,
+    both as 0 to 1 values. Pictures cut to an outline, and analysis results, are see-through
+    outside their data, so the layers below show there.
 
-    sat_bounds is the area the picture covers, extent the area the output should cover (in
-    Web Mercator metres) and size the output's width and height in pixels. Returns the pixels
-    as 0 to 1 values, and whether the picture was already cut to an outline.
+    bounds is the area the picture covers ([south, north, west, east]), extent the output area
+    in Web Mercator metres and size the output's width and height in pixels.
     """
     minx, miny, maxx, maxy = extent
     width, height = size
-    img = Image.open(path)
-    clipped = img.mode in ("RGBA", "LA", "P")
-    page = tuple(int(c * 255) for c in (PAGE if clipped else BACKGROUND))
-    if clipped:
-        # A picture that's already cut to an outline (or an analysis result) has see-through
-        # surroundings. Put it on a light grey page instead.
-        rgba = img.convert("RGBA")
-        flat = Image.new("RGB", rgba.size, page)
-        flat.paste(rgba, mask=rgba.getchannel("A"))
-        img = flat
-    else:
-        img = img.convert("RGB")
+    img = Image.open(path).convert("RGBA")
     img_w, img_h = img.size
-
-    if sat_bounds:
-        south, north, west, east = (float(v) for v in sat_bounds)
+    if bounds:
+        south, north, west, east = (float(v) for v in bounds)
         src_x0, src_y0 = lonlat_to_mercator(west, south)
         src_x1, src_y1 = lonlat_to_mercator(east, north)
     else:
         src_x0, src_y0, src_x1, src_y1 = minx, miny, maxx, maxy
 
     # Which part of the source picture, in pixels, matches the output area. It can reach past
-    # the picture's edges, and anything out there is filled with the page colour.
+    # the picture's edges, and anything out there is see-through.
     px0 = (minx - src_x0) / (src_x1 - src_x0) * img_w
     px1 = (maxx - src_x0) / (src_x1 - src_x0) * img_w
     py0 = (src_y1 - maxy) / (src_y1 - src_y0) * img_h
@@ -134,25 +123,34 @@ def _load_background(path, sat_bounds, extent, size):
         img = img.reduce(factor)
         px0, px1, py0, py1 = px0 / factor, px1 / factor, py0 / factor, py1 / factor
 
-    out = img.transform((width, height), _EXTENT, (px0, py0, px1, py1), resample=_BICUBIC, fillcolor=page)
-    return np.asarray(out, dtype=np.float32) / 255.0, clipped
+    out = np.asarray(img.transform((width, height), _EXTENT, (px0, py0, px1, py1), resample=_BICUBIC,
+                                   fillcolor=(0, 0, 0, 0)), dtype=np.float32) / 255.0
+    return out[..., :3], out[..., 3]
 
 
-def composite_geodata(base_geojson_path, overlay_data, alpha=0.6,
-                      background_image_path=None, sat_bounds=None, tag="", max_size=MAX_SIZE, extent=None):
-    """Makes the Combine Layers picture and returns its file name in outputs/.
+def _blend(canvas, colour, alpha, mode):
+    """Paints one layer onto the canvas: `colour` (one colour, or one per pixel) wherever `alpha`
+    says how strongly. "multiply" darkens what is below instead of covering it, the usual way to
+    lay a hillshade's shadows onto colours."""
+    a = alpha[..., None]
+    top = canvas * colour if mode == "multiply" else colour
+    canvas[:] = canvas * (1 - a) + top * a
 
-    base_geojson_path      the outline, which also sets the picture's area. Optional: without
-                           one the area is `extent` ([south, north, west, east]), or else the
-                           overlays' own extent, and no border is drawn.
-    overlay_data           a list of {"path": GeoJSON file, "layer_type": "roads" and so on}
-    alpha                  how strongly the features show, from 0 to 1
-    background_image_path  the background picture, if any, and sat_bounds the area it covers
+
+def composite_layers(base_geojson_path, layers, tag="", max_size=MAX_SIZE, extent=None):
+    """Makes the Combine Layers picture from a stack of layers and returns its file name in outputs/.
+
+    base_geojson_path  the outline, which sets the picture's area and darkens a photo outside it.
+                       Optional: without one the area is `extent` ([south, north, west, east]),
+                       or else the features' own extent.
+    layers             bottom to top, each with "kind" ("picture", "features" or "outline"),
+                       "opacity" (0 to 1) and "blend" ("normal" or "multiply"), plus:
+                       picture: "path" and "bounds"; features: "path", "layer_type" and
+                       optionally "column", "cmap", "vmin", "vmax" to colour by a value.
     """
     os.makedirs("outputs", exist_ok=True)
     output_filename = f"composite_{tag}.png" if tag else "composite.png"
     output_path = os.path.join("outputs", output_filename)
-    alpha = max(0.0, min(1.0, float(alpha)))
 
     base_gdf = None
     if base_geojson_path:
@@ -164,7 +162,8 @@ def composite_geodata(base_geojson_path, overlay_data, alpha=0.6,
         south, north, west, east = extent
         (minx, miny), (maxx, maxy) = lonlat_to_mercator(west, south), lonlat_to_mercator(east, north)
     else:
-        boxes = [_to_mercator(gpd.read_file(o["path"])).total_bounds for o in overlay_data if os.path.exists(o["path"])]
+        boxes = [_to_mercator(gpd.read_file(l["path"])).total_bounds for l in layers
+                 if l["kind"] == "features" and os.path.exists(l["path"])]
         if not boxes:
             raise ValueError("Nothing to combine")
         minx, miny = min(b[0] for b in boxes), min(b[1] for b in boxes)
@@ -181,62 +180,64 @@ def composite_geodata(base_geojson_path, overlay_data, alpha=0.6,
     shape = (height, width)
     transform = from_bounds(west=minx, south=miny, east=maxx, north=maxy, width=width, height=height)
 
-    has_background = bool(background_image_path and os.path.exists(background_image_path))
-    clipped_background = False
-    if has_background:
-        composite, clipped_background = _load_background(background_image_path, sat_bounds,
-                                                         (minx, miny, maxx, maxy), (width, height))
-    else:
-        composite = np.empty((height, width, 3), dtype=np.float32)
-        composite[:] = BACKGROUND
-
+    pictures = [l for l in layers if l["kind"] == "picture"]
     # Without an outline the whole picture counts as inside
     inside = _burn(base_gdf.geometry, shape, transform) if base_gdf is not None else np.ones(shape, dtype=bool)
-    if has_background and not clipped_background:
-        composite[~inside] *= OUTSIDE_DIM          # darken outside the outline so the place stands out
-    elif not has_background:
-        composite[inside] = INSIDE_FILL
+    # Pictures go on a light page, so see-through parts look clean. Features alone go on dark
+    # blue with the outline filled in, as before.
+    canvas = np.empty((height, width, 3), dtype=np.float32)
+    canvas[:] = PAGE if pictures else BACKGROUND
+    if not pictures and base_gdf is not None:
+        canvas[inside] = INSIDE_FILL
     casing_width = max(1, round(max(width, height) / 1400))
+    painted = np.zeros(shape, dtype=np.float32)   # how much of each pixel pictures have covered
 
-    for overlay in overlay_data:
-        path = overlay.get("path")
-        layer_type = overlay.get("layer_type") or "default"
-        if not path or not os.path.exists(path):
+    for layer in layers:
+        opacity = max(0.0, min(1.0, float(layer.get("opacity", 1))))
+        mode = "multiply" if layer.get("blend") == "multiply" else "normal"
+        if opacity <= 0:
             continue
         try:
-            gdf = _to_mercator(gpd.read_file(path))
-            gdf = gdf.cx[minx:maxx, miny:maxy]
-            if gdf.empty:
-                continue
-            # all_touched keeps thin lines unbroken on big maps, and combining with `inside` keeps
-            # them within the outline.
-            if overlay.get("column") in gdf.columns:
-                # An analysis result coloured by a value (contour heights, an average per area)
-                # keeps the colours of its own legend.
-                burned, color = _burn_by_value(gdf, overlay, shape, transform)
-                burned &= inside
-                color = color[burned]
-            else:
-                burned = _burn(gdf.geometry, shape, transform, all_touched=layer_type != "buildings") & inside
-                color = OVERLAY_COLORS.get(layer_type, OVERLAY_COLORS["default"])
-            if layer_type != "buildings":
-                # A dark edge along each line, like on a road atlas, so it's easy to see on any background.
-                casing = binary_dilation(burned, iterations=casing_width) & ~burned & inside
-                composite[casing] = composite[casing] * (1 - 0.6 * alpha) + CASING_COLOR * 0.6 * alpha
-            composite[burned] = composite[burned] * (1 - alpha) + color * alpha
+            if layer["kind"] == "picture":
+                colour, alpha = _load_picture(layer["path"], layer.get("bounds"), (minx, miny, maxx, maxy), (width, height))
+                _blend(canvas, colour, alpha * opacity, mode)
+                painted = np.maximum(painted, alpha * opacity)
+            elif layer["kind"] == "features":
+                gdf = _to_mercator(gpd.read_file(layer["path"])).cx[minx:maxx, miny:maxy]
+                if gdf.empty:
+                    continue
+                layer_type = layer.get("layer_type") or "default"
+                if layer.get("column") in gdf.columns:
+                    # An analysis result coloured by a value (contour heights, an average per
+                    # area) keeps the colours of its own legend.
+                    burned, colour = _burn_by_value(gdf, layer, shape, transform)
+                    burned &= inside
+                else:
+                    # all_touched keeps thin lines unbroken on big maps, and combining with
+                    # `inside` keeps them within the outline.
+                    burned = _burn(gdf.geometry, shape, transform, all_touched=layer_type != "buildings") & inside
+                    colour = OVERLAY_COLORS.get(layer_type, OVERLAY_COLORS["default"])
+                if layer_type != "buildings":
+                    # A dark edge along each line, like on a road atlas, so it's easy to see on any background.
+                    casing = binary_dilation(burned, iterations=casing_width) & ~burned & inside
+                    _blend(canvas, CASING_COLOR, casing * (0.6 * opacity), "normal")
+                _blend(canvas, colour, burned * opacity, mode)
+            elif layer["kind"] == "outline" and base_gdf is not None:
+                # A solid purple line with a soft glow either side of it
+                line_width = max(1, round(max(width, height) / 1000))
+                edge = _burn(base_gdf.geometry.boundary, shape, transform, all_touched=True)
+                if line_width > 1:
+                    edge = binary_dilation(edge, iterations=line_width - 1)
+                glow = binary_dilation(edge, iterations=line_width + 2) & ~edge
+                _blend(canvas, BOUNDARY_COLOR, glow * (0.45 * opacity), "normal")
+                _blend(canvas, BOUNDARY_COLOR, edge * opacity, "normal")
         except Exception as e:
-            print(f"Error burning overlay {path}: {e}")
-
-    # The outline goes on last: a solid purple line with a soft glow either side of it.
-    if base_gdf is not None:
-        line_width = max(1, round(max(width, height) / 1000))
-        edge = _burn(base_gdf.geometry.boundary, shape, transform, all_touched=True)
-        if line_width > 1:
-            edge = binary_dilation(edge, iterations=line_width - 1)
-        glow = binary_dilation(edge, iterations=line_width + 2) & ~edge
-        composite[glow] = composite[glow] * 0.55 + BOUNDARY_COLOR * 0.45
-        composite[edge] = BOUNDARY_COLOR
-
-    Image.fromarray((np.clip(composite, 0, 1) * 255).astype(np.uint8)).save(output_path)
+            print(f"Error drawing layer {layer.get('path')}: {e}")
+        if pictures and layer is pictures[-1] and base_gdf is not None:
+            # Once the pictures are down, dim them outside the outline so the place stands out.
+            # Only where they cover: pictures already cut to the outline keep a clean page round them.
+            dim = 1 - (1 - OUTSIDE_DIM) * painted[~inside]
+            canvas[~inside] *= dim[:, None]
+    Image.fromarray((np.clip(canvas, 0, 1) * 255).astype(np.uint8)).save(output_path)
     print(f"Composite saved: {output_path} ({width}x{height})")
     return output_filename

@@ -192,7 +192,8 @@ export function useWorkflowRunner() {
           // Filter's "data" and "mask"), so the backend can tell them apart.
           const parentOutputs = edges
             .filter((e) => e.target === id && results.has(e.source))
-            .map((e) => (e.targetHandle ? { ...results.get(e.source), _input: e.targetHandle } : results.get(e.source)));
+            // _from says which node each one came from, for Combine Layers' layer stack
+            .map((e) => ({ ...results.get(e.source), _from: e.source, ...(e.targetHandle ? { _input: e.targetHandle } : {}) }));
           // Don't send a node that has nothing usable coming in. It waits, and so do the nodes after it.
           const missing = missingInput(def, parentOutputs);
           if (missing) {

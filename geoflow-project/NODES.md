@@ -668,7 +668,7 @@ Puts an outline, a satellite photo or analysis result, and map features such as 
 
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
-| How strongly features show | `alpha` | Number, 0 to 1, in steps of 0.05 (shown as a percentage) | `0.6` |
+| Layers<br>*Top of the list is drawn on top. Multiply darkens what is below instead of covering it, the usual way to lay a hillshade over colours.* | `layerStack` | The layer stack as a JSON list, top first: `[{"id": "<node id>", "visible": true, "opacity": 0.55, "blend": "normal" or "multiply"}]`. Empty means the usual order |  |
 
 **Example**: In the **Slope stability** template: Outline + Group into Classes → **Combine Layers** → Final Map.
 

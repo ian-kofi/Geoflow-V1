@@ -189,9 +189,21 @@ export const NODE_TYPES = {
     icon: 'composite',
     description:
       'Puts an outline, a satellite photo or analysis result, and map features such as roads or rivers together in one finished picture. Connect any of them: with an outline the picture is framed by it and gets a border, without one it covers everything connected.',
-    defaults: { alpha: 0.6 },
-    params: [{ key: 'alpha', label: 'How strongly features show', type: 'slider', min: 0, max: 1, step: 0.05, percent: true }],
-    summary: (d) => `Features ${Math.round(d.alpha * 100)}%`,
+    // alpha is the starting opacity of features in the layer stack (it was the only setting once)
+    defaults: { alpha: 0.6, layerStack: '' },
+    params: [
+      {
+        key: 'layerStack',
+        label: 'Layers',
+        type: 'layers',
+        inspectorOnly: true,
+        hint: 'Top of the list is drawn on top. Multiply darkens what is below instead of covering it, the usual way to lay a hillshade over colours.',
+      },
+    ],
+    summary: (d) => {
+      const n = layerStack(d.layerStack).length;
+      return n ? `${n} layers in your order` : 'Layers in the usual order';
+    },
   },
   OutputImageNode: {
     accepts: ['image'], // only finished pictures: Combine Layers, Satellite Photo or Drawing to Picture
@@ -265,6 +277,16 @@ export function setCollapsed(node, collapsed) {
   return collapsed
     ? { ...node, height: undefined, data: { ...node.data, collapsed, expandedHeight: node.height ?? node.measured?.height } }
     : { ...node, height: node.data.expandedHeight ?? resizable.height, data: { ...node.data, collapsed } };
+}
+
+/** Combine Layers' layer stack, stored as JSON, top first. Empty (or unreadable) means the usual order. */
+export function layerStack(value) {
+  try {
+    const list = value ? JSON.parse(value) : [];
+    return Array.isArray(list) ? list.filter((l) => l && typeof l.id === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 export function createNode(type, position, data = {}) {

@@ -1084,6 +1084,43 @@ kbd {
   color: var(--muted);
 }
 
+/* Combine Layers' layer stack */
+.gf-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gf-stack li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 56px 12px 24px 24px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.gf-stack li.is-hidden {
+  opacity: 0.5;
+}
+.gf-stack__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.gf-stack__name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gf-stack__unit {
+  color: var(--faint);
+  font-size: 12px;
+}
+
 /* A Variable's column picker */
 .gf-columns {
   display: flex;

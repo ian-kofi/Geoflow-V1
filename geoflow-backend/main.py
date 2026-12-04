@@ -49,7 +49,7 @@ from layer_fetcher import fetch_layer
 from satellite_fetcher import fetch_satellite
 from boundary_fetcher import fetch_geoboundaries, fetch_gadm, fetch_city_boundary, keep_areas
 from spatial.inspect import inspect_raster, inspect_table, inspect_vector
-from compositor import composite_geodata
+from compositor import composite_layers
 from clipper import TILE_CACHE_HEADERS, clip_satellite, clipped_tile
 from geocoder import search_places
 from exporter import export_jpeg
@@ -77,7 +77,7 @@ DATA_FOLDERS = ("outputs", "files", "uploads", "cache")
 
 # Form fields that are node settings rather than uploaded files.
 PARAM_KEYS = {"nodeType", "nodeId", "locations", "parentOutputs", "satelliteZoom", "layerType",
-              "boundarySource", "boundaryAdminLevel", "keepAreas", "alpha", "dpi", "clipToBoundary"} | spatial.PARAM_KEYS
+              "boundarySource", "boundaryAdminLevel", "keepAreas", "layerStack", "alpha", "dpi", "clipToBoundary"} | spatial.PARAM_KEYS
 RASTER_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 
 # StaticFiles won't mount a folder that doesn't exist yet, so make sure they all do.
@@ -611,52 +611,67 @@ async def _run_node(request: Request):
         # Combine Layers: draws the outline and any Map Features on top of a background picture.
         # The background is a satellite photo if one is connected, otherwise any analysis result.
         elif node_type == "CompositeNode":
-            alpha = _int(float(form.get("alpha") or 0.6) * 100, 60, 0, 100) / 100
-            base_geojson_path = None
-            overlay_data = []
-            background_image_path = None
-            sat_bounds = None
+            # Every connected input becomes a layer: pictures (satellite photos, analysis results
+            # such as hillshade or a colour map), features (roads, contour lines) and the outline.
+            # The node's layer stack sets their order, opacity, blend and whether they show.
+            feature_opacity = _int(float(form.get("alpha") or 0.6) * 100, 60, 0, 100) / 100
+            stack = _parse_json(form.get("layerStack"), [])
+            stack = [s for s in stack if isinstance(s, dict) and s.get("id")] if isinstance(stack, list) else []
+            chosen = {s["id"]: s for s in stack}
+            order = [s["id"] for s in stack]   # top first, as the node lists them
 
-            raster_background = None
-            vector_legend = None
             # The outline that frames the picture: a real outline if one is connected, otherwise
             # the first result made of shapes.
-            outlines = sorted((p for p in parent_outputs if p.get("boundaryShpPath")), key=lambda p: bool(p.get("vectorPath")))
-            if outlines:
-                base_geojson_path = _within(outlines[0]["boundaryShpPath"], "files")
-            for parent_output in parent_outputs:
+            outlines = [p for p in parent_outputs if p.get("boundaryShpPath") and not p.get("vectorPath")
+                        and not p.get("layerGeojsonPath")]
+            frame = outlines[0] if outlines else next((p for p in parent_outputs if p.get("boundaryShpPath")), None)
+            base_geojson_path = _within(frame["boundaryShpPath"], "files") if frame else None
 
+            layers, raster_legend, vector_legend = [], None, None
+            for n, parent_output in enumerate(parent_outputs):
                 image_url = parent_output.get("outputImageUrl") or ""
-                is_satellite = parent_output.get("satelliteBounds") or "satellite" in image_url
-                if is_satellite and background_image_path is None:
-                    background_image_path = _url_to_output_path(image_url)
-                    sat_bounds = parent_output.get("satelliteBounds")
-                # An analysis result (flood classes, slope, NDVI and so on) works as a background
-                # too, because its preview is a Web Mercator picture with known edges, just like
-                # a satellite photo.
-                elif parent_output.get("rasterBounds") and raster_background is None:
-                    raster_background = parent_output
-
-                layer_path = _within(parent_output.get("layerGeojsonPath"), "files")
-                vector_path = _within(parent_output.get("vectorPath"), "files")
-                if layer_path:
-                    overlay_data.append({"path": layer_path,
-                                         "layer_type": parent_output.get("layerType", "default")})
-                elif vector_path and vector_path != base_geojson_path:
-                    # An analysis result made of shapes or lines, drawn in its own legend colours
-                    legend = parent_output.get("legend") or {}
-                    overlay_data.append({"path": vector_path, "layer_type": "default", "column": legend.get("column"),
-                                         "cmap": legend.get("cmap"), "vmin": legend.get("min"), "vmax": legend.get("max")})
+                legend = parent_output.get("legend") or {}
+                # rank sets the default order, bottom to top: photos, analysis pictures, features, outline
+                if parent_output.get("satelliteBounds") or "satellite" in image_url:
+                    layer = {"kind": "picture", "path": _url_to_output_path(image_url),
+                             "bounds": parent_output.get("satelliteBounds"), "rank": 0}
+                elif parent_output.get("rasterBounds") and image_url:
+                    # An analysis result's preview is a Web Mercator picture with known edges
+                    layer = {"kind": "picture", "path": _url_to_output_path(image_url),
+                             "bounds": parent_output["rasterBounds"], "rank": 1}
+                    raster_legend = raster_legend or parent_output.get("legend")
+                elif parent_output is frame:
+                    layer = {"kind": "outline", "rank": 3}
+                elif _within(parent_output.get("layerGeojsonPath"), "files"):
+                    layer = {"kind": "features", "path": _within(parent_output["layerGeojsonPath"], "files"),
+                             "layer_type": parent_output.get("layerType", "default"), "rank": 2,
+                             "opacity": feature_opacity}
+                elif _within(parent_output.get("vectorPath") or parent_output.get("boundaryShpPath"), "files"):
+                    # Shapes or lines from an analysis, drawn in their own legend colours
+                    layer = {"kind": "features", "rank": 2, "opacity": feature_opacity, "layer_type": "default",
+                             "path": _within(parent_output.get("vectorPath") or parent_output["boundaryShpPath"], "files"),
+                             "column": legend.get("column"), "cmap": legend.get("cmap"),
+                             "vmin": legend.get("min"), "vmax": legend.get("max")}
                     vector_legend = vector_legend or parent_output.get("legend")
+                else:
+                    continue
+                if layer["kind"] != "outline" and not layer.get("path"):
+                    continue
+                layer["id"] = parent_output.get("_from") or f"input{n}"
+                setting = chosen.get(layer["id"], {})
+                if setting.get("visible") is False:
+                    continue
+                layer["opacity"] = setting.get("opacity", layer.get("opacity", 1))
+                layer["blend"] = setting.get("blend", "normal")
+                # Layers in the stack keep its order; any not in it yet (a new connection) go on top
+                layer["sort"] = ((0, len(order) - order.index(layer["id"])) if layer["id"] in order
+                                 else (1, layer["rank"], n))
+                layers.append(layer)
+            layers.sort(key=lambda l: l["sort"])
 
-            if background_image_path is None and raster_background is not None:
-                background_image_path = _url_to_output_path(raster_background.get("outputImageUrl"))
-                sat_bounds = raster_background["rasterBounds"]
-                if raster_background.get("legend"):
-                    spatial_outputs["legend"] = raster_background["legend"]   # keep its legend
-            if "legend" not in spatial_outputs and vector_legend:
-                spatial_outputs["legend"] = vector_legend
-            if not (base_geojson_path or background_image_path or overlay_data):
+            if raster_legend or vector_legend:
+                spatial_outputs["legend"] = raster_legend or vector_legend   # keep a legend for the map
+            if not layers and not base_geojson_path:
                 raise NodeError("Nothing to combine. Connect an Outline, a satellite photo, an analysis result "
                                 "or map features.")
             # Without an outline, the picture covers every connected result
@@ -664,9 +679,7 @@ async def _run_node(request: Request):
                      if isinstance(b := p.get(k), list) and len(b) == 4]
             extent = ([min(b[0] for b in boxes), max(b[1] for b in boxes), min(b[2] for b in boxes), max(b[3] for b in boxes)]
                       if boxes else None)
-            output_filename = await run_in_threadpool(
-                composite_geodata, base_geojson_path, overlay_data, alpha,
-                background_image_path, sat_bounds, tag, extent=extent)
+            output_filename = await run_in_threadpool(composite_layers, base_geojson_path, layers, tag, extent=extent)
             output_url = _output_url(output_filename)
 
         # Every analysis node (slope, HAND, NDVI, reclassify and so on) is handled by the spatial package

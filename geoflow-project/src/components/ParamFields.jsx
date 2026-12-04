@@ -6,7 +6,9 @@
  * Used both on the node itself (compact, without hints) and in the Inspector.
  */
 import { useEffect, useRef } from 'react';
-import { useReactFlow } from '@xyflow/react';
+import { useEdges, useNodes, useReactFlow } from '@xyflow/react';
+import { layerStack, NODE_TYPES } from '../nodes/registry.js';
+import { producedKinds } from '../workflow/inputs.js';
 import { API_URL } from '../config.js';
 import Icon from './Icon.jsx';
 import PlaceField from './PlaceField.jsx';
@@ -117,10 +119,85 @@ function ColumnsField({ id, value, columns, onChange }) {
   );
 }
 
+// Default order of layers, bottom to top, matching the backend: photos, analysis pictures,
+// features, the outline
+function layerRank(node) {
+  if (node.type === 'BoundaryNode') return 3;
+  const kinds = producedKinds(NODE_TYPES[node.type], node.data.result);
+  return kinds.includes('image') && !kinds.includes('raster') ? 0 : kinds.includes('raster') ? 1 : 2;
+}
+
+/**
+ * Combine Layers' layer stack: every connected input as a row, top of the list drawn on top,
+ * each with show or hide, blend, opacity and buttons to move it. Inputs not placed yet (new
+ * connections) go on top. The value is a JSON list of {id, visible, opacity, blend}, top first.
+ */
+function LayerStackField({ id, nodeId, value, featureOpacity, onChange }) {
+  const edges = useEdges();
+  const nodes = useNodes();
+  const inputs = edges
+    .filter((e) => e.target === nodeId)
+    .map((e, n) => ({ node: nodes.find((x) => x.id === e.source), n }))
+    .filter((i) => i.node);
+  if (!inputs.length) return <p className="gf-hint">Connect layers to arrange them here.</p>;
+  const saved = layerStack(value);
+  const placed = saved.filter((s) => inputs.some((i) => i.node.id === s.id));
+  const fresh = inputs
+    .filter((i) => !saved.some((s) => s.id === i.node.id))
+    .sort((a, b) => layerRank(b.node) - layerRank(a.node) || b.n - a.n)
+    .map(({ node }) => ({ id: node.id, visible: true, opacity: layerRank(node) === 2 ? featureOpacity : 1, blend: 'normal' }));
+  const rows = [...fresh, ...placed];
+  const save = (next) => onChange(JSON.stringify(next.map(({ id: i, visible, opacity, blend }) => ({ id: i, visible, opacity, blend }))));
+  const update = (i, patch) => save(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const move = (i, step) => {
+    const next = [...rows];
+    [next[i], next[i + step]] = [next[i + step], next[i]];
+    save(next);
+  };
+  return (
+    <ol id={id} className="gf-stack nodrag nowheel">
+      {rows.map((row, i) => {
+        const node = nodes.find((x) => x.id === row.id);
+        const def = NODE_TYPES[node.type];
+        return (
+          <li key={row.id} className={row.visible === false ? 'is-hidden' : ''}>
+            <label className="gf-stack__name" title={`${def.label} · ${def.summary?.(node.data) ?? ''}`}>
+              <input type="checkbox" checked={row.visible !== false} onChange={(e) => update(i, { visible: e.target.checked })} />
+              <span>{def.label}</span>
+            </label>
+            <select className="gf-input gf-select" value={row.blend ?? 'normal'} onChange={(e) => update(i, { blend: e.target.value })} aria-label={`${def.label} blend`}>
+              <option value="normal">Normal</option>
+              <option value="multiply">Multiply</option>
+            </select>
+            <input
+              className="gf-input gf-mono"
+              type="number"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round((row.opacity ?? 1) * 100)}
+              onChange={(e) => update(i, { opacity: Math.max(0, Math.min(100, Number(e.target.value) || 0)) / 100 })}
+              aria-label={`${def.label} opacity in percent`}
+            />
+            <span className="gf-stack__unit">%</span>
+            <button type="button" className="gf-icon-btn gf-icon-btn--small" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${def.label} up`} title="Move up">
+              ↑
+            </button>
+            <button type="button" className="gf-icon-btn gf-icon-btn--small" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${def.label} down`} title="Move down">
+              ↓
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** All of a node's settings that aren't hidden by its current choices. */
 export default function ParamFields({ nodeId, def, data, compact = false }) {
   const { updateParam, runNode, running } = useWorkflow();
-  const visible = def.params.filter((p) => !p.hidden?.(data));
+  // Big settings (like Combine Layers' layer stack) only show in the Inspector, so nodes stay small
+  const visible = def.params.filter((p) => !p.hidden?.(data) && !(compact && p.inspectorOnly));
   if (!visible.length) return null;
 
   return (
@@ -233,6 +310,9 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             ) : (
               <p className="gf-hint">Run this step once to list the columns it can use.</p>
             );
+            break;
+          case 'layers':
+            control = <LayerStackField id={id} nodeId={nodeId} value={value} featureOpacity={data.alpha ?? 0.6} onChange={set} />;
             break;
           case 'columns':
             control = <ColumnsField id={id} value={value} columns={data.result?.allColumns} onChange={set} />;
