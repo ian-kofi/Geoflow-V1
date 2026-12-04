@@ -78,6 +78,8 @@ function allowed(p) {
       return `A file: ${p.accept}`;
     case 'folder':
       return 'A folder of files';
+    case 'column':
+      return 'One column name, from the connected layers, or empty for none';
     case 'columns':
       return 'Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column';
     default:

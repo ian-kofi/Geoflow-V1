@@ -215,12 +215,20 @@ export const NODE_TYPES = {
     hasOutput: false,
     description:
       'A live map of everything connected to it: move around, switch layers on and off, hover over a feature for its tooltip and click it for its details. Choose which columns they show. Open map shows it full size. GIS term: web map.',
-    defaults: { title: '', tooltipColumns: '', popupColumns: '', basemap: 'map' },
+    defaults: { title: '', tooltipColumns: '', popupColumns: '', basemap: 'map', colourColumn: '', colormap: 'viridis', reverse: false },
     params: [
       { key: 'title', label: 'Map title', type: 'text', placeholder: 'Optional, for example House prices in Accra' },
       { key: 'tooltipColumns', label: 'Hovering shows', type: 'columns', hint: 'The columns shown when the pointer is over a feature.' },
       { key: 'popupColumns', label: 'Clicking shows', type: 'columns', hint: 'The columns shown in the box that opens when a feature is clicked.' },
       { key: 'basemap', label: 'Base map', type: 'segmented', options: [['map', 'Street map'], ['satellite', 'Satellite']] },
+      {
+        key: 'colourColumn',
+        label: 'Colour by',
+        type: 'column',
+        hint: 'Numbers get a colour scale from lowest to highest; text gets one colour per value (up to 12). Layers without this column keep their own colour, and features with no value are grey.',
+      },
+      { key: 'colormap', label: 'Colour map', type: 'colormap', hidden: (d) => !d.colourColumn },
+      { key: 'reverse', label: 'Reverse colours', type: 'toggle', hidden: (d) => !d.colourColumn },
     ],
     summary: (d) => d.title?.trim() || 'Live map of what is connected',
   },

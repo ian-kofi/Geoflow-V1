@@ -10,6 +10,23 @@ import { fileStore } from './fileStore.js';
 import { parentsOf, stableStringify, topoSort, withAncestors } from './graph.js';
 import { missingInput } from './inputs.js';
 
+/**
+ * The column summaries of several layers as one, so a column shared by layers gets one colour
+ * scale: the lowest and highest of all their values, or all their different text values.
+ */
+function mergeColumnInfo(infos) {
+  const merged = {};
+  for (const info of infos) {
+    for (const [name, c] of Object.entries(info)) {
+      const m = merged[name];
+      if (!m) merged[name] = { ...c };
+      else if (c.values && m.values) m.values = [...new Set([...m.values, ...c.values])].sort();
+      else if (c.min != null && m.min != null) Object.assign(m, { min: Math.min(m.min, c.min), max: Math.max(m.max, c.max) });
+    }
+  }
+  return merged;
+}
+
 /** Thrown for a node that wasn't run because a node before it failed. */
 class SkipError extends Error {}
 
@@ -216,7 +233,12 @@ export function useWorkflowRunner() {
               if (node.type === 'InteractiveMapNode') {
                 // Nothing to work out on the server: the map shows its inputs' results. It notes
                 // their columns, for its tooltip and popup pickers.
-                result = { status: 'ok', layerCount: parentOutputs.length, allColumns: [...new Set(parentOutputs.flatMap((r) => r.columns ?? []))] };
+                result = {
+                  status: 'ok',
+                  layerCount: parentOutputs.length,
+                  allColumns: [...new Set(parentOutputs.flatMap((r) => r.columns ?? []))],
+                  columnInfo: mergeColumnInfo(parentOutputs.map((r) => r.columnInfo ?? {})),
+                };
               } else if (def.clientOnly) {
                 const location = node.data.location?.trim();
                 if (!location) throw new Error('Enter a place name.');

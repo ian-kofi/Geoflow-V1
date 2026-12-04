@@ -220,6 +220,20 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
           case 'file':
             control = <FileField nodeId={nodeId} param={param} value={value} serverFile={data.serverFile} />;
             break;
+          case 'column':
+            control = data.result?.allColumns?.length ? (
+              <select id={id} className="gf-input gf-select nodrag nowheel" value={value ?? ''} onChange={(e) => set(e.target.value)}>
+                <option value="">None, one colour per layer</option>
+                {data.result.allColumns.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="gf-hint">Run this step once to list the columns it can use.</p>
+            );
+            break;
           case 'columns':
             control = <ColumnsField id={id} value={value} columns={data.result?.allColumns} onChange={set} />;
             break;

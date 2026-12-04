@@ -38,6 +38,7 @@ import Icon from './components/Icon.jsx';
 import { normaliseWorkflow, placeNodes } from './workflow/importFormat.js';
 import { canConnect, edgeKind, KIND_NAMES } from './workflow/inputs.js';
 import { keptColumns } from './nodes/spatialNodes.js';
+import { COLORMAPS } from './colormaps.js';
 
 // Every node type is drawn by the same component, GeoNode, which reads its look from the registry.
 const nodeTypes = Object.fromEntries(Object.keys(NODE_TYPES).map((type) => [type, GeoNode]));
@@ -253,6 +254,14 @@ function Editor() {
         tooltip: keptColumns(mapNode.data.tooltipColumns),
         popup: keptColumns(mapNode.data.popupColumns),
         basemap: mapNode.data.basemap,
+        // Colour by a column: its colour scale and the range or values it covers on this map
+        colourBy: mapNode.data.colourColumn
+          ? {
+              column: mapNode.data.colourColumn,
+              stops: mapNode.data.reverse ? [...(COLORMAPS[mapNode.data.colormap] ?? COLORMAPS.viridis)].reverse() : COLORMAPS[mapNode.data.colormap] ?? COLORMAPS.viridis,
+              info: mapNode.data.result?.columnInfo?.[mapNode.data.colourColumn] ?? null,
+            }
+          : null,
       },
     [mapNode],
   );

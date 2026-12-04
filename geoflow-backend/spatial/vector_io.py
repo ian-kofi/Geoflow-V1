@@ -7,6 +7,7 @@ import os
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 from matplotlib import colormaps
 from matplotlib.colors import to_hex
 
@@ -100,6 +101,28 @@ def column_legend(gdf, column, cmap, label):
             "cmap": cmap, "column": column}
 
 
+MAX_COLOUR_VALUES = 12   # a text column with more different values than this isn't coloured by value
+
+
+def column_info(gdf):
+    """What a map needs to colour features by each column: the lowest and highest value of a
+    number column, or the different values of a text column with at most MAX_COLOUR_VALUES."""
+    info = {}
+    for name in gdf.columns:
+        if name == gdf.geometry.name:
+            continue
+        col = gdf[name]
+        if pd.api.types.is_numeric_dtype(col) and not pd.api.types.is_bool_dtype(col):
+            values = pd.to_numeric(col, errors="coerce").dropna()
+            if len(values):
+                info[str(name)] = {"min": float(values.min()), "max": float(values.max())}
+        else:
+            values = col.dropna().astype(str)
+            if 0 < values.nunique() <= MAX_COLOUR_VALUES:
+                info[str(name)] = {"values": sorted(values.unique().tolist())}
+    return info
+
+
 def vector_result(gdf, name, tag, column=None, cmap="viridis", legend_label=None, details=None, outline=None,
                   color=None):
     """Saves a vector result with its preview and returns the fields the node sends back.
@@ -122,6 +145,7 @@ def vector_result(gdf, name, tag, column=None, cmap="viridis", legend_label=None
         "vectorBounds": bounds,
         "featureCount": int(len(gdf)),
         "columns": [str(c) for c in gdf.columns if c != gdf.geometry.name],   # for map tooltips and popups
+        "columnInfo": column_info(gdf),                                       # for colouring the map by a column
         "legend": column_legend(gdf, column, cmap, legend_label or column) if column else None,
         "details": {**(details or {}), "Features": f"{len(gdf):,}",
                     "Geometry": ", ".join(sorted(kinds))},

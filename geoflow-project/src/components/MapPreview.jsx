@@ -96,9 +96,32 @@ function featureRows(properties, columns, limit) {
     });
 }
 
+const NO_VALUE = '#a3a3a3';   // features without a value for the colour column
+
+/**
+ * A MapLibre colour expression for colouring features by a column: a smooth scale between the
+ * column's lowest and highest value, or one colour per text value. Null if the column's
+ * values aren't known yet (the map step hasn't run).
+ */
+function colourExpression({ column, stops, info }) {
+  if (!info) return null;
+  if (info.values) {
+    const n = info.values.length;
+    const pairs = info.values.flatMap((v, i) => [v, stops[Math.round((i * (stops.length - 1)) / Math.max(n - 1, 1))]]);
+    return ['match', ['to-string', ['get', column]], ...pairs, NO_VALUE];
+  }
+  if (info.min === info.max) return ['case', ['has', column], stops[Math.floor(stops.length / 2)], NO_VALUE];
+  const scale = stops.flatMap((c, i) => [info.min + ((info.max - info.min) * i) / (stops.length - 1), c]);
+  return ['case', ['==', ['typeof', ['get', column]], 'number'], ['interpolate', ['linear'], ['get', column], ...scale], NO_VALUE];
+}
+
+const legendNumber = (v) => v.toLocaleString(undefined, { maximumFractionDigits: Math.abs(v) < 10 ? 3 : 1 });
+
 /** One layer on the map, drawn to suit its kind (photo, raster, outline, features or other shapes). */
-function MapLayer({ layer, visible }) {
+function MapLayer({ layer, visible, colour }) {
   const visibility = visible ? 'visible' : 'none';
+  // Coloured by a column, or else the layer's own colour
+  const paint = colour ?? layer.color;
   if (layer.kind === 'imagery') {
     // Live imagery you can zoom into, limited to the Satellite Photo node's area, instead of
     // the fixed picture the node made.
@@ -137,20 +160,21 @@ function MapLayer({ layer, visible }) {
   if (layer.kind === 'vector') {
     return (
       <Source id={layer.id} type="geojson" data={layer.url}>
-        <Layer id={`${layer.id}-fill`} type="fill" filter={POLYGON} layout={{ visibility }} paint={{ 'fill-color': layer.color, 'fill-opacity': 0.25 }} />
+        <Layer id={`${layer.id}-fill`} type="fill" filter={POLYGON} layout={{ visibility }} paint={{ 'fill-color': paint, 'fill-opacity': colour ? 0.7 : 0.25 }} />
         <Layer
           id={`${layer.id}-line`}
           type="line"
           filter={['any', POLYGON, LINE]}
           layout={{ visibility, 'line-join': 'round' }}
-          paint={{ 'line-color': layer.color, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1, 12, 2] }}
+          // Coloured shapes get a thin white edge; coloured lines keep their colour
+          paint={{ 'line-color': colour ? ['case', POLYGON, '#ffffff', colour] : paint, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1, 12, 2] }}
         />
         <Layer
           id={`${layer.id}-circle`}
           type="circle"
           filter={POINT}
           layout={{ visibility }}
-          paint={{ 'circle-color': layer.color, 'circle-radius': 4, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 }}
+          paint={{ 'circle-color': paint, 'circle-radius': colour ? 6 : 4, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 }}
         />
       </Source>
     );
@@ -236,6 +260,9 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
     else fit();
   }, [focusBounds, fit, fitTo]);
 
+  const colourBy = settings?.colourBy;
+  const colourExpr = useMemo(() => (colourBy ? colourExpression(colourBy) : null), [colourBy]);
+
   // The map layer a hovered or clicked feature belongs to, for its name
   const layerOf = useCallback((feature) => ordered.find((l) => feature.layer?.id?.startsWith(`${l.id}-`)), [ordered]);
 
@@ -291,7 +318,7 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
         <ScaleControl position="bottom-left" />
         <Fragment key={layersKey}>
           {ordered.map((layer) => (
-            <MapLayer key={layer.id} layer={layer} visible={!hidden[layer.id]} />
+            <MapLayer key={layer.id} layer={layer} visible={!hidden[layer.id]} colour={layer.columns?.includes(colourBy?.column) ? colourExpr : null} />
           ))}
         </Fragment>
         {popup && (
@@ -384,6 +411,28 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
             <span className="gf-map__legend-label">{layer.label}</span>
           </label>
         ))}
+        {colourBy && colourExpr && (
+          <div className="gf-map__colour">
+            <span className="gf-map__colour-title">Coloured by {colourBy.column}</span>
+            {colourBy.info.values ? (
+              colourBy.info.values.map((v, i) => (
+                <span key={v} className="gf-map__colour-item">
+                  <i style={{ background: colourExpr[3 + i * 2] }} />
+                  {v}
+                </span>
+              ))
+            ) : (
+              <>
+                <i className="gf-map__colour-bar" style={{ background: `linear-gradient(to right, ${colourBy.stops.join(', ')})` }} />
+                <span className="gf-map__colour-scale gf-mono">
+                  <span>{legendNumber(colourBy.info.min)}</span>
+                  <span>{legendNumber(colourBy.info.max)}</span>
+                </span>
+              </>
+            )}
+          </div>
+        )}
+        {colourBy && !colourExpr && <p className="gf-hint">Run the Interactive Map step to colour by {colourBy.column}.</p>}
       </div>
     </div>
   );

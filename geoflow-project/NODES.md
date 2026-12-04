@@ -746,5 +746,8 @@ A live map of everything connected to it: move around, switch layers on and off,
 | Hovering shows<br>*The columns shown when the pointer is over a feature.* | `tooltipColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column |  |
 | Clicking shows<br>*The columns shown in the box that opens when a feature is clicked.* | `popupColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column |  |
 | Base map | `basemap` | `map` Street map<br>`satellite` Satellite | `map` |
+| Colour by<br>*Numbers get a colour scale from lowest to highest; text gets one colour per value (up to 12). Layers without this column keep their own colour, and features with no value are grey.* | `colourColumn` | One column name, from the connected layers, or empty for none |  |
+| Colour map<br>*Only shown for some choices of the other settings.* | `colormap` | One of 30 colour maps: `terrain`, `gist_earth`, `cubehelix`, `ocean`, `viridis`, `magma`, `inferno`, `plasma`, `cividis`, `turbo`, `Greys`, `Reds`, `Oranges`, `YlOrRd`, `OrRd`, `YlOrBr`, `Greens`, `YlGn`, `Blues`, `PuBu`, `Purples`, `RdYlGn`, `RdYlBu`, `RdBu`, `BrBG`, `PiYG`, `Spectral`, `coolwarm`, `twilight`, `hsv` | `viridis` |
+| Reverse colours<br>*Only shown for some choices of the other settings.* | `reverse` | `true` or `false` | `false` |
 
 **Example**: Outline → **Interactive Map**.

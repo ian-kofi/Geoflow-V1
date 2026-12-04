@@ -58,7 +58,7 @@ export function collectMapLayers(nodes) {
       layers.push({ id: `ras-${node.id}`, kind: 'raster', url: r.rasterTilesUrl ?? r.outputImageUrl, tiles: r.rasterTilesUrl ?? null, bounds: r.rasterBounds, color: r.legend?.colors?.[4] ?? '#94a3b8', label: `${def.label} · ${def.summary(node.data)}` });
     }
     if (r.vectorGeoJsonUrl) {
-      layers.push({ id: `vec-${node.id}`, kind: 'vector', url: r.vectorGeoJsonUrl, bounds: r.vectorBounds, color: LAYER_COLORS[r.layerType] ?? VECTOR_COLORS[vectorIndex++ % VECTOR_COLORS.length], label: `${def.label} · ${def.summary(node.data)}` });
+      layers.push({ id: `vec-${node.id}`, kind: 'vector', url: r.vectorGeoJsonUrl, bounds: r.vectorBounds, color: LAYER_COLORS[r.layerType] ?? VECTOR_COLORS[vectorIndex++ % VECTOR_COLORS.length], label: `${def.label} · ${def.summary(node.data)}`, columns: r.columns ?? [] });
     }
   }
   return layers;
