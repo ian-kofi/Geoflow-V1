@@ -157,7 +157,8 @@ function GeoNode({ id, type, data, selected }) {
       {!collapsed && (
         <>
           <div className="gf-node__body">
-            {type !== 'OutputImageNode' && <ParamFields nodeId={id} def={def} data={data} compact />}
+            {/* Display nodes (Image Output, Chart) keep their settings in the panel, so the node is all picture */}
+            {!def.settingsInPanel && <ParamFields nodeId={id} def={def} data={data} compact />}
 
             {type === 'LocationNode' && result?.location && status === 'done' && (
               <div className="gf-chip">

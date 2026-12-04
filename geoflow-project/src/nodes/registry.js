@@ -15,6 +15,7 @@
  *   clientOnly           the node runs in the browser without asking the backend (Place)
  *   hasInput, hasOutput  set to false to hide the node's input or output connector
  *   resizable            the node can be resized, with its starting and smallest sizes
+ *   settingsInPanel      the node shows only its picture; its settings are in the right panel
  *   browserOnly          (on a setting) used by the browser only, so the backend doesn't read it
  *
  * The analysis nodes are defined in spatialNodes.js and added at the end.
@@ -211,6 +212,7 @@ export const NODE_TYPES = {
     icon: 'image',
     hasOutput: false,
     resizable: { width: 320, height: 380, minWidth: 220, minHeight: 200 },
+    settingsInPanel: true,
     description: 'Shows your finished map. Download it as a JPEG with a title and legend. Drag its corners to resize.',
     defaults: { title: '' },
     // The title is used by the browser for the JPEG download, not by the backend
