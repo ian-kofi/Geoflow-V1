@@ -121,6 +121,7 @@ def vector_result(gdf, name, tag, column=None, cmap="viridis", legend_label=None
         "outputImage": image,
         "vectorBounds": bounds,
         "featureCount": int(len(gdf)),
+        "columns": [str(c) for c in gdf.columns if c != gdf.geometry.name],   # for map tooltips and popups
         "legend": column_legend(gdf, column, cmap, legend_label or column) if column else None,
         "details": {**(details or {}), "Features": f"{len(gdf):,}",
                     "Geometry": ", ".join(sorted(kinds))},

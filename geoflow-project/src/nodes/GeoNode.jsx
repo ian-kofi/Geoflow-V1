@@ -74,7 +74,7 @@ function GeoNode({ id, type, data, selected }) {
   const category = CATEGORIES[def.category];
   const { runNode, running, deleteNode, log } = useWorkflow();
   const { updateNode } = useReactFlow();
-  const { showOnMap, openOutput } = useUi();
+  const { showOnMap, openOutput, openMap } = useUi();
   const status = data.status ?? 'idle';
   const result = data.result;
   const swatch = def.swatch?.(data);
@@ -209,6 +209,11 @@ function GeoNode({ id, type, data, selected }) {
                 aria-label={type === 'SatelliteNode' ? 'Explore zoomable imagery on the map' : 'Show on the map'}
               >
                 <Icon name="map" size={14} />
+              </button>
+            )}
+            {type === 'InteractiveMapNode' && (
+              <button type="button" className="gf-btn gf-btn--small nodrag" onClick={() => openMap(id)} title="Show this map full size in the Map tab">
+                <Icon name="map" size={14} /> Open map
               </button>
             )}
             {type === 'OutputImageNode' && result?.outputImageUrl && (

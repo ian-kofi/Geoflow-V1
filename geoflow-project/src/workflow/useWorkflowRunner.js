@@ -213,7 +213,11 @@ export function useWorkflowRunner() {
             try {
               let result;
               // The Place node needs no server work: its result is just the place itself
-              if (def.clientOnly) {
+              if (node.type === 'InteractiveMapNode') {
+                // Nothing to work out on the server: the map shows its inputs' results. It notes
+                // their columns, for its tooltip and popup pickers.
+                result = { status: 'ok', layerCount: parentOutputs.length, allColumns: [...new Set(parentOutputs.flatMap((r) => r.columns ?? []))] };
+              } else if (def.clientOnly) {
                 const location = node.data.location?.trim();
                 if (!location) throw new Error('Enter a place name.');
                 const place = node.data.place ?? null;

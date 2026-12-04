@@ -89,12 +89,12 @@ function FileField({ nodeId, param, value, serverFile }) {
 }
 
 /**
- * A Variable's column picker: a tick box for every column in its file, all ticked by default.
- * The column names come from the node's last run, since only the server reads the file. The
+ * A column picker (a Variable's columns to keep, an Interactive Map's tooltip columns): a tick box
+ * for every column, all ticked by default. The names come from the node's last run. The
  * value is '' (every column) or a JSON list of the ticked ones, in the file's order.
  */
 function ColumnsField({ id, value, columns, onChange }) {
-  if (!columns?.length) return <p className="gf-hint">Run this step once to list the file's columns.</p>;
+  if (!columns?.length) return <p className="gf-hint">Run this step once to list the columns it can use.</p>;
   const kept = keptColumns(value);
   const ticked = new Set(kept.length ? kept : columns);
   const toggle = (name) => {

@@ -37,6 +37,7 @@ import OutputWindow from './components/OutputWindow.jsx';
 import Icon from './components/Icon.jsx';
 import { normaliseWorkflow, placeNodes } from './workflow/importFormat.js';
 import { canConnect, edgeKind, KIND_NAMES } from './workflow/inputs.js';
+import { keptColumns } from './nodes/spatialNodes.js';
 
 // Every node type is drawn by the same component, GeoNode, which reads its look from the registry.
 const nodeTypes = Object.fromEntries(Object.keys(NODE_TYPES).map((type) => [type, GeoNode]));
@@ -173,6 +174,7 @@ function Editor() {
   const [mapFocus, setMapFocus] = useState(null);
   const [mapExpanded, setMapExpanded] = useState(false);
   const [outputId, setOutputId] = useState(null);   // the node whose output window is open
+  const [mapNodeId, setMapNodeId] = useState(null); // the Interactive Map shown in the Map tab, or null for every result
   const toggleMapExpanded = useCallback(() => setMapExpanded((e) => !e), []);
   // Shared with every node through UiContext
   const ui = useMemo(
@@ -183,6 +185,12 @@ function Editor() {
         setMapFocus({ bounds, requestedAt: Date.now() });
       },
       openOutput: setOutputId,
+      // Shows an Interactive Map node's map, full size, in the Map tab
+      openMap: (id) => {
+        setInspectorOpen(true);
+        setTab('map');
+        setMapNodeId(id);
+      },
     }),
     [],
   );
@@ -231,7 +239,23 @@ function Editor() {
     return () => window.removeEventListener('keydown', onKey);
   }, [runAll, stop, running]);
 
-  const expandedLayers = useMemo(() => (mapExpanded ? collectMapLayers(nodes) : []), [mapExpanded, nodes]);
+  // What the map shows: an opened Interactive Map's inputs and settings, or else every result
+  const mapNode = nodes.find((n) => n.id === mapNodeId && n.type === 'InteractiveMapNode') ?? null;
+  const mapLayers = useMemo(() => {
+    if (!mapNode) return collectMapLayers(nodes);
+    const inputs = edges.filter((e) => e.target === mapNode.id).map((e) => nodes.find((n) => n.id === e.source)).filter(Boolean);
+    return collectMapLayers(inputs);
+  }, [nodes, edges, mapNode]);
+  const mapSettings = useMemo(
+    () =>
+      mapNode && {
+        title: mapNode.data.title?.trim() || 'Interactive Map',
+        tooltip: keptColumns(mapNode.data.tooltipColumns),
+        popup: keptColumns(mapNode.data.popupColumns),
+        basemap: mapNode.data.basemap,
+      },
+    [mapNode],
+  );
 
   // Totals for the toolbar's progress bar
   const counts = useMemo(() => {
@@ -444,7 +468,7 @@ function Editor() {
               // The expanded map covers the canvas. The nodes stay underneath, and the toolbar sits on top.
               <div className="gf-canvas__map nodrag nopan nowheel">
                 <Suspense fallback={<div className="gf-map gf-map--loading">Loading map…</div>}>
-                  <MapPreview layers={expandedLayers} theme={theme} focus={mapFocus} expanded onToggleExpand={toggleMapExpanded} />
+                  <MapPreview layers={mapLayers} settings={mapSettings} theme={theme} focus={mapFocus} expanded onToggleExpand={toggleMapExpanded} />
                 </Suspense>
               </div>
             )}
@@ -505,6 +529,9 @@ function Editor() {
           mapFocus={mapFocus}
           mapExpanded={mapExpanded}
           onToggleMapExpanded={toggleMapExpanded}
+          mapLayers={mapLayers}
+          mapSettings={mapSettings}
+          onShowAllResults={() => setMapNodeId(null)}
           onClose={() => setInspectorOpen(false)}
         />
       )}

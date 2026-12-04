@@ -3,7 +3,7 @@
  * layer you can switch on and off, on top of a street map or satellite base map.
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Map, { Layer, NavigationControl, ScaleControl, Source } from 'react-map-gl/maplibre';
+import Map, { Layer, NavigationControl, Popup, ScaleControl, Source } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import Icon from './Icon.jsx';
 import { BASEMAP_KEY } from '../config.js';
@@ -79,6 +79,21 @@ function toLngLatBounds(list) {
     [Math.max(w, -180), Math.max(s, -85)],
     [Math.min(e, 180), Math.min(n, 85)],
   ];
+}
+
+/**
+ * A feature's values as [column, text] rows: the chosen columns in their order, or every
+ * column with a value when none are chosen. At most `limit` rows.
+ */
+function featureRows(properties, columns, limit) {
+  const names = columns?.length ? columns : Object.keys(properties);
+  return names
+    .filter((c) => properties[c] !== undefined && properties[c] !== null && properties[c] !== '')
+    .slice(0, limit)
+    .map((c) => {
+      const v = properties[c];
+      return [c, typeof v === 'number' ? v.toLocaleString(undefined, { maximumFractionDigits: 3 }) : String(v)];
+    });
 }
 
 /** One layer on the map, drawn to suit its kind (photo, raster, outline, features or other shapes). */
@@ -180,11 +195,17 @@ function MapLayer({ layer, visible }) {
  * The map. `layers` comes from collectMapLayers in Inspector.jsx. `focus` asks the map to zoom
  * to an area (from a node's Show on map button). Without it the map fits all the layers.
  */
-export default function MapPreview({ layers, theme = 'light', focus, expanded = false, onToggleExpand }) {
+export default function MapPreview({ layers, settings = null, theme = 'light', focus, expanded = false, onToggleExpand }) {
   const mapRef = useRef(null);
   const [hidden, setHidden] = useState({});
   const [hover, setHover] = useState(null);
-  const [basemap, setBasemap] = useState(savedBasemap);
+  const [popup, setPopup] = useState(null);
+  const [basemap, setBasemap] = useState(() => settings?.basemap ?? savedBasemap());
+
+  // An Interactive Map node sets its own base map
+  useEffect(() => {
+    if (settings?.basemap) setBasemap(settings.basemap);
+  }, [settings?.basemap]);
 
   useEffect(() => {
     try {
@@ -215,17 +236,39 @@ export default function MapPreview({ layers, theme = 'light', focus, expanded = 
     else fit();
   }, [focusBounds, fit, fitTo]);
 
+  // The map layer a hovered or clicked feature belongs to, for its name
+  const layerOf = useCallback((feature) => ordered.find((l) => feature.layer?.id?.startsWith(`${l.id}-`)), [ordered]);
+
   const onMouseMove = useCallback((e) => {
     const feature = e.features?.[0];
     if (!feature) return setHover(null);
     const p = feature.properties ?? {};
+    if (settings) {
+      // An Interactive Map shows the columns chosen for its tooltip (all of them if none are)
+      const rows = featureRows(p, settings.tooltip, 8);
+      // The tooltip is kept inside the map, however narrow the panel is
+      const width = e.target.getContainer().clientWidth;
+      const maxWidth = Math.min(260, width - 16);
+      const left = Math.max(8, Math.min(e.point.x + 12, width - maxWidth - 8));
+      return setHover(rows.length ? { x: left, y: e.point.y, maxWidth, title: layerOf(feature)?.label, rows } : null);
+    }
     const name = p.shapeName || p.NAME_3 || p.NAME_2 || p.NAME_1 || p.COUNTRY || p.name || p.display_name;
     const measure =
       p.elevation != null ? `${p.elevation} m` : p.mean != null && p.mean !== 'NaN' ? `mean ${Number(p.mean).toFixed(3)}` : null;
     const kind = p.highway || p.railway || p.waterway || (p.building ? 'building' : null) || measure;
     if (!name && !kind) return setHover(null);
     setHover({ x: e.point.x, y: e.point.y, name, kind });
-  }, []);
+  }, [settings, layerOf]);
+
+  // Clicking a feature opens a box with its values: the columns chosen for the popup, or all of them
+  const onClick = useCallback(
+    (e) => {
+      const feature = e.features?.[0];
+      if (!feature) return setPopup(null);
+      setPopup({ lng: e.lngLat.lng, lat: e.lngLat.lat, title: layerOf(feature)?.label, rows: featureRows(feature.properties ?? {}, settings?.popup, 40) });
+    },
+    [settings, layerOf],
+  );
 
   return (
     <div className="gf-map">
@@ -240,6 +283,7 @@ export default function MapPreview({ layers, theme = 'light', focus, expanded = 
         interactiveLayerIds={interactiveIds}
         onMouseMove={onMouseMove}
         onMouseLeave={() => setHover(null)}
+        onClick={onClick}
         attributionControl={{ compact: true }}
         style={{ width: '100%', height: '100%' }}
       >
@@ -250,7 +294,26 @@ export default function MapPreview({ layers, theme = 'light', focus, expanded = 
             <MapLayer key={layer.id} layer={layer} visible={!hidden[layer.id]} />
           ))}
         </Fragment>
+        {popup && (
+          <Popup longitude={popup.lng} latitude={popup.lat} onClose={() => setPopup(null)} closeOnClick={false} maxWidth="320px" className="gf-map__popup">
+            {popup.title && <strong>{popup.title}</strong>}
+            {popup.rows.length ? (
+              <dl>
+                {popup.rows.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p>No values for the chosen columns.</p>
+            )}
+          </Popup>
+        )}
       </Map>
+
+      {settings?.title && <div className="gf-map__title">{settings.title}</div>}
 
       {onToggleExpand && (
         <button
@@ -280,9 +343,25 @@ export default function MapPreview({ layers, theme = 'light', focus, expanded = 
       </div>
 
       {hover && (
-        <div className="gf-map__tooltip" style={{ left: hover.x + 12, top: hover.y + 12 }}>
-          {hover.name && <strong>{hover.name}</strong>}
-          {hover.kind && <span>{hover.kind}</span>}
+        <div
+          className={`gf-map__tooltip ${hover.rows ? 'gf-map__tooltip--rows' : ''}`}
+          style={hover.rows ? { left: hover.x, top: hover.y + 16, maxWidth: hover.maxWidth } : { left: hover.x + 12, top: hover.y + 12 }}
+        >
+          {hover.rows ? (
+            <>
+              {hover.title && <strong>{hover.title}</strong>}
+              {hover.rows.map(([k, v]) => (
+                <span key={k}>
+                  {k}: <b>{v}</b>
+                </span>
+              ))}
+            </>
+          ) : (
+            <>
+              {hover.name && <strong>{hover.name}</strong>}
+              {hover.kind && <span>{hover.kind}</span>}
+            </>
+          )}
         </div>
       )}
 

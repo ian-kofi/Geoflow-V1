@@ -206,6 +206,25 @@ export const NODE_TYPES = {
     params: [{ key: 'title', label: 'Map title', type: 'text', placeholder: 'Optional, for example Steep slopes in Akosombo', browserOnly: true }],
     summary: (d) => d.title || 'Your finished map',
   },
+  InteractiveMapNode: {
+    accepts: ['raster', 'vector', 'image'],
+    label: 'Interactive Map',
+    category: 'output',
+    icon: 'map',
+    clientOnly: true,
+    hasOutput: false,
+    description:
+      'A live map of everything connected to it: move around, switch layers on and off, hover over a feature for its tooltip and click it for its details. Choose which columns they show. Open map shows it full size. GIS term: web map.',
+    defaults: { title: '', tooltipColumns: '', popupColumns: '', basemap: 'map' },
+    params: [
+      { key: 'title', label: 'Map title', type: 'text', placeholder: 'Optional, for example House prices in Accra' },
+      { key: 'tooltipColumns', label: 'Hovering shows', type: 'columns', hint: 'The columns shown when the pointer is over a feature.' },
+      { key: 'popupColumns', label: 'Clicking shows', type: 'columns', hint: 'The columns shown in the box that opens when a feature is clicked.' },
+      { key: 'basemap', label: 'Base map', type: 'segmented', options: [['map', 'Street map'], ['satellite', 'Satellite']] },
+    ],
+    summary: (d) => d.title?.trim() || 'Live map of what is connected',
+  },
+
   ...SPATIAL_NODE_TYPES,
 };
 

@@ -978,6 +978,76 @@ kbd {
   filter: drop-shadow(0 0 4px var(--edge-color, var(--primary)));
 }
 
+/* The Map tab when it shows an Interactive Map node */
+.gf-map__showing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.gf-map__showing span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gf-map__title {
+  position: absolute;
+  top: 56px;   /* below the base map switch */
+  left: 12px;
+  max-width: calc(100% - 120px);
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow: var(--shadow-small);
+}
+.gf-map__tooltip--rows {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gf-map__tooltip b {
+  font-weight: 500;
+}
+.gf-map__popup .maplibregl-popup-content {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: 12px/16px var(--font);
+  box-shadow: var(--shadow-float);
+}
+.gf-map__popup .maplibregl-popup-tip {
+  display: none;
+}
+.gf-map__popup dl {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.gf-map__popup dl div {
+  display: grid;
+  grid-template-columns: minmax(80px, auto) 1fr;
+  gap: 8px;
+}
+.gf-map__popup dt {
+  color: var(--faint);
+}
+.gf-map__popup dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.gf-map__popup p {
+  margin: 4px 0 0;
+}
+
 /* A Variable's column picker */
 .gf-columns {
   display: flex;

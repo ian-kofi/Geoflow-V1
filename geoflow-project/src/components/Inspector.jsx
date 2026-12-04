@@ -2,7 +2,7 @@
  * The panel on the right. The Inspector tab shows the selected node's settings, result,
  * legend, details and download buttons. The Map tab shows every result on an interactive map.
  */
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense } from 'react';
 import Icon from './Icon.jsx';
 import ParamFields from './ParamFields.jsx';
 import { CATEGORIES, NODE_TYPES } from '../nodes/registry.js';
@@ -102,7 +102,7 @@ function DetailRow({ label, children }) {
 /** Everything about the selected node: description, settings, result, downloads and details. */
 function NodeDetails({ node }) {
   const { runNode, running, log } = useWorkflow();
-  const { showOnMap, openOutput } = useUi();
+  const { showOnMap, openOutput, openMap } = useUi();
   const def = NODE_TYPES[node.type];
   const category = CATEGORIES[def.category];
   const r = node.data.result;
@@ -139,9 +139,15 @@ function NodeDetails({ node }) {
         <button type="button" className="gf-btn gf-btn--ghost" disabled={running} onClick={() => runNode(node.id, { force: true })}>
           <Icon name="refresh" size={16} /> Run again
         </button>
-        <button type="button" className="gf-btn gf-btn--ghost" onClick={() => openOutput(node.id)}>
-          <Icon name="table" size={16} /> Output data
-        </button>
+        {node.type === 'InteractiveMapNode' ? (
+          <button type="button" className="gf-btn gf-btn--ghost" onClick={() => openMap(node.id)}>
+            <Icon name="map" size={16} /> Open map
+          </button>
+        ) : (
+          <button type="button" className="gf-btn gf-btn--ghost" onClick={() => openOutput(node.id)}>
+            <Icon name="table" size={16} /> Output data
+          </button>
+        )}
       </div>
 
       {node.data.error && (
@@ -311,10 +317,11 @@ export default function Inspector({
   mapFocus,
   mapExpanded,
   onToggleMapExpanded,
+  mapLayers,
+  mapSettings,
+  onShowAllResults,
   onClose,
 }) {
-  const mapLayers = useMemo(() => (tab === 'map' && !mapExpanded ? collectMapLayers(nodes) : []), [tab, nodes, mapExpanded]);
-
   return (
     <aside className="gf-inspector">
       <div className="gf-tabs" role="tablist">
@@ -344,9 +351,22 @@ export default function Inspector({
           </button>
         </div>
       ) : (
-        <Suspense fallback={<div className="gf-map gf-map--loading">Loading map…</div>}>
-          <MapPreview layers={mapLayers} theme={theme} focus={mapFocus} onToggleExpand={onToggleMapExpanded} />
-        </Suspense>
+        <>
+          {mapSettings && (
+            <div className="gf-map__showing">
+              <Icon name="map" size={16} />
+              <span>
+                Showing <strong>{mapSettings.title}</strong>
+              </span>
+              <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={onShowAllResults}>
+                Show all results
+              </button>
+            </div>
+          )}
+          <Suspense fallback={<div className="gf-map gf-map--loading">Loading map…</div>}>
+            <MapPreview layers={mapLayers} settings={mapSettings} theme={theme} focus={mapFocus} onToggleExpand={onToggleMapExpanded} />
+          </Suspense>
+        </>
       )}
     </aside>
   );
