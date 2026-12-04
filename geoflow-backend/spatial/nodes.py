@@ -43,7 +43,7 @@ SATELLITE_MEASURES = ("bands", "temperature", *raster_ops.SPECTRAL_INDICES)
 
 def stac_search(ctx: Context):
     """Satellite and Elevation Data: satellite photos, a measurement worked out from them (such
-    as NDVI or surface temperature), ground height or water history for the area."""
+    as NDVI or surface temperature), surface or ground height, or water history for the area."""
     bounds = ctx.area_bounds()
     if not bounds:
         raise InputError("Satellite and Elevation Data needs an area. Connect a Place or an Outline.")
@@ -90,7 +90,8 @@ def stac_search(ctx: Context):
         preview = {"mode": "continuous", "cmap": "Blues", "vmin": 0, "vmax": 100, "unit": "%",
                    "label": "Time underwater, 1984 to 2021"}
     else:
-        preview = {"mode": "continuous", "cmap": "terrain", "unit": "m", "label": "Ground height"}
+        preview = {"mode": "continuous", "cmap": "terrain", "unit": "m",
+                   "label": "Ground height (bare earth)" if collection == "3dep-seamless" else "Surface height"}
     short = collection.split("-")[0]
     return raster_result(raster, f"stac_{short}", ctx.tag, preview, details)
 
@@ -129,7 +130,7 @@ def _z_factor(ctx):
 
 def _dem(ctx):
     """The ground height raster connected to the node."""
-    return ctx.raster_input(label="ground height data (Satellite and Elevation Data set to Ground height)")
+    return ctx.raster_input(label="elevation data (Satellite and Elevation Data set to Surface height or Ground height)")
 
 
 def slope(ctx: Context):
@@ -212,7 +213,7 @@ def height_above_river(ctx: Context):
     dem_parents = [p for p in ctx.parents if p.get("_input") != "rivers"]
     dem = Context(ctx.node_type, ctx.params, dem_parents, ctx.tag, ctx.location, ctx.place,
                   safe_path=ctx.safe_path).raster_input(
-        label="ground height data (Satellite and Elevation Data set to Ground height)")
+        label="elevation data (Satellite and Elevation Data set to Surface height or Ground height)")
     if dem.crs.is_geographic:
         raise InputError("Height Above River needs ground height in metres, for example from "
                          "Satellite and Elevation Data.")

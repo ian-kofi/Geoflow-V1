@@ -89,9 +89,16 @@ COLLECTIONS = {
         "extra_bands": {"lwir11": "lwir11"},   # thermal, only read when surface temperature is asked for
         "mask": "qa_pixel",
     },
+    # Surface height: radar measures the top of whatever is there, so buildings and trees are in it
     "cop-dem-glo-30": {
-        "label": "Copernicus DEM 30 m", "res": 30, "dated": False, "cloud": False, "max_items": 16,
+        "label": "Copernicus DEM 30 m (surface)", "res": 30, "dated": False, "cloud": False, "max_items": 16,
         "optical": False, "bands": {"elevation": "data"}, "mask": None,
+    },
+    # Ground height (bare earth), with buildings and trees taken out, from USGS 3DEP. It only covers
+    # the United States and its territories. Each tile comes at 10 m and 30 m; "gsd" picks 10 m.
+    "3dep-seamless": {
+        "label": "USGS 3DEP 10 m (bare earth)", "res": 10, "dated": False, "cloud": False, "max_items": 16,
+        "optical": False, "bands": {"elevation": "data"}, "mask": None, "gsd": 10,
     },
     # How often each 30 m cell was underwater from 1984 to 2021, as a percentage (0 never,
     # 100 always). 255 means no data.
@@ -185,9 +192,13 @@ def search(collection, bounds, start, end, max_cloud):
     except requests.RequestException as e:
         raise RuntimeError(f"Planetary Computer search failed: {e}")
     if not items:
-        when = f" between {start} and {end}" if preset["dated"] else ""
+        if collection == "3dep-seamless":
+            raise InputError("Ground height (bare earth) comes from USGS 3DEP, which only covers the United States "
+                             "and its territories. Elsewhere, use Surface height.")
+        if not preset["dated"]:
+            raise InputError(f"{preset['label']} has no data for this area.")
         cloud = f" with under {max_cloud:.0f}% cloud" if preset["cloud"] else ""
-        raise InputError(f"No {preset['label']} scenes found for this area{when}{cloud}. "
+        raise InputError(f"No {preset['label']} scenes found for this area between {start} and {end}{cloud}. "
                          "Widen the date range or raise the cloud limit.")
     items.sort(key=lambda it: it["properties"].get("eo:cloud_cover", 0))
     return items
@@ -536,7 +547,8 @@ def load(collection, bounds, start, end, max_cloud, area=None, bands=None):
         wanted = ["blue", *(b for b in bands if b != "blue")]
         preset = {**preset, "bands": {name: available[name] for name in wanted}}
     items = [it for it in search(collection, bounds, start, end, max_cloud)
-             if all(asset in it["assets"] for asset in preset["bands"].values())]
+             if all(asset in it["assets"] for asset in preset["bands"].values())
+             and preset.get("gsd") in (None, it["properties"].get("gsd"))]
     grid = _target_grid(bounds, preset["res"])
     inside = _area_mask(area, grid)
     crs, transform, width, height, res = grid

@@ -177,7 +177,7 @@ A simple drawing of the country’s shape (a vector SVG from Natural Earth). You
 
 Type `StacNode`
 
-Recent satellite photos (a cloud free mix of the clearest days), measurements from them such as NDVI or surface temperature, or ground height for your area, from Microsoft Planetary Computer. GIS term: STAC search.
+Recent satellite photos (a cloud free mix of the clearest days), measurements from them such as NDVI or surface temperature, or surface or ground height for your area, from Microsoft Planetary Computer. GIS term: STAC search.
 
 **Inputs**
 
@@ -191,7 +191,7 @@ Recent satellite photos (a cloud free mix of the clearest days), measurements fr
 
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
-| What to get<br>*Photos combine the clearest days in the date range. Large areas and long date ranges take a few minutes.* | `collection` | `sentinel-2-l2a` Satellite photo · sharp (Sentinel-2, 10 m)<br>`landsat-c2-l2` Satellite photo · wider history (Landsat, 30 m)<br>`cop-dem-glo-30` Ground height / terrain (DEM, 30 m)<br>`jrc-gsw` Past flooding and water, 1984 to 2021 (JRC, 30 m) | `sentinel-2-l2a` |
+| What to get<br>*Photos combine the clearest days in the date range. Large areas and long date ranges take a few minutes.* | `collection` | `sentinel-2-l2a` Satellite photo · sharp (Sentinel-2, 10 m)<br>`landsat-c2-l2` Satellite photo · wider history (Landsat, 30 m)<br>`cop-dem-glo-30` Surface height (DEM, 30 m, includes buildings and trees)<br>`3dep-seamless` Ground height, bare earth (DEM, 10 m, United States only)<br>`jrc-gsw` Past flooding and water, 1984 to 2021 (JRC, 30 m) | `sentinel-2-l2a` |
 | What to measure<br>*Keep "The photo itself" if you want to connect other analysis nodes to all the bands. Surface temperature is of the ground, not the air, and only Landsat can measure it. Only shown for some choices of the other settings.* | `measure` | `bands` The photo itself (all colour bands)<br>`temperature` Surface temperature, °C (Landsat only)<br>`ndvi` Vegetation: how green / plant health (NDVI)<br>`savi` Vegetation on dry, sparse land (SAVI)<br>`evi` Vegetation in dense forest (EVI)<br>`ndwi` Open water (NDWI)<br>`mndwi` Water in towns (MNDWI)<br>`ndbi` Built-up areas (NDBI)<br>`nbr` Burned areas (NBR) | `bands` |
 | From<br>*Only shown for some choices of the other settings.* | `startDate` | A date, YYYY-MM-DD | `2026-09-05` |
 | To<br>*Only shown for some choices of the other settings.* | `endDate` | A date, YYYY-MM-DD | `2026-12-04` |
@@ -227,7 +227,7 @@ Use a map file you already have: GeoTIFF, GeoJSON, GeoPackage, KML or shapefile 
 
 Type `SlopeNode`
 
-How steep the ground is everywhere, from Ground height data. Useful for landslide or erosion risk. GIS term: slope (Horn method).
+How steep the ground is everywhere, from elevation data (Surface or Ground height). Useful for landslide or erosion risk. GIS term: slope (Horn method).
 
 **Inputs**
 
@@ -286,7 +286,7 @@ How bumpy or rough the ground is. GIS term: Terrain Ruggedness Index (TRI).
 
 Type `HillshadeNode`
 
-Shows hills and valleys as if lit by the sun, from Ground height data. Also called shaded relief.
+Shows hills and valleys as if lit by the sun, from elevation data (Surface or Ground height). Also called shaded relief.
 
 **Inputs**
 

@@ -25,11 +25,12 @@ const isoDate = (daysAgo = 0) => new Date(Date.now() - daysAgo * 86_400_000).toI
 const COLLECTIONS = [
   ['sentinel-2-l2a', 'Satellite photo · sharp (Sentinel-2, 10 m)'],
   ['landsat-c2-l2', 'Satellite photo · wider history (Landsat, 30 m)'],
-  ['cop-dem-glo-30', 'Ground height / terrain (DEM, 30 m)'],
+  ['cop-dem-glo-30', 'Surface height (DEM, 30 m, includes buildings and trees)'],
+  ['3dep-seamless', 'Ground height, bare earth (DEM, 10 m, United States only)'],
   ['jrc-gsw', 'Past flooding and water, 1984 to 2021 (JRC, 30 m)'],
 ];
-// Ground height and water history don't change over time, so they have no dates or cloud limit.
-const isDem = (d) => d.collection === 'cop-dem-glo-30' || d.collection === 'jrc-gsw';
+// Heights and water history don't change over time, so they have no dates or cloud limit.
+const isDem = (d) => ['cop-dem-glo-30', '3dep-seamless', 'jrc-gsw'].includes(d.collection);
 
 // What the data node can give you from a satellite photo. The values match SATELLITE_MEASURES in
 // geoflow-backend/spatial/nodes.py.
@@ -93,7 +94,7 @@ export const SPATIAL_NODE_TYPES = {
     category: 'source',
     icon: 'cloudDown',
     description:
-      'Recent satellite photos (a cloud free mix of the clearest days), measurements from them such as NDVI or surface temperature, or ground height for your area, from Microsoft Planetary Computer. GIS term: STAC search.',
+      'Recent satellite photos (a cloud free mix of the clearest days), measurements from them such as NDVI or surface temperature, or surface or ground height for your area, from Microsoft Planetary Computer. GIS term: STAC search.',
     // Written as a getter so each new node gets the last 3 months up to today, not up to the
     // day the app was loaded.
     get defaults() {
@@ -123,7 +124,7 @@ export const SPATIAL_NODE_TYPES = {
       d.collection === 'jrc-gsw'
         ? 'Water history 1984 to 2021'
         : isDem(d)
-          ? 'Ground height (30 m)'
+          ? d.collection === '3dep-seamless' ? 'Ground height, bare earth (10 m)' : 'Surface height (30 m)'
           : `${d.measure && d.measure !== 'bands' ? label(MEASURES, d.measure).split(' (')[0] : label(COLLECTIONS, d.collection).split(' ·')[0]} · ${d.startDate} to ${d.endDate}`,
   },
   VariableNode: {
@@ -208,7 +209,7 @@ export const SPATIAL_NODE_TYPES = {
     label: 'Steepness (Slope)',
     category: 'terrain',
     icon: 'mountain',
-    description: 'How steep the ground is everywhere, from Ground height data. Useful for landslide or erosion risk. GIS term: slope (Horn method).',
+    description: 'How steep the ground is everywhere, from elevation data (Surface or Ground height). Useful for landslide or erosion risk. GIS term: slope (Horn method).',
     defaults: { units: 'degrees', zFactor: 1 },
     params: [
       { key: 'units', label: 'Units', type: 'segmented', options: [['degrees', 'Degrees'], ['percent', 'Percent']] },
@@ -244,7 +245,7 @@ export const SPATIAL_NODE_TYPES = {
     label: 'Hillshade',
     category: 'terrain',
     icon: 'hillshade',
-    description: 'Shows hills and valleys as if lit by the sun, from Ground height data. Also called shaded relief.',
+    description: 'Shows hills and valleys as if lit by the sun, from elevation data (Surface or Ground height). Also called shaded relief.',
     defaults: { azimuth: 315, altitude: 45, zFactor: 1 },
     params: [
       { key: 'azimuth', label: 'Sun direction', type: 'compass', step: 5 },
