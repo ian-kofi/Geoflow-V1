@@ -1,19 +1,22 @@
 """The Variable node: a named dataset, like `df = pd.read_csv(...)` in a notebook.
 
-You upload a table (CSV or Excel) or geodata (GeoJSON, GeoPackage, KML, a zipped shapefile),
-pick the columns and how many rows to keep, and choose what it becomes: a DataFrame (a plain
-table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read from the
-file, like `pd.read_csv(path, usecols=[...], nrows=N)`, so a large file stays quick.
+It takes a table or vector data from the node connected to it (Your Own File, Map Features,
+an analysis result), keeps the columns and number of rows you pick, and makes it a DataFrame
+(a plain table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read,
+like `pd.read_csv(path, usecols=[...], nrows=N)`, so a large file stays quick.
+
+Also here: load_table, which Your Own File uses for CSV and Excel files.
 """
 import json
 import os
 import re
+import shutil
 
 import geopandas as gpd
 import pandas as pd
 import pyogrio
 
-from .common import InputError
+from .common import VECTOR_KEYS, InputError
 from .raster_ops import TABLE_DIR
 from .vector_io import vector_result
 
@@ -64,12 +67,49 @@ def _pick(columns, names, chosen, what):
     return next((c for c in columns if c.lower() in names), None)
 
 
+def load_table(path, tag):
+    """Your Own File with a table: a CSV copy in files/tables that later nodes read (a CSV is
+    copied as it is, TSV and Excel are converted once), and the names of its columns."""
+    os.makedirs(TABLE_DIR, exist_ok=True)
+    csv_path = os.path.join(TABLE_DIR, f"file_{tag}.csv")
+    if path.lower().endswith(".csv"):
+        shutil.copyfile(path, csv_path)
+        with open(csv_path, encoding="utf-8", errors="replace") as f:
+            rows = max(0, sum(1 for _ in f) - 1)
+    else:
+        data = _read_table(path)
+        data.to_csv(csv_path, index=False)
+        rows = len(data)
+    columns = [str(c) for c in _read_table(csv_path, rows=0).columns]
+    return {"dataframePath": csv_path, "tablePath": csv_path, "columns": columns,
+            "details": {"File": os.path.basename(path), "Rows": f"{rows:,}", "Columns": ", ".join(columns)}}
+
+
+def _connected_source(ctx):
+    """The data connected to the Variable (a table, or the file of vector data), and the name of
+    the file it came from, for the Python line in the details."""
+    for parent in ctx.inputs():
+        named = (parent.get("details") or {}).get("File")
+        path = ctx.safe_path(parent.get("dataframePath"))
+        if path:
+            return path, "table", named
+        for key in VECTOR_KEYS:
+            path = ctx.safe_path(parent.get(key))
+            if path:
+                return path, "geo", named
+    return None, None, None
+
+
 def variable(ctx):
-    paths = ctx.uploaded_files()
-    if not paths:
-        raise InputError("Upload a table (CSV or Excel) or geodata to put in this Variable.")
-    path, kind = _source(paths)
-    file_name = os.path.basename(path.split("://")[-1])
+    path, kind, named = _connected_source(ctx)
+    if not path:
+        # Variables made before they took an input had their own upload; keep those working
+        paths = ctx.uploaded_files()
+        if not paths:
+            raise InputError("Connect the data to put in this Variable: a table or shapes from Your Own File, "
+                             "Map Features or another step.")
+        path, kind = _source(paths)
+    file_name = named or os.path.basename(path.split("://")[-1])
 
     name = ctx.text("varName", "df")
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):

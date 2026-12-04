@@ -27,7 +27,7 @@ from .common import VECTOR_KEYS, Context, InputError
 from .raster_io import (MAX_PIXELS, Raster, align_to, category_colors, pixel_size_m, preview_like, raster_result,
                         read_raster, resolution_label)
 from .charts import chart
-from .variables import variable
+from .variables import TABLE_EXTENSIONS, load_table, variable
 from .vector_io import VECTOR_DIR, read_vector, vector_result
 from plotting import LAYER_COLORS
 
@@ -98,12 +98,16 @@ def stac_search(ctx: Context):
 
 
 def local_file(ctx: Context):
-    """Your Own File: loads a raster (GeoTIFF and similar) or vector file (GeoJSON, shapefile and so on)."""
+    """Your Own File: loads a raster (GeoTIFF and similar), a vector file (GeoJSON, shapefile and so
+    on) or a table (CSV or Excel)."""
     paths = ctx.uploaded_files()
     if not paths:
-        raise InputError("Choose a GeoTIFF, GeoJSON, GeoPackage, KML or zipped shapefile to load.")
+        raise InputError("Choose a GeoTIFF, GeoJSON, GeoPackage, KML, zipped shapefile, CSV or Excel file to load.")
 
     lower = {p: p.lower() for p in paths}
+    table_path = next((p for p in paths if lower[p].endswith(TABLE_EXTENSIONS)), None)
+    if table_path:
+        return load_table(table_path, ctx.tag)   # a table: rows and columns, for a Variable or a Chart
     raster_path = next((p for p in paths if lower[p].endswith(RASTER_EXTENSIONS)), None)
     if raster_path:
         raster = read_raster(raster_path)
@@ -117,7 +121,7 @@ def local_file(ctx: Context):
                    or next((p for p in paths if lower[p].endswith(VECTOR_EXTENSIONS)), None))
     if not vector_path:
         names = ", ".join(os.path.basename(p) for p in paths)
-        raise InputError(f"Unsupported file type ({names}). Use GeoTIFF, GeoJSON, GeoPackage, KML or a shapefile.")
+        raise InputError(f"Unsupported file type ({names}). Use GeoTIFF, GeoJSON, GeoPackage, KML, a shapefile, CSV or Excel.")
     source = f"zip://{os.path.abspath(vector_path)}" if lower[vector_path].endswith(".zip") else vector_path
     return vector_result(read_vector(source), "local", ctx.tag, details={"File": os.path.basename(vector_path)})
 

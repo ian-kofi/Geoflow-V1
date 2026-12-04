@@ -156,22 +156,16 @@ export const SPATIAL_NODE_TYPES = {
       d.chartType === 'histogram' ? `Histogram of ${d.xColumn || '?'}` : `${d.yColumn || '?'} against ${d.xColumn || '?'}`,
   },
   VariableNode: {
+    accepts: ['table', 'vector'],
     produces: ['table', 'vector'],
     label: 'Variable',
     category: 'input',
     icon: 'table',
-    hasInput: false,
     description:
-      'Holds a dataset under a name, like df = pd.read_csv(...) in Python. Upload a table (CSV or Excel) or geodata (GeoJSON, GeoPackage, KML or a zipped shapefile), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.',
+      'Holds a dataset under a name, like df = pd.read_csv(...) in Python. Connect a table or vector data (from Your Own File, Map Features or another step), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.',
     defaults: { varName: 'df', becomes: 'dataframe', keepColumns: '', rowLimit: 0, lonColumn: '', latColumn: '' },
     params: [
       { key: 'varName', label: 'Name', type: 'text', placeholder: 'For example houses', mono: true },
-      {
-        key: 'dataFile',
-        label: 'Data',
-        type: 'file',
-        accept: '.csv,.tsv,.xlsx,.xls,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg',
-      },
       {
         key: 'becomes',
         label: 'Becomes',
@@ -211,19 +205,20 @@ export const SPATIAL_NODE_TYPES = {
     },
   },
   LocalFileNode: {
-    produces: ['raster', 'vector'],
+    produces: ['raster', 'vector', 'table'],
     label: 'Your Own File',
     category: 'source',
     icon: 'upload',
     hasInput: false,
-    description: 'Use a map file you already have: GeoTIFF, GeoJSON, GeoPackage, KML or shapefile (pick all its parts, or a .zip).',
+    description:
+      'Use a file you already have: a map file (GeoTIFF, GeoJSON, GeoPackage, KML or shapefile, picking all its parts or a .zip) or a table (CSV or Excel). Connect a table to a Variable to pick its columns and rows.',
     defaults: {},
     params: [
       {
         key: 'localFiles',
         label: 'File',
         type: 'file',
-        accept: '.tif,.tiff,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg',
+        accept: '.tif,.tiff,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg,.csv,.tsv,.xlsx,.xls',
       },
     ],
     summary: (d) => d.localFiles?.root || (d.serverFile ? `${d.serverFile} (kept on the server)` : 'No file chosen'),

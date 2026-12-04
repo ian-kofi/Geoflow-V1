@@ -95,8 +95,9 @@ function FileField({ nodeId, param, value, serverFile }) {
  * for every column, all ticked by default. The names come from the node's last run. The
  * value is '' (every column) or a JSON list of the ticked ones, in the file's order.
  */
-function ColumnsField({ id, value, columns, onChange }) {
-  if (!columns?.length) return <p className="gf-hint">Run this step once to list the columns it can use.</p>;
+function ColumnsField({ id, nodeId, value, own, onChange }) {
+  const columns = useColumns(nodeId, own);
+  if (!columns?.length) return <p className="gf-hint">Connect data and run it, to list its columns.</p>;
   const kept = keptColumns(value);
   const ticked = new Set(kept.length ? kept : columns);
   const toggle = (name) => {
@@ -197,19 +198,28 @@ function LayerStackField({ id, nodeId, value, featureOpacity, compact, onChange 
 }
 
 /**
+ * The columns a node can pick from: its own last run's list if it has one, otherwise those of
+ * what's connected to it, so pickers work before the node first runs. Tables and vector data
+ * list their columns; rasters their bands, which chart as columns.
+ */
+function useColumns(nodeId, own) {
+  const edges = useEdges();
+  const nodes = useNodes();
+  if (own?.length) return own;
+  const fromInputs = edges.filter((e) => e.target === nodeId).flatMap((e) => {
+    const r = nodes.find((n) => n.id === e.source)?.data.result;
+    return r?.columns ?? r?.bands ?? [];
+  });
+  return [...new Set(fromInputs)];
+}
+
+/**
  * A pick of one column: from the node's own last run if it lists them (an Interactive Map's
  * layers), otherwise straight from what's connected to it, so the list is there before the
  * node first runs.
  */
 function ColumnSelect({ id, nodeId, value, own, noneLabel, onChange }) {
-  const edges = useEdges();
-  const nodes = useNodes();
-  // Tables and vector data list their columns; rasters their bands, which chart as columns
-  const fromInputs = edges.filter((e) => e.target === nodeId).flatMap((e) => {
-    const r = nodes.find((n) => n.id === e.source)?.data.result;
-    return r?.columns ?? r?.bands ?? [];
-  });
-  const columns = own?.length ? own : [...new Set(fromInputs)];
+  const columns = useColumns(nodeId, own);
   if (!columns.length) return <p className="gf-hint">Connect data and run it, to list its columns.</p>;
   return (
     <select id={id} className="gf-input gf-select nodrag nowheel" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
@@ -333,7 +343,7 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             control = <LayerStackField id={id} nodeId={nodeId} value={value} featureOpacity={data.alpha ?? 0.6} compact={compact} onChange={set} />;
             break;
           case 'columns':
-            control = <ColumnsField id={id} value={value} columns={data.result?.allColumns} onChange={set} />;
+            control = <ColumnsField id={id} nodeId={nodeId} value={value} own={data.result?.allColumns} onChange={set} />;
             break;
           case 'colormap':
             control = <ColormapPicker id={id} value={value} reverse={Boolean(data.reverse)} onChange={set} />;

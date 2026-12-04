@@ -56,11 +56,11 @@ Where your map is. Search for a country, region, city or town and pick the right
 
 Type `VariableNode`
 
-Holds a dataset under a name, like df = pd.read_csv(...) in Python. Upload a table (CSV or Excel) or geodata (GeoJSON, GeoPackage, KML or a zipped shapefile), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.
+Holds a dataset under a name, like df = pd.read_csv(...) in Python. Connect a table or vector data (from Your Own File, Map Features or another step), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.
 
 **Inputs**
 
-- None. This node starts a workflow.
+- Table (DataFrame) or Vector
 
 **Output**
 
@@ -71,14 +71,13 @@ Holds a dataset under a name, like df = pd.read_csv(...) in Python. Upload a tab
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
 | Name | `varName` | Text, for example `houses` | `df` |
-| Data | `dataFile` | A file: .csv,.tsv,.xlsx,.xls,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg |  |
 | Becomes<br>*DataFrame is a table. GeoDataFrame puts the rows on the map, from the shapes in the file or from longitude and latitude columns.* | `becomes` | `dataframe` DataFrame<br>`geodataframe` GeoDataFrame | `dataframe` |
 | Columns to keep | `keepColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column |  |
 | Rows to keep<br>*0 keeps every row. Otherwise the first rows, like df.head(N).* | `rowLimit` | Number, 0 or more, in steps of 1 | `0` |
 | Longitude column<br>*For tables only. Left empty, a column named longitude, lon, lng or x is used. Only shown for some choices of the other settings.* | `lonColumn` | Text, for example `Found by name if empty` |  |
 | Latitude column<br>*Left empty, a column named latitude, lat or y is used. Only shown for some choices of the other settings.* | `latColumn` | Text, for example `Found by name if empty` |  |
 
-**Example**: **Variable** → Combine Layers.
+**Example**: Outline → **Variable** → Combine Layers.
 
 ## Get map data
 
@@ -203,7 +202,7 @@ Recent satellite photos (a cloud free mix of the clearest days), measurements fr
 
 Type `LocalFileNode`
 
-Use a map file you already have: GeoTIFF, GeoJSON, GeoPackage, KML or shapefile (pick all its parts, or a .zip).
+Use a file you already have: a map file (GeoTIFF, GeoJSON, GeoPackage, KML or shapefile, picking all its parts or a .zip) or a table (CSV or Excel). Connect a table to a Variable to pick its columns and rows.
 
 **Inputs**
 
@@ -211,13 +210,13 @@ Use a map file you already have: GeoTIFF, GeoJSON, GeoPackage, KML or shapefile 
 
 **Output**
 
-- Raster or Vector
+- Raster, Vector or Table (DataFrame)
 
 **Settings**
 
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
-| File | `localFiles` | A file: .tif,.tiff,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg |  |
+| File | `localFiles` | A file: .tif,.tiff,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg,.csv,.tsv,.xlsx,.xls |  |
 
 **Example**: **Your Own File** → Combine Layers.
 
