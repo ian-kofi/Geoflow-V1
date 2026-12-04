@@ -24,7 +24,7 @@ from .vector_io import read_vector
 OUTPUT_DIR = "outputs"
 CHART_TYPES = ("scatter", "histogram")
 MAX_SCATTER_POINTS = 50_000   # more cells than this are sampled at random for a scatter
-SERIES = "#257de0"        # one series, one colour
+SERIES = "#3a81f6"        # one series, one colour: chart-2 of the GeoFlow palette
 INK = "#191919"           # titles
 INK_SOFT = "#666666"      # axis titles and tick labels
 GRID = "#e7e7e7"
