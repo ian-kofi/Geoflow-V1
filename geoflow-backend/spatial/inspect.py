@@ -5,6 +5,7 @@ of the area each covers, how a raster's values are spread, or a vector's attribu
 import math
 
 import numpy as np
+import pandas as pd
 from pyproj import Transformer
 
 from .raster_io import read_raster
@@ -83,6 +84,25 @@ def inspect_raster(path, legend=None):
         tables.insert(0, {"title": f"How the values of {raster.names[0]} are spread", "columns": list(rows_out[0]),
                           "rows": rows_out, "bars": "Share"})
     return {"kind": "raster", "summary": summary, "tables": tables}
+
+
+def inspect_table(path):
+    """A DataFrame's columns (type, how many values, lowest, highest and average) and its first rows."""
+    df = pd.read_csv(path)
+    columns = []
+    for name in df.columns:
+        col = df[name]
+        numeric = pd.api.types.is_numeric_dtype(col)
+        columns.append({"Column": str(name), "Type": "number" if numeric else "text", "Values": int(col.notna().sum()),
+                        "Different values": int(col.nunique()),
+                        "Lowest": _number(col.min()) if numeric and col.notna().any() else None,
+                        "Highest": _number(col.max()) if numeric and col.notna().any() else None,
+                        "Average": _number(col.mean()) if numeric and col.notna().any() else None})
+    rows = [{k: _number(v) for k, v in row.items()} for row in df.head(MAX_ROWS).to_dict("records")]
+    title = "Rows" + (f" (first {MAX_ROWS} of {len(df):,})" if len(df) > MAX_ROWS else "")
+    return {"kind": "table", "summary": {"Rows": f"{len(df):,}", "Columns": f"{len(df.columns):,}"},
+            "tables": [{"title": "Columns", "columns": list(columns[0]) if columns else [], "rows": columns},
+                       {"title": title, "columns": [str(c) for c in df.columns], "rows": rows}]}
 
 
 def inspect_vector(path):

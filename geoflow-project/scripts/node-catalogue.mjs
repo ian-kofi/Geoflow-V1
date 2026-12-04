@@ -34,6 +34,7 @@ const KIND_TEXT = {
   place: 'Place',
   area: 'Place or Vector (an area)',
   image: 'Picture',
+  table: 'Table (DataFrame)',
 };
 
 function kinds(list) {
@@ -77,6 +78,8 @@ function allowed(p) {
       return `A file: ${p.accept}`;
     case 'folder':
       return 'A folder of files';
+    case 'columns':
+      return 'Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column';
     default:
       throw new Error(`Unknown setting type "${p.type}" on ${p.key}. Describe it in allowed().`);
   }
@@ -168,6 +171,7 @@ function render() {
     '| Raster | A grid of values saved as a GeoTIFF: ground height, NDVI, steepness, classes and so on |',
     '| Vector | Points, lines or polygons saved as GeoJSON: outlines, roads, rivers, contour lines |',
     '| Place | A place picked in the Place node. Every result also passes its place along |',
+    '| Table | Rows and columns without shapes (a DataFrame), saved as CSV |',
     '| Picture | A finished image (PNG or SVG) that can be shown but not analysed |',
     '',
     'Settings are sent to the backend as form fields named by their **Key**.',

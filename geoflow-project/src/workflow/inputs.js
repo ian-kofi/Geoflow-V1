@@ -20,12 +20,13 @@ const KINDS = {
     test: (r) => r.place || r.boundaryBounds || r.vectorBounds || r.rasterBounds || r.satelliteBounds,
   },
   image: { label: 'a node that makes a picture', test: (r) => r.outputImageUrl },
+  table: { label: 'a table (DataFrame)', test: (r) => r.dataframePath },
 };
 
-// The four kinds shown on the connector dots, each with its own colour (--kind-* in index.css).
+// The five kinds shown on the connector dots, each with its own colour (--kind-* in index.css).
 // An outline is a polygon, so it shows as vector; an area can come from a place or from shapes.
-const SHOWN_AS = { raster: ['raster'], vector: ['vector'], outline: ['vector'], place: ['place'], area: ['place', 'vector'], image: ['image'] };
-export const KIND_NAMES = { raster: 'Raster', vector: 'Vector', place: 'Place', image: 'Picture' };
+const SHOWN_AS = { raster: ['raster'], vector: ['vector'], table: ['table'], outline: ['vector'], place: ['place'], area: ['place', 'vector'], image: ['image'] };
+export const KIND_NAMES = { raster: 'Raster', vector: 'Vector', table: 'Table', place: 'Place', image: 'Picture' };
 
 /** The kinds to show on a dot, in a fixed order, from an `accepts` or `produces` list. */
 export function shownKinds(kinds = []) {

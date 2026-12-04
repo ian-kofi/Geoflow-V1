@@ -9,6 +9,16 @@
 
 import { compassDirection } from '../components/AngleDials.jsx';
 
+/** A Variable's kept columns, stored as a JSON list. Empty (or unreadable) means every column. */
+export function keptColumns(value) {
+  try {
+    const list = value ? JSON.parse(value) : [];
+    return Array.isArray(list) ? list.filter((c) => typeof c === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Today's date minus `daysAgo` days, as YYYY-MM-DD. */
 const isoDate = (daysAgo = 0) => new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
 
@@ -115,6 +125,61 @@ export const SPATIAL_NODE_TYPES = {
         : isDem(d)
           ? 'Ground height (30 m)'
           : `${d.measure && d.measure !== 'bands' ? label(MEASURES, d.measure).split(' (')[0] : label(COLLECTIONS, d.collection).split(' ·')[0]} · ${d.startDate} to ${d.endDate}`,
+  },
+  VariableNode: {
+    produces: ['table', 'vector'],
+    label: 'Variable',
+    category: 'input',
+    icon: 'table',
+    hasInput: false,
+    description:
+      'Holds a dataset under a name, like df = pd.read_csv(...) in Python. Upload a table (CSV or Excel) or geodata (GeoJSON, GeoPackage, KML or a zipped shapefile), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.',
+    defaults: { varName: 'df', becomes: 'dataframe', keepColumns: '', rowLimit: 0, lonColumn: '', latColumn: '' },
+    params: [
+      { key: 'varName', label: 'Name', type: 'text', placeholder: 'For example houses', mono: true },
+      {
+        key: 'dataFile',
+        label: 'Data',
+        type: 'file',
+        accept: '.csv,.tsv,.xlsx,.xls,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg',
+      },
+      {
+        key: 'becomes',
+        label: 'Becomes',
+        type: 'segmented',
+        options: [['dataframe', 'DataFrame'], ['geodataframe', 'GeoDataFrame']],
+        hint: 'DataFrame is a table. GeoDataFrame puts the rows on the map, from the shapes in the file or from longitude and latitude columns.',
+      },
+      { key: 'keepColumns', label: 'Columns to keep', type: 'columns' },
+      {
+        key: 'rowLimit',
+        label: 'Rows to keep',
+        type: 'number',
+        min: 0,
+        step: 1,
+        hint: '0 keeps every row. Otherwise the first rows, like df.head(N).',
+      },
+      {
+        key: 'lonColumn',
+        label: 'Longitude column',
+        type: 'text',
+        placeholder: 'Found by name if empty',
+        hidden: (d) => d.becomes !== 'geodataframe',
+        hint: 'For tables only. Left empty, a column named longitude, lon, lng or x is used.',
+      },
+      {
+        key: 'latColumn',
+        label: 'Latitude column',
+        type: 'text',
+        placeholder: 'Found by name if empty',
+        hidden: (d) => d.becomes !== 'geodataframe',
+        hint: 'Left empty, a column named latitude, lat or y is used.',
+      },
+    ],
+    summary: (d) => {
+      const kept = keptColumns(d.keepColumns).length;
+      return `${d.varName || 'df'} = ${d.becomes === 'geodataframe' ? 'GeoDataFrame' : 'DataFrame'}${kept ? ` · ${kept} columns` : ''}${d.rowLimit ? ` · first ${d.rowLimit} rows` : ''}`;
+    },
   },
   LocalFileNode: {
     produces: ['raster', 'vector'],

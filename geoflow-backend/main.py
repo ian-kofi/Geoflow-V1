@@ -48,7 +48,7 @@ from rasterizer import svgToRaster
 from layer_fetcher import fetch_layer
 from satellite_fetcher import fetch_satellite
 from boundary_fetcher import fetch_geoboundaries, fetch_gadm, fetch_city_boundary, keep_areas
-from spatial.inspect import inspect_raster, inspect_vector
+from spatial.inspect import inspect_raster, inspect_table, inspect_vector
 from compositor import composite_geodata
 from clipper import TILE_CACHE_HEADERS, clip_satellite, clipped_tile
 from geocoder import search_places
@@ -333,6 +333,8 @@ async def inspect_result(request: Request):
     try:
         if path.lower().endswith((".tif", ".tiff")):
             return await run_in_threadpool(inspect_raster, path, legend)
+        if path.lower().endswith(".csv"):
+            return await run_in_threadpool(inspect_table, path)
         return await run_in_threadpool(inspect_vector, path)
     except spatial.InputError as e:
         return JSONResponse(status_code=400, content={"detail": str(e)})

@@ -14,6 +14,7 @@ import { CompassDial, ElevationDial } from './AngleDials.jsx';
 import ColormapPicker from './ColormapPicker.jsx';
 import { describeFiles } from '../workflow/fileStore.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
+import { keptColumns } from '../nodes/spatialNodes.js';
 
 /** A file size written for people, like 512 B, 40 KB or 2.5 MB. */
 function formatBytes(bytes) {
@@ -28,7 +29,7 @@ function formatBytes(bytes) {
  */
 function FileField({ nodeId, param, value, serverFile }) {
   const { setFiles } = useWorkflow();
-  const { updateNodeData } = useReactFlow();
+  const { updateNodeData, getNode } = useReactFlow();
   const inputRef = useRef(null);
   const folder = param.type === 'folder';
 
@@ -36,11 +37,13 @@ function FileField({ nodeId, param, value, serverFile }) {
   // from an earlier run. Ask once for its name, so the node can say which file it really uses.
   useEffect(() => {
     if (folder || value?.count || serverFile !== undefined) return;
-    fetch(`${API_URL}/saved-upload?nodeId=${encodeURIComponent(nodeId)}`)
+    // The server files uploads by node id with the type taken off the front, so it needs the type
+    const nodeType = getNode(nodeId)?.type ?? '';
+    fetch(`${API_URL}/saved-upload?nodeId=${encodeURIComponent(nodeId)}&nodeType=${encodeURIComponent(nodeType)}`)
       .then((res) => (res.ok ? res.json() : { files: [] }))
       .then((body) => updateNodeData(nodeId, { serverFile: body.files?.[0] ?? null }))
       .catch(() => {});
-  }, [folder, value?.count, serverFile, nodeId, updateNodeData]);
+  }, [folder, value?.count, serverFile, nodeId, updateNodeData, getNode]);
   const pickerProps = folder ? { webkitdirectory: '', directory: '' } : { accept: param.accept };
   const label = folder
     ? value?.count ? 'Change folder' : 'Upload folder (optional)'
@@ -81,6 +84,35 @@ function FileField({ nodeId, param, value, serverFile }) {
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * A Variable's column picker: a tick box for every column in its file, all ticked by default.
+ * The column names come from the node's last run, since only the server reads the file. The
+ * value is '' (every column) or a JSON list of the ticked ones, in the file's order.
+ */
+function ColumnsField({ id, value, columns, onChange }) {
+  if (!columns?.length) return <p className="gf-hint">Run this step once to list the file's columns.</p>;
+  const kept = keptColumns(value);
+  const ticked = new Set(kept.length ? kept : columns);
+  const toggle = (name) => {
+    const next = columns.filter((c) => (c === name ? !ticked.has(c) : ticked.has(c)));
+    onChange(next.length === columns.length || next.length === 0 ? '' : JSON.stringify(next));
+  };
+  return (
+    <div id={id} className="gf-columns nodrag nowheel" role="group">
+      <label className="gf-toggle">
+        <input type="checkbox" checked={ticked.size === columns.length} onChange={() => onChange('')} />
+        All columns
+      </label>
+      {columns.map((c) => (
+        <label key={c} className="gf-toggle">
+          <input type="checkbox" checked={ticked.has(c)} onChange={() => toggle(c)} />
+          <span className="gf-mono">{c}</span>
+        </label>
+      ))}
     </div>
   );
 }
@@ -187,6 +219,9 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
           case 'folder':
           case 'file':
             control = <FileField nodeId={nodeId} param={param} value={value} serverFile={data.serverFile} />;
+            break;
+          case 'columns':
+            control = <ColumnsField id={id} value={value} columns={data.result?.allColumns} onChange={set} />;
             break;
           case 'colormap':
             control = <ColormapPicker id={id} value={value} reverse={Boolean(data.reverse)} onChange={set} />;

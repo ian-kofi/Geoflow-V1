@@ -8,9 +8,11 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { API_URL } from '../config.js';
 import { NODE_TYPES } from '../nodes/registry.js';
+import { keptColumns } from '../nodes/spatialNodes.js';
 
 /** A setting's value in words: the option's label for a list, Yes or No for a toggle. */
 function settingText(param, value) {
+  if (param.type === 'columns') return keptColumns(value).join(', ') || 'All columns';
   if (value === undefined || value === null || value === '') return 'not set';
   if (param.options) return param.options.find(([v]) => String(v) === String(value))?.[1] ?? String(value);
   if (param.type === 'toggle') return value ? 'Yes' : 'No';
@@ -67,7 +69,7 @@ function DataTable({ table }) {
 
 /** The result's own file: a raster or vector to read on the server, or nothing to read. */
 function resultFile(r) {
-  return r?.rasterPath || r?.vectorPath || r?.layerGeojsonPath || r?.boundaryShpPath || null;
+  return r?.rasterPath || r?.vectorPath || r?.layerGeojsonPath || r?.boundaryShpPath || r?.dataframePath || null;
 }
 
 export default function OutputWindow({ node, nodes, edges, onClose }) {
@@ -178,7 +180,7 @@ export default function OutputWindow({ node, nodes, edges, onClose }) {
         {data && (
           <>
             <section className="gf-output__how">
-              <h3>What it made: {data.kind === 'raster' ? 'a raster' : 'vector data'}</h3>
+              <h3>What it made: {{ raster: 'a raster', vector: 'vector data', table: 'a table (DataFrame)' }[data.kind]}</h3>
               <dl className="gf-details">
                 {/* The step's own notes (like From and To, or what was kept) first, then what the file holds */}
                 {Object.entries({ ...(r.details ?? {}), ...data.summary }).map(([k, v]) => (

@@ -26,6 +26,7 @@ from . import hydrology, raster_ops, stac, terrain, vector_ops
 from .common import VECTOR_KEYS, Context, InputError
 from .raster_io import (MAX_PIXELS, Raster, align_to, category_colors, pixel_size_m, preview_like, raster_result,
                         read_raster, resolution_label)
+from .variables import variable
 from .vector_io import VECTOR_DIR, read_vector, vector_result
 from plotting import LAYER_COLORS
 
@@ -96,12 +97,7 @@ def stac_search(ctx: Context):
 
 def local_file(ctx: Context):
     """Your Own File: loads a raster (GeoTIFF and similar) or vector file (GeoJSON, shapefile and so on)."""
-    paths = list(ctx.uploads)
-    folder = os.path.join("uploads", ctx.tag) if ctx.tag else None
-    if not paths and folder and os.path.isdir(folder):
-        # No files sent this time (after the page is reloaded, for example), so use the ones
-        # this node uploaded before.
-        paths = [os.path.join(folder, f) for f in sorted(os.listdir(folder))]
+    paths = ctx.uploaded_files()
     if not paths:
         raise InputError("Choose a GeoTIFF, GeoJSON, GeoPackage, KML or zipped shapefile to load.")
 
@@ -797,4 +793,5 @@ HANDLERS = {
     "BufferNode": buffer,
     "DissolveNode": dissolve,
     "ReprojectNode": change_crs,
+    "VariableNode": variable,
 }

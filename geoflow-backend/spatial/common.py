@@ -45,6 +45,15 @@ class Context:
             return list(self.parents)
         return [p for p in self.parents if p.get("_input") == handle]
 
+    def uploaded_files(self):
+        """The files uploaded to this node, or, when none were sent this time (after the page is
+        reloaded or a workflow imported), the ones it uploaded before."""
+        import os
+        if self.uploads:
+            return list(self.uploads)
+        folder = os.path.join("uploads", self.tag) if self.tag else None
+        return [os.path.join(folder, f) for f in sorted(os.listdir(folder))] if folder and os.path.isdir(folder) else []
+
     def raster_input(self, handle=None, label="a raster"):
         """Reads the first raster connected (to `handle`, if given). Raises InputError if there isn't one."""
         from .raster_io import read_raster

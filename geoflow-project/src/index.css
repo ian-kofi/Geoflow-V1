@@ -33,6 +33,7 @@
   --kind-vector: #db2777;
   --kind-place: #64748b;
   --kind-image: #7c3aed;
+  --kind-table: #ea580c;
 
   color-scheme: light;
   font-family: var(--font);
@@ -69,6 +70,7 @@
   --kind-vector: #f472b6;
   --kind-place: #94a3b8;
   --kind-image: #a78bfa;
+  --kind-table: #fb923c;
 
   color-scheme: dark;
 }
@@ -974,6 +976,16 @@ kbd {
   stroke: var(--edge-color, var(--primary));
   stroke-width: 4;
   filter: drop-shadow(0 0 4px var(--edge-color, var(--primary)));
+}
+
+/* A Variable's column picker */
+.gf-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* The output window, opened from a node's output connector */
