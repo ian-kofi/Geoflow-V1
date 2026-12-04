@@ -1663,6 +1663,14 @@ kbd {
   background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 5px 3px repeat-x;
   pointer-events: none;
 }
+.gf-sash-dots--vertical {
+  width: 3px;
+  height: 15px;
+  background-repeat: repeat-y;
+  background-size: 3px 5px;
+}
+.gf-panel__width:hover .gf-sash-dots,
+.gf-panel__width:focus-visible .gf-sash-dots,
 .gf-console__height:hover .gf-sash-dots,
 .gf-console__height:focus-visible .gf-sash-dots {
   background-image: radial-gradient(circle, var(--primary-foreground) 1.2px, transparent 1.6px);
@@ -1721,6 +1729,9 @@ kbd {
   top: 0;
   bottom: 0;
   left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 6px;
   cursor: col-resize;
   z-index: 5;

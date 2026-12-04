@@ -80,7 +80,9 @@ export function WidthHandle({ width, onChange }) {
           onChange(clamp(width + step));
         }
       }}
-    />
+    >
+      <span className="gf-sash-dots gf-sash-dots--vertical" aria-hidden="true" />
+    </div>
   );
 }
 
