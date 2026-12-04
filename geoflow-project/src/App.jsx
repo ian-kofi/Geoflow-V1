@@ -164,32 +164,33 @@ function Editor() {
       setEdges((es) => [...es, ...built.edges]);
       setQuickMapOpen(false);
       setInspectorOpen(true);
-      setTab('node');
+      setReveal({ id: 'settings', n: Date.now() });
       setPendingRun({ outputId: built.outputId, nodeIds: added.map((n) => n.id) });
       log('info', `Making “${recipe.title}” for ${place.name}… (${recipe.time})`);
     },
     [getNodes, setNodes, setEdges, log],
   );
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [tab, setTab] = useState('node');
+  // Asks the right panel to open one of its windows (and scroll to it), like the Map for Show on map
+  const [reveal, setReveal] = useState(null);
   const [mapFocus, setMapFocus] = useState(null);
   const [mapExpanded, setMapExpanded] = useState(false);
   const [outputId, setOutputId] = useState(null);   // the node whose output window is open
-  const [mapNodeId, setMapNodeId] = useState(null); // the Interactive Map shown in the Map tab, or null for every result
+  const [mapNodeId, setMapNodeId] = useState(null); // the Interactive Map shown in the Map window, or null for every result
   const toggleMapExpanded = useCallback(() => setMapExpanded((e) => !e), []);
   // Shared with every node through UiContext
   const ui = useMemo(
     () => ({
       showOnMap: (bounds) => {
         setInspectorOpen(true);
-        setTab('map');
+        setReveal({ id: 'map', n: Date.now() });
         setMapFocus({ bounds, requestedAt: Date.now() });
       },
       openOutput: setOutputId,
-      // Shows an Interactive Map node's map, full size, in the Map tab
+      // Shows an Interactive Map node's map in the right panel's Map window
       openMap: (id) => {
         setInspectorOpen(true);
-        setTab('map');
+        setReveal({ id: 'map', n: Date.now() });
         setMapNodeId(id);
       },
     }),
@@ -529,10 +530,8 @@ function Editor() {
 
       {inspectorOpen && (
         <Inspector
-          tab={tab}
-          onTabChange={setTab}
+          reveal={reveal}
           selectedNode={selectedNode}
-          nodes={nodes}
           counts={counts}
           theme={theme}
           mapFocus={mapFocus}

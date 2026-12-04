@@ -11,6 +11,7 @@ import { useWorkflow } from '../workflow/WorkflowContext.jsx';
 import { downloadFile, exportJpeg, fileNameFromUrl, formatBounds, jpegOptions } from '../utils.js';
 import { useUi } from '../uiContext.js';
 import Legend, { formatValue } from './Legend.jsx';
+import PanelStack, { usePanelLayout, WidthHandle } from './PanelStack.jsx';
 
 // The map library is about 800 KB, so it's only loaded when a map is first opened.
 export const MapPreview = lazy(() => import('./MapPreview.jsx'));
@@ -99,15 +100,12 @@ function DetailRow({ label, children }) {
   );
 }
 
-/** Everything about the selected node: description, settings, result, downloads and details. */
-function NodeDetails({ node }) {
-  const { runNode, running, log } = useWorkflow();
-  const { showOnMap, openOutput, openMap } = useUi();
+/** The Settings window: the selected node's title, description, settings and run buttons. */
+function NodeSettings({ node }) {
+  const { runNode, running } = useWorkflow();
+  const { openOutput, openMap } = useUi();
   const def = NODE_TYPES[node.type];
   const category = CATEGORIES[def.category];
-  const r = node.data.result;
-  const imageUrl = r?.outputImageUrl;
-
   return (
     <div className="gf-inspector__content" style={{ '--accent': category.color }}>
       <div className="gf-inspector__head">
@@ -116,22 +114,11 @@ function NodeDetails({ node }) {
         </span>
         <div>
           <div className="gf-inspector__title">{def.label}</div>
-          <div className="gf-inspector__sub">
-            {category.label}
-          </div>
+          <div className="gf-inspector__sub">{category.label}</div>
         </div>
       </div>
       <p className="gf-inspector__desc">{def.description}</p>
-
-      {def.params.length > 0 && (
-        <section className="gf-card">
-          <h4 className="gf-card__title">
-            <Icon name="sliders" size={16} /> Settings
-          </h4>
-          <ParamFields nodeId={node.id} def={def} data={node.data} />
-        </section>
-      )}
-
+      {def.params.length > 0 && <ParamFields nodeId={node.id} def={def} data={node.data} />}
       <div className="gf-inspector__actions">
         <button type="button" className="gf-btn" disabled={running} onClick={() => runNode(node.id)}>
           <Icon name="play" size={16} /> Run node
@@ -149,128 +136,137 @@ function NodeDetails({ node }) {
           </button>
         )}
       </div>
-
       {node.data.error && (
         <div className="gf-alert">
           <Icon name="alert" size={16} />
           <span>{node.data.error}</span>
         </div>
       )}
+    </div>
+  );
+}
 
-      {imageUrl && (
-        <section className="gf-card">
-          <h4 className="gf-card__title">
-            <Icon name="image" size={16} /> Output
-          </h4>
-          <a className="gf-inspector__image" href={imageUrl} target="_blank" rel="noreferrer">
-            <img src={imageUrl} alt={`${def.label} output`} decoding="async" />
-          </a>
-          <div className="gf-inspector__actions">
-            <button
-              type="button"
-              className="gf-btn gf-btn--small"
-              onClick={() => exportJpeg(jpegOptions(node, def)).catch((err) => log('error', err.message))}
-              title="A finished map picture with a title, north arrow, scale bar and legend"
-            >
-              <Icon name="download" size={16} /> Download JPEG map
+/** A window's note when there's nothing for it to show yet. */
+const Waiting = ({ children }) => <p className="gf-hint gf-window__empty">{children}</p>;
+
+/** The Output window: the result's picture, its downloads and legend. */
+function NodeOutput({ node }) {
+  const { log } = useWorkflow();
+  const { showOnMap } = useUi();
+  const def = NODE_TYPES[node.type];
+  const r = node.data.result;
+  const imageUrl = r?.outputImageUrl;
+  if (!imageUrl) return <Waiting>{r ? 'This step makes no picture.' : 'Run this step to see its output.'}</Waiting>;
+  return (
+    <div className="gf-inspector__content">
+      <a className="gf-inspector__image" href={imageUrl} target="_blank" rel="noreferrer">
+        <img src={imageUrl} alt={`${def.label} output`} decoding="async" />
+      </a>
+      <div className="gf-inspector__actions">
+        <button
+          type="button"
+          className="gf-btn gf-btn--small"
+          onClick={() => exportJpeg(jpegOptions(node, def)).catch((err) => log('error', err.message))}
+          title="A finished map picture with a title, north arrow, scale bar and legend"
+        >
+          <Icon name="download" size={16} /> Download JPEG map
+        </button>
+        <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(imageUrl)} title="Just the picture, without the title or legend">
+          <Icon name="download" size={16} /> Picture only
+        </button>
+        <a className="gf-btn gf-btn--ghost gf-btn--small" href={imageUrl} target="_blank" rel="noreferrer">
+          <Icon name="external" size={16} /> Open
+        </a>
+        {(r.satelliteBounds || r.rasterBounds || r.vectorBounds || r.boundaryBounds) && (
+          <button
+            type="button"
+            className="gf-btn gf-btn--ghost gf-btn--small"
+            onClick={() => showOnMap(r.satelliteBounds || r.rasterBounds || r.vectorBounds || r.boundaryBounds)}
+          >
+            <Icon name="map" size={16} /> {r.satelliteBounds ? 'Explore imagery on map' : 'View on map'}
+          </button>
+        )}
+      </div>
+      {r.legend && <Legend legend={r.legend} />}
+    </div>
+  );
+}
+
+/** The Analysis window: statistics, the node's details and its data downloads. */
+function NodeAnalysis({ node }) {
+  const r = node.data.result;
+  if (!(r && (r.stats || r.details || r.rasterUrl || r.vectorGeoJsonUrl))) {
+    return <Waiting>{r ? 'This step has no figures to show.' : 'Run this step to see its figures.'}</Waiting>;
+  }
+  return (
+    <div className="gf-inspector__content">
+      {r.stats && <Stats stats={r.stats} />}
+      {r.details && (
+        <dl className="gf-details">
+          {Object.entries(r.details).map(([label, value]) => (
+            <DetailRow key={label} label={label}>
+              {value}
+            </DetailRow>
+          ))}
+        </dl>
+      )}
+      <div className="gf-inspector__actions">
+        {r.rasterUrl && (
+          <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.rasterUrl)}>
+            <Icon name="download" size={16} /> GeoTIFF
+          </button>
+        )}
+        {r.vectorGeoJsonUrl && (
+          <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.vectorGeoJsonUrl)}>
+            <Icon name="download" size={16} /> GeoJSON
+          </button>
+        )}
+        {r.exportUrl && (
+          <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.exportUrl)}>
+            <Icon name="download" size={16} /> GeoPackage ({r.details?.To?.match(/EPSG:\d+/)?.[0] ?? 'new system'})
+          </button>
+        )}
+        {r.tableUrl && (
+          <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.tableUrl)}>
+            <Icon name="download" size={16} /> CSV table
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The Result window: where the result is, its files and the raw response. */
+function NodeResult({ node }) {
+  const r = node.data.result;
+  if (!r) return <Waiting>Run this step to see its result.</Waiting>;
+  return (
+    <div className="gf-inspector__content">
+      <dl className="gf-details">
+        {r.location && <DetailRow label="Location">{r.location}</DetailRow>}
+        {r.boundaryBounds && <DetailRow label="Extent">{formatBounds(r.boundaryBounds)}</DetailRow>}
+        {r.satelliteBounds && <DetailRow label="Imagery extent">{formatBounds(r.satelliteBounds)}</DetailRow>}
+        {r.layerType && <DetailRow label="Layer">{r.layerType}</DetailRow>}
+        {node.data.elapsed != null && <DetailRow label="Run time">{node.data.elapsed.toFixed(1)}s</DetailRow>}
+        {r.boundaryGeoJsonUrl && !r.vectorGeoJsonUrl && (
+          <DetailRow label="Boundary">
+            <button type="button" className="gf-link" onClick={() => downloadFile(r.boundaryGeoJsonUrl)}>
+              {fileNameFromUrl(r.boundaryGeoJsonUrl)}
             </button>
-            <button
-              type="button"
-              className="gf-btn gf-btn--ghost gf-btn--small"
-              onClick={() => downloadFile(imageUrl)}
-              title="Just the picture, without the title or legend"
-            >
-              <Icon name="download" size={16} /> Picture only
+          </DetailRow>
+        )}
+        {r.layerGeoJsonUrl && (
+          <DetailRow label="GeoJSON">
+            <button type="button" className="gf-link" onClick={() => downloadFile(r.layerGeoJsonUrl)}>
+              {fileNameFromUrl(r.layerGeoJsonUrl)}
             </button>
-            <a className="gf-btn gf-btn--ghost gf-btn--small" href={imageUrl} target="_blank" rel="noreferrer">
-              <Icon name="external" size={16} /> Open
-            </a>
-            {(r.satelliteBounds || r.rasterBounds || r.vectorBounds || r.boundaryBounds) && (
-              <button
-                type="button"
-                className="gf-btn gf-btn--ghost gf-btn--small"
-                onClick={() => showOnMap(r.satelliteBounds || r.rasterBounds || r.vectorBounds || r.boundaryBounds)}
-              >
-                <Icon name="map" size={16} /> {r.satelliteBounds ? 'Explore imagery on map' : 'View on map'}
-              </button>
-            )}
-          </div>
-          {r.legend && <Legend legend={r.legend} />}
-        </section>
-      )}
-
-      {r && (r.stats || r.details || r.rasterUrl || r.vectorGeoJsonUrl) && (
-        <section className="gf-card">
-          <h4 className="gf-card__title">
-            <Icon name="table" size={16} /> Analysis
-          </h4>
-          {r.stats && <Stats stats={r.stats} />}
-          {r.details && (
-            <dl className="gf-details">
-              {Object.entries(r.details).map(([label, value]) => (
-                <DetailRow key={label} label={label}>
-                  {value}
-                </DetailRow>
-              ))}
-            </dl>
-          )}
-          <div className="gf-inspector__actions">
-            {r.rasterUrl && (
-              <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.rasterUrl)}>
-                <Icon name="download" size={16} /> GeoTIFF
-              </button>
-            )}
-            {r.vectorGeoJsonUrl && (
-              <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.vectorGeoJsonUrl)}>
-                <Icon name="download" size={16} /> GeoJSON
-              </button>
-            )}
-            {r.exportUrl && (
-              <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.exportUrl)}>
-                <Icon name="download" size={16} /> GeoPackage ({r.details?.To?.match(/EPSG:\d+/)?.[0] ?? 'new system'})
-              </button>
-            )}
-            {r.tableUrl && (
-              <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(r.tableUrl)}>
-                <Icon name="download" size={16} /> CSV table
-              </button>
-            )}
-          </div>
-        </section>
-      )}
-
-      {r && (
-        <section className="gf-card">
-          <h4 className="gf-card__title">
-            <Icon name="map" size={16} /> Result
-          </h4>
-          <dl className="gf-details">
-            {r.location && <DetailRow label="Location">{r.location}</DetailRow>}
-            {r.boundaryBounds && <DetailRow label="Extent">{formatBounds(r.boundaryBounds)}</DetailRow>}
-            {r.satelliteBounds && <DetailRow label="Imagery extent">{formatBounds(r.satelliteBounds)}</DetailRow>}
-            {r.layerType && <DetailRow label="Layer">{r.layerType}</DetailRow>}
-            {node.data.elapsed != null && <DetailRow label="Run time">{node.data.elapsed.toFixed(1)}s</DetailRow>}
-            {r.boundaryGeoJsonUrl && !r.vectorGeoJsonUrl && (
-              <DetailRow label="Boundary">
-                <button type="button" className="gf-link" onClick={() => downloadFile(r.boundaryGeoJsonUrl)}>
-                  {fileNameFromUrl(r.boundaryGeoJsonUrl)}
-                </button>
-              </DetailRow>
-            )}
-            {r.layerGeoJsonUrl && (
-              <DetailRow label="GeoJSON">
-                <button type="button" className="gf-link" onClick={() => downloadFile(r.layerGeoJsonUrl)}>
-                  {fileNameFromUrl(r.layerGeoJsonUrl)}
-                </button>
-              </DetailRow>
-            )}
-          </dl>
-          <details className="gf-raw">
-            <summary>Raw data</summary>
-            <pre className="gf-mono">{JSON.stringify(r, null, 2)}</pre>
-          </details>
-        </section>
-      )}
+          </DetailRow>
+        )}
+      </dl>
+      <details className="gf-raw">
+        <summary>Raw data</summary>
+        <pre className="gf-mono">{JSON.stringify(r, null, 2)}</pre>
+      </details>
     </div>
   );
 }
@@ -303,71 +299,69 @@ function EmptyState({ counts }) {
   );
 }
 
+/** The Map window: every result, or the opened Interactive Map. */
+function MapWindow({ theme, mapFocus, mapExpanded, onToggleMapExpanded, mapLayers, mapSettings, onShowAllResults }) {
+  if (mapExpanded) {
+    return (
+      <div className="gf-inspector__content gf-inspector__empty">
+        <Icon name="expand" size={24} />
+        <h3>The map is on the canvas</h3>
+        <p>It’s expanded over the node canvas. Your workflow is still there underneath.</p>
+        <button type="button" className="gf-btn gf-btn--ghost" onClick={onToggleMapExpanded}>
+          <Icon name="shrink" size={16} /> Move map back here
+        </button>
+      </div>
+    );
+  }
+  return (
+    <>
+      {mapSettings && (
+        <div className="gf-map__showing">
+          <Icon name="map" size={16} />
+          <span>
+            Showing <strong>{mapSettings.title}</strong>
+          </span>
+          <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={onShowAllResults}>
+            Show all results
+          </button>
+        </div>
+      )}
+      <Suspense fallback={<div className="gf-map gf-map--loading">Loading map…</div>}>
+        <MapPreview layers={mapLayers} settings={mapSettings} theme={theme} focus={mapFocus} onToggleExpand={onToggleMapExpanded} />
+      </Suspense>
+    </>
+  );
+}
+
 /**
- * The right hand panel with its two tabs. When the map has been expanded over the canvas, the
- * Map tab shows a note with a button to bring it back.
+ * The right hand panel: windows for the selected node's Settings, Output, Analysis and Result,
+ * and the Map, which can be resized, collapsed and rearranged (see PanelStack.jsx). `reveal`
+ * ({id, n}) opens one of them, for Show on map and Open map.
  */
-export default function Inspector({
-  tab,
-  onTabChange,
-  selectedNode,
-  nodes,
-  counts,
-  theme,
-  mapFocus,
-  mapExpanded,
-  onToggleMapExpanded,
-  mapLayers,
-  mapSettings,
-  onShowAllResults,
-  onClose,
-}) {
+export default function Inspector({ selectedNode, counts, reveal, onClose, ...map }) {
+  const [layout, setLayout, resetLayout] = usePanelLayout();
+  const node = selectedNode;
+  const pick = (content) => (node ? content : <Waiting>Select a node to see this.</Waiting>);
+  const windows = [
+    { id: 'settings', title: node ? NODE_TYPES[node.type].label : 'Inspector', icon: 'sliders', content: node ? <NodeSettings node={node} /> : <EmptyState counts={counts} /> },
+    { id: 'output', title: 'Output', icon: 'image', content: pick(node && <NodeOutput node={node} />) },
+    { id: 'analysis', title: 'Analysis', icon: 'table', content: pick(node && <NodeAnalysis node={node} />) },
+    { id: 'result', title: 'Result', icon: 'map', content: pick(node && <NodeResult node={node} />) },
+    { id: 'map', title: 'Map', icon: 'map', flush: true, content: <MapWindow {...map} /> },
+  ];
   return (
     <aside className="gf-inspector">
-      <div className="gf-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'node'} className={tab === 'node' ? 'is-active' : ''} onClick={() => onTabChange('node')}>
-          <Icon name="sliders" size={16} /> Inspector
+      <WidthHandle width={layout.width} onChange={(width) => setLayout((l) => ({ ...l, width }))} />
+      <div className="gf-panel__bar">
+        <span>Panel</span>
+        <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={resetLayout} title="Put the windows back as they were at first">
+          Reset layout
         </button>
-        <button type="button" role="tab" aria-selected={tab === 'map'} className={tab === 'map' ? 'is-active' : ''} onClick={() => onTabChange('map')}>
-          <Icon name="map" size={16} /> Map
-        </button>
-        <button type="button" className="gf-icon-btn gf-tabs__close" onClick={onClose} title="Close panel" aria-label="Close panel">
+        <button type="button" className="gf-icon-btn" onClick={onClose} title="Close panel" aria-label="Close panel">
           <Icon name="x" size={16} />
         </button>
       </div>
-      {tab === 'node' ? (
-        selectedNode ? (
-          <NodeDetails node={selectedNode} />
-        ) : (
-          <EmptyState counts={counts} />
-        )
-      ) : mapExpanded ? (
-        <div className="gf-inspector__content gf-inspector__empty">
-          <Icon name="expand" size={24} />
-          <h3>The map is on the canvas</h3>
-          <p>It’s expanded over the node canvas. Your workflow is still there underneath.</p>
-          <button type="button" className="gf-btn gf-btn--ghost" onClick={onToggleMapExpanded}>
-            <Icon name="shrink" size={16} /> Move map back here
-          </button>
-        </div>
-      ) : (
-        <>
-          {mapSettings && (
-            <div className="gf-map__showing">
-              <Icon name="map" size={16} />
-              <span>
-                Showing <strong>{mapSettings.title}</strong>
-              </span>
-              <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={onShowAllResults}>
-                Show all results
-              </button>
-            </div>
-          )}
-          <Suspense fallback={<div className="gf-map gf-map--loading">Loading map…</div>}>
-            <MapPreview layers={mapLayers} settings={mapSettings} theme={theme} focus={mapFocus} onToggleExpand={onToggleMapExpanded} />
-          </Suspense>
-        </>
-      )}
+      <PanelStack windows={windows} layout={layout} setLayout={setLayout} reveal={reveal} />
     </aside>
   );
 }

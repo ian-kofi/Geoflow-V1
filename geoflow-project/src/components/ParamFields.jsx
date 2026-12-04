@@ -132,7 +132,7 @@ function layerRank(node) {
  * each with show or hide, blend, opacity and buttons to move it. Inputs not placed yet (new
  * connections) go on top. The value is a JSON list of {id, visible, opacity, blend}, top first.
  */
-function LayerStackField({ id, nodeId, value, featureOpacity, onChange }) {
+function LayerStackField({ id, nodeId, value, featureOpacity, compact, onChange }) {
   const edges = useEdges();
   const nodes = useNodes();
   const inputs = edges
@@ -155,7 +155,7 @@ function LayerStackField({ id, nodeId, value, featureOpacity, onChange }) {
     save(next);
   };
   return (
-    <ol id={id} className="gf-stack nodrag nowheel">
+    <ol id={id} className={`gf-stack nodrag nowheel ${compact ? 'gf-stack--compact' : ''}`}>
       {rows.map((row, i) => {
         const node = nodes.find((x) => x.id === row.id);
         const def = NODE_TYPES[node.type];
@@ -165,10 +165,13 @@ function LayerStackField({ id, nodeId, value, featureOpacity, onChange }) {
               <input type="checkbox" checked={row.visible !== false} onChange={(e) => update(i, { visible: e.target.checked })} />
               <span>{def.label}</span>
             </label>
-            <select className="gf-input gf-select" value={row.blend ?? 'normal'} onChange={(e) => update(i, { blend: e.target.value })} aria-label={`${def.label} blend`}>
-              <option value="normal">Normal</option>
-              <option value="multiply">Multiply</option>
-            </select>
+            {/* On the node there's no room for the blend menu: it's in the panel's Settings window */}
+            {!compact && (
+              <select className="gf-input gf-select" value={row.blend ?? 'normal'} onChange={(e) => update(i, { blend: e.target.value })} aria-label={`${def.label} blend`}>
+                <option value="normal">Normal</option>
+                <option value="multiply">Multiply</option>
+              </select>
+            )}
             <input
               className="gf-input gf-mono"
               type="number"
@@ -196,8 +199,7 @@ function LayerStackField({ id, nodeId, value, featureOpacity, onChange }) {
 /** All of a node's settings that aren't hidden by its current choices. */
 export default function ParamFields({ nodeId, def, data, compact = false }) {
   const { updateParam, runNode, running } = useWorkflow();
-  // Big settings (like Combine Layers' layer stack) only show in the Inspector, so nodes stay small
-  const visible = def.params.filter((p) => !p.hidden?.(data) && !(compact && p.inspectorOnly));
+  const visible = def.params.filter((p) => !p.hidden?.(data));
   if (!visible.length) return null;
 
   return (
@@ -312,7 +314,7 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             );
             break;
           case 'layers':
-            control = <LayerStackField id={id} nodeId={nodeId} value={value} featureOpacity={data.alpha ?? 0.6} onChange={set} />;
+            control = <LayerStackField id={id} nodeId={nodeId} value={value} featureOpacity={data.alpha ?? 0.6} compact={compact} onChange={set} />;
             break;
           case 'columns':
             control = <ColumnsField id={id} value={value} columns={data.result?.allColumns} onChange={set} />;

@@ -109,7 +109,7 @@ button {
 .gf-app {
   --sidebar-w: 240px;
   display: grid;
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) 340px;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--inspector-w, 360px);
   height: 100vh;
   transition: grid-template-columns 150ms var(--ease);
 }
@@ -1102,6 +1102,14 @@ kbd {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+.gf-stack--compact li {
+  grid-template-columns: minmax(0, 1fr) 48px 10px 20px 20px;
+  padding: 2px 4px;
+  font-size: 12px;
+}
+.gf-stack--compact .gf-input {
+  padding: 0 4px;
+}
 .gf-stack li.is-hidden {
   opacity: 0.5;
 }
@@ -1562,36 +1570,140 @@ kbd {
 /* Inspector */
 
 .gf-inspector {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   border-left: 1px solid var(--border);
   background: var(--bg);
 }
-.gf-tabs {
+
+/* The right panel's windows (see PanelStack.jsx) */
+.gf-panel__width {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 5;
+}
+.gf-panel__width:hover,
+.gf-panel__width:focus-visible,
+.gf-window__resize:hover,
+.gf-window__resize:focus-visible {
+  background: var(--primary);
+  outline: none;
+}
+body.is-resizing,
+body.is-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+body.is-resizing-rows,
+body.is-resizing-rows * {
+  cursor: row-resize !important;
+  user-select: none;
+}
+/* While dragging, the app's column follows the pointer instead of easing */
+body.is-resizing .gf-app {
+  transition: none;
+}
+.gf-panel__bar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 8px 8px 0;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--faint);
+  font-size: 12px;
+}
+.gf-panel__bar span {
+  flex: 1;
+}
+.gf-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.gf-window {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  min-height: 0;
   border-bottom: 1px solid var(--border);
 }
-.gf-tabs button[role='tab'] {
-  display: inline-flex;
+.gf-window.is-open {
+  min-height: 112px;
+}
+.gf-window.is-dragging {
+  opacity: 0.5;
+}
+.gf-window__bar {
+  display: flex;
   align-items: center;
   gap: 4px;
-  padding: 8px 12px;
+  padding: 0 4px 0 0;
+  background: var(--panel);
+  cursor: grab;
+}
+.gf-window__toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
-  color: var(--muted);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
 }
-.gf-tabs button[role='tab'].is-active {
-  color: var(--text);
-  border-bottom-color: var(--primary);
+.gf-window__toggle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.gf-tabs__close {
-  margin-left: auto;
+.gf-window__toggle svg:first-child {
+  transform: rotate(-90deg);
+  transition: transform 150ms var(--ease);
+}
+.gf-window.is-open .gf-window__toggle svg:first-child {
+  transform: none;
+}
+.gf-window__moves {
+  display: flex;
+  opacity: 0;
+}
+.gf-window__bar:hover .gf-window__moves,
+.gf-window__bar:focus-within .gf-window__moves {
+  opacity: 1;
+}
+.gf-window__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 80px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gf-window__body.is-flush {
+  overflow: hidden;
+}
+.gf-window__empty {
+  margin: 0;
+  padding: 12px;
+}
+.gf-window__resize {
+  flex: 0 0 4px;
+  margin-top: -2px;
+  cursor: row-resize;
 }
 .gf-inspector__content {
   flex: 1;
@@ -1904,5 +2016,8 @@ kbd {
     width: min(340px, 100vw);
     z-index: 20;
     box-shadow: var(--shadow-float);
+  }
+  .gf-panel__width {
+    display: none;
   }
 }

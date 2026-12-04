@@ -196,7 +196,6 @@ export const NODE_TYPES = {
         key: 'layerStack',
         label: 'Layers',
         type: 'layers',
-        inspectorOnly: true,
         hint: 'Top of the list is drawn on top. Multiply darkens what is below instead of covering it, the usual way to lay a hillshade over colours.',
       },
     ],
