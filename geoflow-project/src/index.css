@@ -2118,10 +2118,10 @@ body.is-resizing .gf-app {
   display: flex;
   flex-direction: column;
   /* See-through, so the steps and connections under a note still show */
-  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  background: color-mix(in srgb, var(--paper) 85%, transparent);
   backdrop-filter: blur(2px);
   border: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
-  border-radius: 10px;
+  border-radius: 7px;
   box-shadow: var(--shadow-small);
   color: var(--note-ink);
 }
