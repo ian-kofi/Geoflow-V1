@@ -291,7 +291,8 @@ function Editor() {
       const kind = source && target && edgeKind(NODE_TYPES[source.type], source.data.result, NODE_TYPES[target.type], e.targetHandle);
       return {
         ...e,
-        type: 'straight',   // straight lines rather than curves, for saved connections too
+        type: 'smoothstep',   // right-angled lines with rounded corners, for saved connections too
+        pathOptions: { borderRadius: 8 },
         animated: target?.data.status === 'running',
         // A variable rather than a stroke, so the selected style below can still change the line
         style: kind ? { '--edge-color': `var(--kind-${kind})` } : undefined,
@@ -452,7 +453,7 @@ function Editor() {
             onNodesDelete={onNodesDelete}
             onBeforeDelete={onBeforeDelete}
             isValidConnection={isValidConnection}
-            connectionLineType={ConnectionLineType.Straight}
+            connectionLineType={ConnectionLineType.SmoothStep}
             onDrop={onDrop}
             onDragOver={onDragOver}
             colorMode={theme}
