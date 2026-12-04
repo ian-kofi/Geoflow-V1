@@ -133,8 +133,10 @@ export const SPATIAL_NODE_TYPES = {
     category: 'output',
     icon: 'table',
     hasOutput: false,
+    // Resizable like Image Output, so the chart can be made as big as needed on the canvas
+    resizable: { width: 360, height: 560, minWidth: 260, minHeight: 340 },
     description:
-      'Draws a scatter plot or a histogram from a table (a Variable) or the attributes of vector data, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. Pick the columns for each axis.',
+      'Draws a scatter plot or a histogram from a table (a Variable) or the attributes of vector data, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. Pick the columns for each axis. Drag its corners to resize.',
     defaults: { chartType: 'scatter', xColumn: '', yColumn: '', bins: 20, chartTitle: '' },
     params: [
       { key: 'chartType', label: 'Chart', type: 'segmented', options: [['scatter', 'Scatter'], ['histogram', 'Histogram']] },

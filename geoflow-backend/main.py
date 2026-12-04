@@ -595,14 +595,14 @@ async def _run_node(request: Request):
             elif not output_url:
                 raise NodeError("Nothing to turn into a picture. Connect a Country Drawing node.")
 
-        # Final Map: shows the picture of whatever is connected to it. Nothing new is made here.
+        # Image Output: shows the picture of whatever is connected to it. Nothing new is made here.
         elif node_type == "OutputImageNode":
             source = next((p for p in parent_outputs if p.get("outputImageUrl")), None)
             if not source:
                 raise NodeError("No image to display. Connect a node that makes an image.")
             output_url = source["outputImageUrl"]
             if source.get("legend"):
-                spatial_outputs["legend"] = source["legend"]   # so the final map shows the same legend
+                spatial_outputs["legend"] = source["legend"]   # so the image output shows the same legend
             # Where the picture sits on the Earth, so the JPEG export can draw a scale bar.
             image_bounds = source.get("rasterBounds") or source.get("satelliteBounds") or source.get("imageBounds")
             if image_bounds:

@@ -26,7 +26,7 @@ Settings are sent to the backend as form fields named by their **Key**.
 - Analyse images: [Combine Factors](#combine-factors), [Raster Calculator](#raster-calculator), [Vegetation and Water Index](#vegetation-and-water-index), [Group into Classes](#group-into-classes), [Change Resolution](#change-resolution), [Change Coordinate System](#change-coordinate-system), [Cut with Outline](#cut-with-outline), [Average per Area](#average-per-area)
 - Shape tools: [Zone Around (Buffer)](#zone-around-buffer), [Distance to Features](#distance-to-features), [Merge Shapes](#merge-shapes)
 - Style and combine: [Drawing to Picture](#drawing-to-picture), [Combine Layers](#combine-layers), [Colour Map](#colour-map)
-- Result: [Final Map](#final-map), [Interactive Map](#interactive-map), [Chart](#chart)
+- Result: [Image Output](#image-output), [Interactive Map](#interactive-map), [Chart](#chart)
 
 ## Start here
 
@@ -648,7 +648,7 @@ Turns a drawing (SVG) into a picture (PNG) at the chosen quality. GIS term: rast
 |---|---|---|---|
 | Picture quality<br>*Print quality (300 DPI) is right for most documents.* | `dpi` | `72` Screen<br>`150` Good<br>`300` Print<br>`600` Best | `300` |
 
-**Example**: In the **Country to PNG** template: Country Drawing → **Drawing to Picture** → Final Map.
+**Example**: In the **Country to PNG** template: Country Drawing → **Drawing to Picture** → Image Output.
 
 ### Combine Layers
 
@@ -670,7 +670,7 @@ Puts an outline, a satellite photo or analysis result, and map features such as 
 |---|---|---|---|
 | Layers<br>*Top of the list is drawn on top. Multiply darkens what is below instead of covering it, the usual way to lay a hillshade over colours.* | `layerStack` | The layer stack as a JSON list, top first: `[{"id": "<node id>", "visible": true, "opacity": 0.55, "blend": "normal" or "multiply"}]`. Empty means the usual order |  |
 
-**Example**: In the **Slope stability** template: Outline + Group into Classes → **Combine Layers** → Final Map.
+**Example**: In the **Slope stability** template: Outline + Group into Classes → **Combine Layers** → Image Output.
 
 ### Colour Map
 
@@ -702,7 +702,7 @@ Changes the colours of an image result, like green to brown "terrain" colours fo
 
 ## Result
 
-### Final Map
+### Image Output
 
 Type `OutputImageNode`
 
@@ -722,7 +722,7 @@ Shows your finished map. Download it as a JPEG with a title and legend. Drag its
 |---|---|---|---|
 | Map title<br>*Used by the browser for the JPEG download. The analysis doesn't use it.* | `title` | Text, for example `Steep slopes in Akosombo` |  |
 
-**Example**: In the **Slope stability** template: Combine Layers → **Final Map**.
+**Example**: In the **Slope stability** template: Combine Layers → **Image Output**.
 
 ### Interactive Map
 
@@ -756,7 +756,7 @@ A live map of everything connected to it: move around, switch layers on and off,
 
 Type `ChartNode`
 
-Draws a scatter plot or a histogram from a table (a Variable) or the attributes of vector data, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. Pick the columns for each axis.
+Draws a scatter plot or a histogram from a table (a Variable) or the attributes of vector data, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. Pick the columns for each axis. Drag its corners to resize.
 
 **Inputs**
 

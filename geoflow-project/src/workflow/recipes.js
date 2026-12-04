@@ -1,7 +1,7 @@
 /**
  * The choices in the Make a map assistant (Satellite photo, Hills and valleys, Flood risk and
  * so on). Each `build` makes an ordinary workflow for the picked place, so people can open it
- * up, see how it works and change it. The assistant then runs its Final Map node.
+ * up, see how it works and change it. The assistant then runs its Image Output node.
  *
  * Each recipe has a title, a description and a rough time shown in the dialog, and an icon
  * name from components/Icon.jsx.
@@ -40,7 +40,7 @@ function start(place, detail = 0) {
 }
 
 /**
- * How every recipe ends: a Final Map node after `last`, with the map's title. Final Map only
+ * How every recipe ends: an Image Output node after `last`, with the map's title. Image Output only
  * shows finished pictures, so a result that isn't one goes through Combine Layers first, drawn
  * over the outline with its legend.
  */

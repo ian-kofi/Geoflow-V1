@@ -60,7 +60,7 @@ export async function exportJpeg({ imageUrl, title, subtitle = '', legend = null
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 }
 
-/** What to send to exportJpeg for a node. A title typed into a Final Map node is used if there is one. */
+/** What to send to exportJpeg for a node. A title typed into an Image Output node is used if there is one. */
 export function jpegOptions(node, def) {
   const r = node.data.result ?? {};
   return {

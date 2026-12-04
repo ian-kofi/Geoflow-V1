@@ -206,7 +206,7 @@ export const NODE_TYPES = {
   },
   OutputImageNode: {
     accepts: ['image'], // only finished pictures: Combine Layers, Satellite Photo or Drawing to Picture
-    label: 'Final Map',
+    label: 'Image Output',
     category: 'output',
     icon: 'image',
     hasOutput: false,
@@ -267,7 +267,7 @@ export function makeNodeId(type) {
 /** A new node of the given type at `position`, with its default settings plus any in `data`. */
 /**
  * The node collapsed or expanded. Collapsing isn't a setting, so it doesn't mark the node out of
- * date. A resizable node (Final Map) drops its fixed height while collapsed, or its connector
+ * date. A resizable node (Image Output, Chart) drops its fixed height while collapsed, or its connector
  * would stay where the middle of the full node was, and gets that height back when expanded.
  */
 export function setCollapsed(node, collapsed) {

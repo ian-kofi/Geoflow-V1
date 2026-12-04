@@ -51,14 +51,14 @@ function Timer({ since }) {
 }
 
 /** The result's picture, which opens full size in a new tab when clicked. It fades in once loaded. */
-function Preview({ type, result }) {
+function Preview({ large, result }) {
   const [loaded, setLoaded] = useState(false);
   const url = result?.outputImageUrl;
   useEffect(() => setLoaded(false), [url]);
   if (!url) return null;
   return (
     <a
-      className={`gf-preview nodrag ${type === 'OutputImageNode' ? 'gf-preview--large' : ''} ${loaded ? 'is-loaded' : ''}`}
+      className={`gf-preview nodrag ${large ? 'gf-preview--large' : ''} ${loaded ? 'is-loaded' : ''}`}
       href={url}
       target="_blank"
       rel="noreferrer"
@@ -165,7 +165,7 @@ function GeoNode({ id, type, data, selected }) {
               </div>
             )}
 
-            <Preview type={type} result={result} />
+            <Preview large={Boolean(def.resizable)} result={result} />
             {result?.legend && <Legend legend={result.legend} compact />}
 
             {type === 'OutputImageNode' && !result?.outputImageUrl && (
