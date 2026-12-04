@@ -10,7 +10,10 @@
   --border: oklch(0.922 0 0);     /* sidebar-border */
   --border-strong: oklch(0.87 0 0); /* secondary */
   --chrome: oklch(0.975 0 0);     /* the windows around the canvas: sidebar, panel and console */
-  --divider: oklch(0.88 0 0);     /* the lines between those windows and the canvas */
+  --divider: oklch(0.88 0 0);     /* the edges of those windows and the canvas */
+  --frame: oklch(0.94 0 0);       /* behind the windows, showing in the gaps between them */
+  --pane-gap: 6px;
+  --pane-radius: 8px;
   --ring: oklch(0.708 0 0);
   --text: oklch(0.145 0 0);       /* foreground */
   --muted: oklch(0.556 0 0);      /* muted-foreground */
@@ -74,7 +77,8 @@
   --border: oklch(0.275 0 0);
   --border-strong: oklch(0.371 0 0);
   --chrome: oklch(0.17 0 0);
-  --divider: oklch(0.32 0 0);
+  --divider: oklch(0.3 0 0);
+  --frame: oklch(0.125 0 0);
   --ring: oklch(0.556 0 0);
   --text: oklch(0.985 0 0);
   --muted: oklch(0.708 0 0);
@@ -136,7 +140,10 @@ button {
   --sidebar-w: 240px;
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--inspector-w, 360px);
+  gap: var(--pane-gap);
   height: 100vh;
+  padding: var(--pane-gap);
+  background: var(--frame);
   transition: grid-template-columns 150ms var(--ease);
 }
 .gf-app.is-inspector-closed {
@@ -148,11 +155,24 @@ button {
 .gf-canvas {
   display: flex;
   flex-direction: column;
+  gap: var(--pane-gap);
   min-width: 0;
+  min-height: 0;
+}
+/* Each window is a rounded pane with its own edge, like VS Code's */
+.gf-canvas__flow,
+.gf-sidebar,
+.gf-inspector,
+.gf-console {
+  border: 1px solid var(--divider) !important;
+  border-radius: var(--pane-radius);
+  overflow: hidden;
 }
 .gf-canvas__flow {
+  position: relative;
   flex: 1;
   min-height: 0;
+  background: var(--bg);
 }
 
 /* Controls */
@@ -1676,7 +1696,7 @@ kbd {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -3px;
+  left: 0;
   width: 6px;
   cursor: col-resize;
   z-index: 5;
