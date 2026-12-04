@@ -215,9 +215,14 @@ def _target_grid(bounds, native_res):
     minx, miny, maxx, maxy = transform_bounds(CRS.from_epsg(4326), crs, west, south, east, north, densify_pts=21)
     res = float(native_res)
     if max(maxx - minx, maxy - miny) / res > MAX_SIDE:
-        res = max(maxx - minx, maxy - miny) / MAX_SIDE
-    width = max(1, math.ceil((maxx - minx) / res))
-    height = max(1, math.ceil((maxy - miny) / res))
+        # Bigger cells for big areas, a whole number of times the data's own size
+        res = native_res * math.ceil(max(maxx - minx, maxy - miny) / MAX_SIDE / native_res)
+    # Cell edges sit on fixed steps of the cell size, not at the area's corner, so two runs over
+    # different areas share their cells and give exactly the same value at the same spot.
+    minx, miny = math.floor(minx / res) * res, math.floor(miny / res) * res
+    maxx, maxy = math.ceil(maxx / res) * res, math.ceil(maxy / res) * res
+    width = max(1, round((maxx - minx) / res))
+    height = max(1, round((maxy - miny) / res))
     return crs, from_origin(minx, maxy, res, res), width, height, res
 
 
@@ -240,8 +245,11 @@ def _read(href, grid, resampling, default_nodata=0):
         open_kwargs = {"overview_level": level} if level is not None else {}
         with rasterio.open(href, **open_kwargs) as src:
             nodata = src.nodata if src.nodata is not None else default_nodata
+            # A near exact reprojection, so a cell gets the same value whatever the size of the
+            # area: GDAL's default approximation (1/8 cell) shifted values by up to a metre
+            # between areas. 0 itself isn't accepted.
             with WarpedVRT(src, crs=crs, transform=transform, width=width, height=height, resampling=resampling,
-                           src_nodata=nodata, nodata=np.nan, dtype="float32") as vrt:
+                           src_nodata=nodata, nodata=np.nan, dtype="float32", tolerance=0.001) as vrt:
                 return vrt.read(1)
 
 
