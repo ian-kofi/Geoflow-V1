@@ -1,41 +1,15 @@
-import { useEffect, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import Icon from './Icon.jsx';
-import { API_URL } from '../config.js';
 import { setCollapsed } from '../nodes/registry.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
 
-/** Whether the backend is reachable: 'checking', 'online' or 'offline'. Checked every 15 seconds. */
-function useBackendStatus() {
-  const [status, setStatus] = useState('checking');
-  useEffect(() => {
-    let cancelled = false;
-    const check = async () => {
-      try {
-        const res = await fetch(`${API_URL}/health`, { cache: 'no-store' });
-        if (!cancelled) setStatus(res.ok ? 'online' : 'offline');
-      } catch {
-        if (!cancelled) setStatus('offline');
-      }
-    };
-    check();
-    const t = setInterval(check, 15000);
-    return () => {
-      cancelled = true;
-      clearInterval(t);
-    };
-  }, []);
-  return status;
-}
-
 /**
  * The bar at the top of the canvas: Run (or Stop while running), run everything again, a
- * progress bar, collapse or expand all nodes, the backend status, light or dark mode, and
- * show or hide the right hand panel.
+ * progress bar, collapse or expand all nodes, add a sticky note, light or dark mode, and show
+ * or hide the right hand panel.
  */
-export default function Toolbar({ counts, inspectorOpen, onToggleInspector, theme, onToggleTheme }) {
+export default function Toolbar({ counts, inspectorOpen, onToggleInspector, theme, onToggleTheme, onAddNote }) {
   const { runAll, stop, running } = useWorkflow();
-  const backend = useBackendStatus();
   const { setNodes } = useReactFlow();
   const allCollapsed = counts.total > 0 && counts.collapsed === counts.total;
   const setAllCollapsed = (collapsed) => setNodes((nodes) => nodes.map((n) => setCollapsed(n, collapsed)));
@@ -97,10 +71,9 @@ export default function Toolbar({ counts, inspectorOpen, onToggleInspector, them
         <Icon name={allCollapsed ? 'expandAll' : 'collapseAll'} size={16} />
       </button>
 
-      <span className={`gf-backend gf-backend--${backend}`} title={`Backend: ${API_URL}`} aria-live="polite">
-        <span className="gf-status__dot" />
-        {backend === 'online' ? 'Backend online' : backend === 'offline' ? 'Backend offline' : 'Checking…'}
-      </span>
+      <button type="button" className="gf-icon-btn" onClick={onAddNote} title="Add a sticky note" aria-label="Add a sticky note">
+        <Icon name="note" size={16} />
+      </button>
 
       <button
         type="button"

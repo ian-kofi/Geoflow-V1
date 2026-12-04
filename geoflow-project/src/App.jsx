@@ -517,6 +517,7 @@ function Editor() {
                 onToggleInspector={() => setInspectorOpen((o) => !o)}
                 theme={theme}
                 onToggleTheme={toggleTheme}
+                onAddNote={() => addNode(NOTE_TYPE)}
               />
             </Panel>
             {nodes.length === 0 && !mapExpanded && (
