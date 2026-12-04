@@ -119,6 +119,7 @@ def variable(ctx):
         csv_path = os.path.join(TABLE_DIR, f"variable_{ctx.tag}.csv")
         data.to_csv(csv_path, index=False)
         return {"dataframePath": csv_path, "tablePath": csv_path, "allColumns": columns,
+                "columns": [str(c) for c in data.columns],   # the kept ones, for later nodes' column pickers
                 "details": {"Code": f"{name} = {call}", "Becomes": "DataFrame (a table)",
                             "Rows": f"{len(data):,}", "Columns": ", ".join(map(str, data.columns))}}
 

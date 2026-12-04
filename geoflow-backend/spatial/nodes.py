@@ -26,6 +26,7 @@ from . import hydrology, raster_ops, stac, terrain, vector_ops
 from .common import VECTOR_KEYS, Context, InputError
 from .raster_io import (MAX_PIXELS, Raster, align_to, category_colors, pixel_size_m, preview_like, raster_result,
                         read_raster, resolution_label)
+from .charts import chart
 from .variables import variable
 from .vector_io import VECTOR_DIR, read_vector, vector_result
 from plotting import LAYER_COLORS
@@ -795,4 +796,5 @@ HANDLERS = {
     "DissolveNode": dissolve,
     "ReprojectNode": change_crs,
     "VariableNode": variable,
+    "ChartNode": chart,
 }

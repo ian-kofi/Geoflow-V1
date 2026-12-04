@@ -236,6 +236,7 @@ export const NODE_TYPES = {
         key: 'colourColumn',
         label: 'Colour by',
         type: 'column',
+        noneLabel: 'None, one colour per layer',
         hint: 'Numbers get a colour scale from lowest to highest; text gets one colour per value (up to 12). Layers without this column keep their own colour, and features with no value are grey.',
       },
       { key: 'colormap', label: 'Colour map', type: 'colormap', hidden: (d) => !d.colourColumn },

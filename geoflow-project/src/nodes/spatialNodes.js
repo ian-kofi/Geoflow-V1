@@ -127,6 +127,31 @@ export const SPATIAL_NODE_TYPES = {
           ? d.collection === '3dep-seamless' ? 'Ground height, bare earth (DTM, 10 m)' : 'Surface height (DSM, 30 m)'
           : `${d.measure && d.measure !== 'bands' ? label(MEASURES, d.measure).split(' (')[0] : label(COLLECTIONS, d.collection).split(' ·')[0]} · ${d.startDate} to ${d.endDate}`,
   },
+  ChartNode: {
+    accepts: ['table', 'vector'],
+    label: 'Chart',
+    category: 'output',
+    icon: 'table',
+    hasOutput: false,
+    description:
+      'Draws a scatter plot or a histogram from a table (a Variable) or the attributes of vector data, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. Pick the columns for each axis.',
+    defaults: { chartType: 'scatter', xColumn: '', yColumn: '', bins: 20, chartTitle: '' },
+    params: [
+      { key: 'chartType', label: 'Chart', type: 'segmented', options: [['scatter', 'Scatter'], ['histogram', 'Histogram']] },
+      {
+        key: 'xColumn',
+        label: 'X axis',
+        type: 'column',
+        noneLabel: 'Choose a column',
+        hint: 'A number column. For a histogram, the column whose values are counted.',
+      },
+      { key: 'yColumn', label: 'Y axis', type: 'column', noneLabel: 'Choose a column', hidden: (d) => d.chartType === 'histogram' },
+      { key: 'bins', label: 'Number of bars', type: 'number', min: 2, max: 200, step: 1, hidden: (d) => d.chartType !== 'histogram' },
+      { key: 'chartTitle', label: 'Title', type: 'text', placeholder: 'Optional, made from the columns if empty' },
+    ],
+    summary: (d) =>
+      d.chartType === 'histogram' ? `Histogram of ${d.xColumn || '?'}` : `${d.yColumn || '?'} against ${d.xColumn || '?'}`,
+  },
   VariableNode: {
     produces: ['table', 'vector'],
     label: 'Variable',

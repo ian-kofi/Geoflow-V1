@@ -196,6 +196,29 @@ function LayerStackField({ id, nodeId, value, featureOpacity, compact, onChange 
   );
 }
 
+/**
+ * A pick of one column: from the node's own last run if it lists them (an Interactive Map's
+ * layers), otherwise straight from what's connected to it, so the list is there before the
+ * node first runs.
+ */
+function ColumnSelect({ id, nodeId, value, own, noneLabel, onChange }) {
+  const edges = useEdges();
+  const nodes = useNodes();
+  const fromInputs = edges.filter((e) => e.target === nodeId).flatMap((e) => nodes.find((n) => n.id === e.source)?.data.result?.columns ?? []);
+  const columns = own?.length ? own : [...new Set(fromInputs)];
+  if (!columns.length) return <p className="gf-hint">Connect data and run it, to list its columns.</p>;
+  return (
+    <select id={id} className="gf-input gf-select nodrag nowheel" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{noneLabel ?? 'None'}</option>
+      {columns.map((c) => (
+        <option key={c} value={c}>
+          {c}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** All of a node's settings that aren't hidden by its current choices. */
 export default function ParamFields({ nodeId, def, data, compact = false }) {
   const { updateParam, runNode, running } = useWorkflow();
@@ -300,18 +323,7 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             control = <FileField nodeId={nodeId} param={param} value={value} serverFile={data.serverFile} />;
             break;
           case 'column':
-            control = data.result?.allColumns?.length ? (
-              <select id={id} className="gf-input gf-select nodrag nowheel" value={value ?? ''} onChange={(e) => set(e.target.value)}>
-                <option value="">None, one colour per layer</option>
-                {data.result.allColumns.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <p className="gf-hint">Run this step once to list the columns it can use.</p>
-            );
+            control = <ColumnSelect id={id} nodeId={nodeId} value={value} own={data.result?.allColumns} noneLabel={param.noneLabel} onChange={set} />;
             break;
           case 'layers':
             control = <LayerStackField id={id} nodeId={nodeId} value={value} featureOpacity={data.alpha ?? 0.6} compact={compact} onChange={set} />;
