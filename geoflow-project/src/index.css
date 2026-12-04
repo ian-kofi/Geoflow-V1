@@ -34,6 +34,12 @@
   --kind-place: #64748b;
   --kind-image: #7c3aed;
   --kind-table: #ea580c;
+  /* Sticky notes: a paper colour, its edge and its ink */
+  --note-yellow: #fef6c8; --note-yellow-edge: #e0b100;
+  --note-green: #dcf5e3; --note-green-edge: #3fa564;
+  --note-blue: #dfeafd; --note-blue-edge: #4a7fe0;
+  --note-pink: #fbe3ef; --note-pink-edge: #d6559a;
+  --note-ink: #2b2b2b;
 
   color-scheme: light;
   font-family: var(--font);
@@ -71,6 +77,11 @@
   --kind-place: #94a3b8;
   --kind-image: #a78bfa;
   --kind-table: #fb923c;
+  --note-yellow: #3a3418; --note-yellow-edge: #d9b52c;
+  --note-green: #1b3324; --note-green-edge: #4cbf78;
+  --note-blue: #1b2a42; --note-blue-edge: #6b9cf0;
+  --note-pink: #3a1f2d; --note-pink-edge: #e07ab0;
+  --note-ink: #ededed;
 
   color-scheme: dark;
 }
@@ -2036,3 +2047,79 @@ body.is-resizing .gf-app {
     display: none;
   }
 }
+
+/* Sticky notes: comments on the canvas, not steps */
+.gf-note {
+  --paper: var(--note-yellow);
+  --edge: var(--note-yellow-edge);
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--edge) 45%, transparent);
+  border-top: 3px solid var(--edge);
+  border-radius: 6px;
+  box-shadow: var(--shadow-small);
+  color: var(--note-ink);
+}
+.gf-note--green { --paper: var(--note-green); --edge: var(--note-green-edge); }
+.gf-note--blue { --paper: var(--note-blue); --edge: var(--note-blue-edge); }
+.gf-note--pink { --paper: var(--note-pink); --edge: var(--note-pink-edge); }
+.react-flow__node.selected > .gf-note { box-shadow: 0 0 0 2px var(--edge), var(--shadow-float); }
+.gf-note__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 4px 2px 8px;
+  cursor: grab;
+}
+.gf-note__colors { display: flex; gap: 4px; opacity: 0; transition: opacity 120ms var(--ease); }
+.gf-note:hover .gf-note__colors,
+.gf-note:focus-within .gf-note__colors,
+.react-flow__node.selected .gf-note__colors { opacity: 1; }
+.gf-note__swatch {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  cursor: pointer;
+}
+.gf-note__swatch.is-active { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--edge); }
+.gf-note__delete {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--note-ink);
+  opacity: 0.55;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.gf-note__delete:hover,
+.gf-note__delete:focus-visible { opacity: 1; background: color-mix(in srgb, var(--edge) 20%, transparent); }
+.gf-note__swatch:focus-visible,
+.gf-note__delete:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.gf-note__text {
+  flex: 1;
+  min-height: 0;
+  margin: 0 8px 8px;
+  padding: 0;
+  border: 0;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: 13px/1.45 var(--font);
+  cursor: text;
+}
+.gf-note__text:focus { outline: none; }
+.gf-note__text::placeholder { color: inherit; opacity: 0.5; }
+.gf-note__resize { border-color: var(--edge) !important; }
+.gf-note__handle { width: 8px !important; height: 8px !important; background: var(--edge) !important; border: 1px solid var(--paper) !important; }
+@media (prefers-reduced-motion: reduce) { .gf-note__colors { transition: none; } }

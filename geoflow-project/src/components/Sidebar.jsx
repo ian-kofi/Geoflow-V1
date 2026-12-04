@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import Icon from './Icon.jsx';
+import { NOTE_TYPE } from '../nodes/StickyNote.jsx';
 import { CATEGORIES, NODE_TYPES } from '../nodes/registry.js';
 import { TEMPLATES } from '../workflow/templates.js';
 
@@ -78,6 +79,35 @@ export default function Sidebar({ collapsed, onToggleCollapsed, onMakeMap, onAdd
             ))}
           </section>
         ))}
+
+        <section className="gf-palette">
+          <h3 className="gf-section-title">
+            <span className="gf-dot" style={{ background: 'var(--note-yellow-edge)' }} />
+            Notes
+          </h3>
+          <button
+            type="button"
+            className="gf-palette__item"
+            style={{ '--accent': 'var(--note-yellow-edge)' }}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(DRAG_MIME, NOTE_TYPE);
+              e.dataTransfer.effectAllowed = 'move';
+            }}
+            onClick={() => onAdd(NOTE_TYPE)}
+            title={`Sticky Note: a comment on the canvas for later, like what a step is for or what to check next. It is saved with the workflow but never runs.
+
+Drag onto the canvas or click to add.`}
+            aria-label="Add a sticky note"
+          >
+            <span className="gf-palette__icon">
+              <Icon name="note" size={16} />
+            </span>
+            <span className="gf-palette__text">
+              <span className="gf-palette__label">Sticky Note</span>
+            </span>
+          </button>
+        </section>
 
         <section className="gf-palette gf-palette--templates">
           <h3 className="gf-section-title">

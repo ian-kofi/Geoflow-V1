@@ -20,6 +20,7 @@ import {
   useReactFlow,
 } from '@xyflow/react';
 import GeoNode from './nodes/GeoNode.jsx';
+import StickyNote, { createNote, NOTE_SIZE, NOTE_TYPE } from './nodes/StickyNote.jsx';
 import { createNode, NODE_TYPES } from './nodes/registry.js';
 import Sidebar, { DRAG_MIME } from './components/Sidebar.jsx';
 import Toolbar from './components/Toolbar.jsx';
@@ -42,7 +43,9 @@ import { keptColumns } from './nodes/spatialNodes.js';
 import { COLORMAPS } from './colormaps.js';
 
 // Every node type is drawn by the same component, GeoNode, which reads its look from the registry.
-const nodeTypes = Object.fromEntries(Object.keys(NODE_TYPES).map((type) => [type, GeoNode]));
+// Sticky notes are drawn by their own component and aren't steps.
+const nodeTypes = { ...Object.fromEntries(Object.keys(NODE_TYPES).map((type) => [type, GeoNode])), [NOTE_TYPE]: StickyNote };
+const isStep = (n) => Boolean(NODE_TYPES[n.type]);
 // The public demo is built with VITE_DEMO_NOTICE=1, which shows a note that the free server is
 // slower and less detailed.
 const DEMO_NOTICE = import.meta.env.VITE_DEMO_NOTICE === '1';
@@ -93,21 +96,33 @@ function upgradeSelectByLocation({ nodes = [], edges = [] }) {
  */
 function sanitize(workflow) {
   const { nodes = [], edges = [] } = upgradeSelectByLocation(normaliseWorkflow(workflow));
-  const valid = nodes.filter((n) => NODE_TYPES[n.type]);
+  const notes = nodes.filter((n) => n.type === NOTE_TYPE);
+  const valid = nodes.filter(isStep);
   const ids = new Set(valid.map((n) => n.id));
   const typeOf = new Map(valid.map((n) => [n.id, n.type]));
   const validEdges = edges.filter((e) => ids.has(e.source) && ids.has(e.target));
   return {
-    nodes: placeNodes(valid, validEdges).map(({ id, type, position, data, width, height }) => {
-      const { geoFiles, startedAt, ...rest } = data ?? {};
-      const status = TRANSIENT_STATUS.has(rest.status) ? (rest.result ? 'stale' : 'idle') : rest.status ?? 'idle';
-      const { resizable } = NODE_TYPES[type];
-      // Resizable nodes keep their size. Older saves without one get the default size.
-      const size = resizable
-        ? { width: width ?? resizable.width, ...(rest.collapsed ? {} : { height: height ?? resizable.height }) }
-        : {};
-      return { id, type, position, ...size, data: { ...NODE_TYPES[type].defaults, ...rest, status } };
-    }),
+    nodes: [
+      ...placeNodes(valid, validEdges).map(({ id, type, position, data, width, height }) => {
+        const { geoFiles, startedAt, ...rest } = data ?? {};
+        const status = TRANSIENT_STATUS.has(rest.status) ? (rest.result ? 'stale' : 'idle') : rest.status ?? 'idle';
+        const { resizable } = NODE_TYPES[type];
+        // Resizable nodes keep their size. Older saves without one get the default size.
+        const size = resizable
+          ? { width: width ?? resizable.width, ...(rest.collapsed ? {} : { height: height ?? resizable.height }) }
+          : {};
+        return { id, type, position, ...size, data: { ...NODE_TYPES[type].defaults, ...rest, status } };
+      }),
+      // A note only keeps its place, size, text and colour
+      ...notes.map(({ id, position, width, height, data }) => ({
+        id,
+        type: NOTE_TYPE,
+        position: position ?? { x: 0, y: 0 },
+        width: width ?? NOTE_SIZE.width,
+        height: height ?? NOTE_SIZE.height,
+        data: { text: String(data?.text ?? ''), color: data?.color ?? 'yellow' },
+      })),
+    ],
     edges: validEdges.map(({ id, source, target, targetHandle }) => {
       // Saved before this node type had named inputs, so connect it to the first one.
       const handle = targetHandle ?? NODE_TYPES[typeOf.get(target)].inputs?.[0]?.id;
@@ -271,7 +286,9 @@ function Editor() {
   // Totals for the toolbar's progress bar
   const counts = useMemo(() => {
     const c = { total: nodes.length, done: 0, error: 0, collapsed: 0 };
-    nodes.forEach((n) => {
+    const steps = nodes.filter(isStep);
+    c.total = steps.length;
+    steps.forEach((n) => {
       if (n.data.status === 'done') c.done += 1;
       if (n.data.status === 'error') c.error += 1;
       if (n.data.collapsed) c.collapsed += 1;
@@ -300,7 +317,7 @@ function Editor() {
     });
   }, [edges, edgeStateKey]);
 
-  const selectedNode = nodes.find((n) => n.selected);
+  const selectedNode = nodes.find((n) => n.selected && isStep(n));
 
   const isValidConnection = useCallback(
     (conn) => {
@@ -333,8 +350,15 @@ function Editor() {
   const onNodesDelete = useCallback((deleted) => deleted.forEach((n) => fileStore.delete(n.id)), []);
   // Deleting nodes (by button or the Delete key) asks first. Removing only a connection doesn't.
   const onBeforeDelete = useCallback(
-    async ({ nodes: going }) =>
-      !going.length || window.confirm(going.length === 1 ? 'Delete this node?' : `Delete ${going.length} nodes?`),
+    async ({ nodes: going }) => {
+      if (!going.length) return true;
+      const steps = going.filter(isStep).length;
+      const notes = going.length - steps;
+      const words = [steps && `${steps} node${steps === 1 ? '' : 's'}`, notes && `${notes} note${notes === 1 ? '' : 's'}`].filter(Boolean);
+      // An empty note goes without asking
+      if (!steps && going.every((n) => !n.data.text?.trim())) return true;
+      return window.confirm(going.length === 1 ? `Delete this ${steps ? 'node' : 'note'}?` : `Delete ${words.join(' and ')}?`);
+    },
     [],
   );
 
@@ -351,7 +375,7 @@ function Editor() {
         });
         pos = { x: center.x - 130 + (Math.random() - 0.5) * 60, y: center.y - 60 + (Math.random() - 0.5) * 60 };
       }
-      const node = { ...createNode(type, pos), selected: true };
+      const node = { ...(type === NOTE_TYPE ? createNote(pos) : createNode(type, pos)), selected: true };
       setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), node]);
     },
     [screenToFlowPosition, setNodes],
@@ -367,7 +391,7 @@ function Editor() {
     (e) => {
       e.preventDefault();
       const type = e.dataTransfer.getData(DRAG_MIME);
-      if (!NODE_TYPES[type]) return;
+      if (!NODE_TYPES[type] && type !== NOTE_TYPE) return;
       const pos = screenToFlowPosition({ x: e.clientX, y: e.clientY });
       addNode(type, { x: pos.x - 130, y: pos.y - 24 });
     },
@@ -405,7 +429,7 @@ function Editor() {
         const workflow = sanitize(parsed);
         if (!workflow.nodes.length) throw new Error('No nodes found');
         replaceWorkflow(workflow);
-        const skipped = (parsed.nodes ?? []).filter((n) => !NODE_TYPES[n.type] && n.type !== 'SpatialFilterNode');
+        const skipped = (parsed.nodes ?? []).filter((n) => !NODE_TYPES[n.type] && n.type !== 'SpatialFilterNode' && n.type !== NOTE_TYPE);
         const note = skipped.length ? ` Skipped ${skipped.length} of an unknown type: ${[...new Set(skipped.map((n) => n.type))].join(', ')}.` : '';
         log('info', `Imported ${workflow.nodes.length} nodes from ${file.name}.${note}`);
       } catch (err) {

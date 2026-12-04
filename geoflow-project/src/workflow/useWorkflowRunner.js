@@ -136,7 +136,7 @@ export function useWorkflowRunner() {
   const execute = useCallback(
     async (targetIds, { force = false } = {}) => {
       if (abortRef.current) return;
-      const nodes = getNodes();
+      const nodes = getNodes().filter((n) => NODE_TYPES[n.type]);   // sticky notes never run
       const edges = getEdges();
       const byId = new Map(nodes.map((n) => [n.id, n]));
       const ids = targetIds ? [...withAncestors(targetIds, edges)] : nodes.map((n) => n.id);

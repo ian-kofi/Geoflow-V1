@@ -273,7 +273,7 @@ export function makeNodeId(type) {
  * would stay where the middle of the full node was, and gets that height back when expanded.
  */
 export function setCollapsed(node, collapsed) {
-  if (Boolean(node.data.collapsed) === collapsed) return node;
+  if (!NODE_TYPES[node.type] || Boolean(node.data.collapsed) === collapsed) return node;   // a sticky note
   const { resizable } = NODE_TYPES[node.type];
   if (!resizable) return { ...node, data: { ...node.data, collapsed } };
   return collapsed

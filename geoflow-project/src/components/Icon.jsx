@@ -173,6 +173,7 @@ const PATHS = {
       <circle cx="12" cy="12" r="9" strokeDasharray="3 3" />
     </>
   ),
+  note: <path d="M15 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10zM15 21v-6h6M7 8h10M7 12h6" />,
   filter: <path d="M22 3H2l8 9.5V19l4 2v-8.5z" />,
   merge: (
     <>
