@@ -10,7 +10,7 @@
   --border: oklch(0.922 0 0);     /* sidebar-border */
   --border-strong: oklch(0.87 0 0); /* secondary */
   --frame: oklch(0.94 0 0);       /* behind the windows, showing in the gaps between them */
-  --pane-gap: 6px;
+  --pane-gap: 4px;
   --pane-radius: 5px;
   --ring: oklch(0.708 0 0);
   --text: oklch(0.145 0 0);       /* foreground */
@@ -1633,7 +1633,39 @@ kbd {
 }
 .gf-console__body {
   position: relative;
-  height: 172px;
+}
+/* The handle in the gap above the console. It covers the gap exactly, so the gap keeps its size. */
+.gf-console__height {
+  position: relative;
+  display: flex;
+  flex: 0 0 var(--pane-gap);
+  align-items: center;
+  justify-content: center;
+  margin: calc(-1 * var(--pane-gap)) 0;
+  cursor: row-resize;
+  z-index: 5;
+}
+.gf-console__height::before {
+  /* a taller grab area than the thin gap */
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.gf-console__height:hover,
+.gf-console__height:focus-visible {
+  background: var(--primary);
+  outline: none;
+}
+/* Three dots, like VS Code shows on a handle that can be dragged */
+.gf-sash-dots {
+  width: 15px;
+  height: 3px;
+  background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 5px 3px repeat-x;
+  pointer-events: none;
+}
+.gf-console__height:hover .gf-sash-dots,
+.gf-console__height:focus-visible .gf-sash-dots {
+  background-image: radial-gradient(circle, var(--primary-foreground) 1.2px, transparent 1.6px);
 }
 .gf-console__list {
   height: 100%;
