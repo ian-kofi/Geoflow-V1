@@ -3,7 +3,8 @@
  * middle row is the chosen value. Scroll or drag a wheel, click a row, or use the arrow keys
  * (Page Up and Page Down jump further, Home and End go to the ends).
  *
- * `value` and `onChange` use 'YYYY-MM-DD', like an ordinary date input.
+ * `value` and `onChange` use 'YYYY-MM-DD', like an ordinary date input. `min` and `max` (same form,
+ * optional) keep the date within a range: rows past them are dimmed, and picking one stops at the limit.
  */
 import { useEffect, useRef } from 'react';
 
@@ -36,7 +37,7 @@ function parse(value) {
 }
 
 /** One wheel: a list that snaps to rows, with the chosen row in the middle band. */
-function Wheel({ items, index, onPick, label, className }) {
+function Wheel({ items, index, onPick, label, className, isOut }) {
   const ref = useRef(null);
   const settle = useRef(null);
 
@@ -100,7 +101,7 @@ function Wheel({ items, index, onPick, label, className }) {
         {items.map((item, i) => (
           <div
             key={item}
-            className={`gf-wheel__item ${i === index ? 'is-chosen' : ''}`}
+            className={`gf-wheel__item ${i === index ? 'is-chosen' : ''} ${isOut(i) ? 'is-out' : ''}`}
             style={{ '--away': Math.min(Math.abs(i - index), 2) }}
             onClick={() => onPick(i)}
             aria-hidden="true"
@@ -113,14 +114,22 @@ function Wheel({ items, index, onPick, label, className }) {
   );
 }
 
-export default function DateWheel({ id, value, onChange, label = 'Date' }) {
+export default function DateWheel({ id, value, onChange, label = 'Date', min, max }) {
   const { year, month, day } = parse(value);
   const lastYear = Math.max(new Date().getFullYear(), year);
   const years = Array.from({ length: lastYear - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
   const days = Array.from({ length: daysIn(year, month) }, (_, i) => i + 1);
+  const low = /^\d{4}-\d{2}-\d{2}$/.test(min ?? '') ? min : null;
+  const high = /^\d{4}-\d{2}-\d{2}$/.test(max ?? '') ? max : null;
 
   // A day past the end of the new month moves back to its last day (31 May to June gives 30 June)
-  const set = (y, m, d) => onChange(`${y}-${pad(m + 1)}-${pad(Math.min(d, daysIn(y, m)))}`);
+  const dateOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(Math.min(d, daysIn(y, m)))}`;
+  const out = (date) => (low && date < low) || (high && date > high);
+  // A date past a limit stops at the limit
+  const set = (y, m, d) => {
+    const date = dateOf(y, m, d);
+    onChange(low && date < low ? low : high && date > high ? high : date);
+  };
 
   return (
     <div id={id} className="gf-wheel" role="group" aria-label={label}>
@@ -129,6 +138,7 @@ export default function DateWheel({ id, value, onChange, label = 'Date' }) {
         items={days}
         index={Math.min(day, days.length) - 1}
         onPick={(i) => set(year, month, i + 1)}
+        isOut={(i) => out(dateOf(year, month, i + 1))}
         label={`${label}: day`}
       />
       <Wheel
@@ -136,6 +146,7 @@ export default function DateWheel({ id, value, onChange, label = 'Date' }) {
         items={MONTHS}
         index={month}
         onPick={(i) => set(year, i, day)}
+        isOut={(i) => out(dateOf(year, i, day))}
         label={`${label}: month`}
       />
       <Wheel
@@ -143,6 +154,7 @@ export default function DateWheel({ id, value, onChange, label = 'Date' }) {
         items={years}
         index={Math.max(0, years.indexOf(year))}
         onPick={(i) => set(years[i], month, day)}
+        isOut={(i) => out(dateOf(years[i], month, day))}
         label={`${label}: year`}
       />
     </div>

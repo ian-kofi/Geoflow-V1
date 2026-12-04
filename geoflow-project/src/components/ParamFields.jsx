@@ -334,7 +334,14 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             break;
           case 'date':
             control = (
-              <DateWheel id={id} value={value} onChange={set} label={param.label} />
+              <DateWheel
+                id={id}
+                value={value}
+                onChange={set}
+                label={param.label}
+                min={param.notBefore ? data[param.notBefore] : undefined}
+                max={param.notAfter ? data[param.notAfter] : undefined}
+              />
             );
             break;
           case 'select':

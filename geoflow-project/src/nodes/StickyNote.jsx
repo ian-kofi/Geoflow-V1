@@ -13,7 +13,9 @@ import { cleanNoteHtml, NOTE_TEXT_SIZES, textToNoteHtml } from './noteHtml.js';
 
 export const NOTE_TYPE = 'StickyNote';
 export const NOTE_SIZE = { width: 220, height: 160 };
-export const NOTE_COLORS = ['yellow', 'green', 'blue', 'pink'];
+// Pastel papers. 'green' is shown as Mint; the stored names stay so older notes keep their colour.
+export const NOTE_COLORS = ['yellow', 'peach', 'pink', 'lavender', 'blue', 'green'];
+const COLOR_NAMES = { yellow: 'Yellow', peach: 'Peach', pink: 'Pink', lavender: 'Lavender', blue: 'Blue', green: 'Mint' };
 // A note is only dragged by its top bar, so the text can be selected with the mouse
 export const NOTE_DRAG_HANDLE = '.gf-note__bar';
 
@@ -28,7 +30,7 @@ const FORMATS = [
   ['underline', 'U', 'Underline (Ctrl+U)'],
   ['strikeThrough', 'S', 'Strikethrough'],
 ];
-const label = (c) => `${c[0].toUpperCase()}${c.slice(1)}`;
+const label = (c) => COLOR_NAMES[c];
 
 /** Which formats the text at the cursor has, so their buttons show as pressed. */
 function currentFormats() {

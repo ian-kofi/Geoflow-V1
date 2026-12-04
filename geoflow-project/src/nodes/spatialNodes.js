@@ -145,8 +145,9 @@ export const SPATIAL_NODE_TYPES = {
         hidden: isDem,
         hint: 'Keep "The photo itself" if you want to connect other analysis nodes to all the bands. Surface temperature is of the ground, not the air, and only Landsat can measure it.',
       },
-      { key: 'startDate', label: 'From', type: 'date', hidden: isDem },
-      { key: 'endDate', label: 'To', type: 'date', hidden: isDem },
+      // From can't be later than To, nor To earlier than From
+      { key: 'startDate', label: 'From', type: 'date', notAfter: 'endDate', hidden: isDem },
+      { key: 'endDate', label: 'To', type: 'date', notBefore: 'startDate', hidden: isDem },
       { key: 'maxCloud', label: 'Skip photos cloudier than', type: 'slider', min: 0, max: 100, step: 5, suffix: '%', hidden: isDem },
     ],
     summary: (d) =>

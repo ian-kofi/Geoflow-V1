@@ -45,11 +45,14 @@
   --kind-place: #64748b;
   --kind-image: #7c3aed;
   --kind-table: #ea580c;
-  /* Sticky notes: a paper colour, its edge and its ink */
-  --note-yellow: #fef6c8; --note-yellow-edge: #e0b100;
-  --note-green: #dcf5e3; --note-green-edge: #3fa564;
-  --note-blue: #dfeafd; --note-blue-edge: #4a7fe0;
-  --note-pink: #fbe3ef; --note-pink-edge: #d6559a;
+  /* Sticky notes: pastel papers, each with a slightly deeper edge, and dark ink. Paper notes
+     look the same in dark mode, like real ones on a dark desk. */
+  --note-yellow: #fff4bf; --note-yellow-edge: #ecd26a;
+  --note-peach: #ffe0cc; --note-peach-edge: #f2ad84;
+  --note-pink: #fddbe8; --note-pink-edge: #eea1bf;
+  --note-lavender: #e7defb; --note-lavender-edge: #b8a3ea;
+  --note-blue: #d8eafc; --note-blue-edge: #94bfea;
+  --note-green: #d6f2df; --note-green-edge: #8fd0a4;
   --note-ink: #2b2b2b;
 
   color-scheme: light;
@@ -90,11 +93,6 @@
   --kind-place: #94a3b8;
   --kind-image: #a78bfa;
   --kind-table: #fb923c;
-  --note-yellow: #3a3418; --note-yellow-edge: #d9b52c;
-  --note-green: #1b3324; --note-green-edge: #4cbf78;
-  --note-blue: #1b2a42; --note-blue-edge: #6b9cf0;
-  --note-pink: #3a1f2d; --note-pink-edge: #e07ab0;
-  --note-ink: #ededed;
 
   color-scheme: dark;
 }
@@ -2118,7 +2116,7 @@ body.is-resizing .gf-app {
   display: flex;
   flex-direction: column;
   /* See-through, so the steps and connections under a note still show */
-  background: color-mix(in srgb, var(--paper) 85%, transparent);
+  background: color-mix(in srgb, var(--paper) 93%, transparent);
   backdrop-filter: blur(2px);
   border: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
   border-radius: 7px;
@@ -2128,6 +2126,8 @@ body.is-resizing .gf-app {
 .gf-note--green { --paper: var(--note-green); --edge: var(--note-green-edge); }
 .gf-note--blue { --paper: var(--note-blue); --edge: var(--note-blue-edge); }
 .gf-note--pink { --paper: var(--note-pink); --edge: var(--note-pink-edge); }
+.gf-note--peach { --paper: var(--note-peach); --edge: var(--note-peach-edge); }
+.gf-note--lavender { --paper: var(--note-lavender); --edge: var(--note-lavender-edge); }
 .react-flow__node.selected > .gf-note { box-shadow: 0 0 0 2px var(--edge), var(--shadow-float); }
 .gf-note__bar {
   display: flex;
@@ -2289,3 +2289,5 @@ body.is-resizing .gf-app {
   font-variant-numeric: tabular-nums;
 }
 .gf-wheel__item.is-chosen { color: var(--text); font-weight: 600; }
+/* Rows that would take the date past its limit (From after To, for example) */
+.gf-wheel__item.is-out { opacity: 0.2; text-decoration: line-through; }
