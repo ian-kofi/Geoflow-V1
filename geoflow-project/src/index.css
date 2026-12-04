@@ -2120,9 +2120,8 @@ body.is-resizing .gf-app {
   /* See-through, so the steps and connections under a note still show */
   background: color-mix(in srgb, var(--paper) 72%, transparent);
   backdrop-filter: blur(2px);
-  border: 1px solid color-mix(in srgb, var(--edge) 45%, transparent);
-  border-top: 3px solid var(--edge);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
+  border-radius: 10px;
   box-shadow: var(--shadow-small);
   color: var(--note-ink);
 }
@@ -2133,11 +2132,15 @@ body.is-resizing .gf-app {
 .gf-note__bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
-  padding: 4px 4px 2px 8px;
+  min-height: 30px;
+  padding: 3px 4px 3px 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 35%, transparent);
   cursor: grab;
 }
+.gf-note__bar:active { cursor: grabbing; }
+.gf-note__grip { display: flex; color: var(--note-ink); opacity: 0.5; }
+.gf-note__colors { margin-left: auto; }
 .gf-note__colors { display: flex; gap: 4px; opacity: 0; transition: opacity 120ms var(--ease); }
 .gf-note:hover .gf-note__colors,
 .gf-note:focus-within .gf-note__colors,
@@ -2172,8 +2175,8 @@ body.is-resizing .gf-app {
 .gf-note__text {
   flex: 1;
   min-height: 0;
-  margin: 0 8px 8px;
-  padding: 0;
+  margin: 0;
+  padding: 10px 12px 12px;
   border: 0;
   resize: none;
   background: transparent;
@@ -2183,6 +2186,7 @@ body.is-resizing .gf-app {
 }
 .gf-note__text:focus { outline: none; }
 .gf-note__text::placeholder { color: inherit; opacity: 0.5; }
-.gf-note__resize { border-color: var(--edge) !important; }
-.gf-note__handle { width: 8px !important; height: 8px !important; background: var(--edge) !important; border: 1px solid var(--paper) !important; }
+/* The edges still resize; only the square frame is hidden, so the rounded selection ring shows */
+.gf-note__resize { border-color: transparent !important; }
+.gf-note__handle { width: 9px !important; height: 9px !important; border-radius: 50% !important; background: var(--edge) !important; border: 2px solid var(--bg) !important; }
 @media (prefers-reduced-motion: reduce) { .gf-note__colors { transition: none; } }

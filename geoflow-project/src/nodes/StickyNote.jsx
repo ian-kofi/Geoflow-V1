@@ -4,14 +4,17 @@
  * and exported with the workflow, and can be moved, resized, recoloured and deleted.
  */
 import { NodeResizer, useReactFlow } from '@xyflow/react';
+import Icon from '../components/Icon.jsx';
 
 export const NOTE_TYPE = 'StickyNote';
 export const NOTE_SIZE = { width: 220, height: 160 };
 export const NOTE_COLORS = ['yellow', 'green', 'blue', 'pink'];
+// A note is only dragged by its top bar, so the text can be selected with the mouse
+export const NOTE_DRAG_HANDLE = '.gf-note__bar';
 
 /** A new note at `position`. */
 export function createNote(position) {
-  return { id: `note_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: NOTE_TYPE, position, ...NOTE_SIZE, data: { text: '', color: 'yellow' } };
+  return { id: `note_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: NOTE_TYPE, position, ...NOTE_SIZE, dragHandle: NOTE_DRAG_HANDLE, data: { text: '', color: 'yellow' } };
 }
 
 export default function StickyNote({ id, data, selected }) {
@@ -20,9 +23,12 @@ export default function StickyNote({ id, data, selected }) {
   return (
     <div className={`gf-note gf-note--${color}`}>
       <NodeResizer isVisible={selected} minWidth={140} minHeight={90} lineClassName="gf-note__resize" handleClassName="gf-note__handle" />
-      {/* The top strip is where the note is dragged from */}
-      <div className="gf-note__bar">
-        <span className="gf-note__colors" role="group" aria-label="Note colour">
+      {/* The top bar is where the note is dragged from */}
+      <div className="gf-note__bar" title="Drag to move">
+        <span className="gf-note__grip" aria-hidden="true">
+          <Icon name="grip" size={14} />
+        </span>
+        <span className="gf-note__colors nodrag" role="group" aria-label="Note colour">
           {NOTE_COLORS.map((c) => (
             <button
               key={c}
@@ -35,7 +41,7 @@ export default function StickyNote({ id, data, selected }) {
             />
           ))}
         </span>
-        <button type="button" className="gf-note__delete" onClick={() => deleteElements({ nodes: [{ id }] })} aria-label="Delete note" title="Delete note">
+        <button type="button" className="gf-note__delete nodrag" onClick={() => deleteElements({ nodes: [{ id }] })} aria-label="Delete note" title="Delete note">
           ×
         </button>
       </div>

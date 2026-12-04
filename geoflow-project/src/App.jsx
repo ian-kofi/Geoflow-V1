@@ -20,7 +20,7 @@ import {
   useReactFlow,
 } from '@xyflow/react';
 import GeoNode from './nodes/GeoNode.jsx';
-import StickyNote, { createNote, NOTE_SIZE, NOTE_TYPE } from './nodes/StickyNote.jsx';
+import StickyNote, { createNote, NOTE_DRAG_HANDLE, NOTE_SIZE, NOTE_TYPE } from './nodes/StickyNote.jsx';
 import { createNode, NODE_TYPES } from './nodes/registry.js';
 import Sidebar, { DRAG_MIME } from './components/Sidebar.jsx';
 import Toolbar from './components/Toolbar.jsx';
@@ -120,6 +120,7 @@ function sanitize(workflow) {
         position: position ?? { x: 0, y: 0 },
         width: width ?? NOTE_SIZE.width,
         height: height ?? NOTE_SIZE.height,
+        dragHandle: NOTE_DRAG_HANDLE,
         data: { text: String(data?.text ?? ''), color: data?.color ?? 'yellow' },
       })),
     ],
