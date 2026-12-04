@@ -9,6 +9,8 @@
   --hover: oklch(0.95 0 0);       /* accent */
   --border: oklch(0.922 0 0);     /* sidebar-border */
   --border-strong: oklch(0.87 0 0); /* secondary */
+  --chrome: oklch(0.975 0 0);     /* the windows around the canvas: sidebar, panel and console */
+  --divider: oklch(0.88 0 0);     /* the lines between those windows and the canvas */
   --ring: oklch(0.708 0 0);
   --text: oklch(0.145 0 0);       /* foreground */
   --muted: oklch(0.556 0 0);      /* muted-foreground */
@@ -71,6 +73,8 @@
   --hover: oklch(0.371 0 0);
   --border: oklch(0.275 0 0);
   --border-strong: oklch(0.371 0 0);
+  --chrome: oklch(0.17 0 0);
+  --divider: oklch(0.32 0 0);
   --ring: oklch(0.556 0 0);
   --text: oklch(0.985 0 0);
   --muted: oklch(0.708 0 0);
@@ -780,15 +784,15 @@ kbd {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--border);
-  background: var(--panel);
+  border-right: 1px solid var(--divider);
+  background: var(--chrome);
 }
 .gf-brand {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--divider);
 }
 .gf-brand__text {
   flex: 1;
@@ -859,7 +863,7 @@ kbd {
   display: flex;
   gap: 4px;
   padding: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--divider);
 }
 
 /* Toolbar */
@@ -1576,8 +1580,8 @@ kbd {
 /* Console */
 
 .gf-console {
-  border-top: 1px solid var(--border);
-  background: var(--panel);
+  border-top: 1px solid var(--divider);
+  background: var(--chrome);
 }
 .gf-console__bar {
   display: flex;
@@ -1610,6 +1614,10 @@ kbd {
 }
 .gf-console.is-open .gf-console__chevron {
   transform: none;
+}
+.gf-console.is-open .gf-console__bar {
+  border-bottom: 1px solid var(--divider);
+  margin-bottom: 4px;
 }
 .gf-console__body {
   position: relative;
@@ -1659,8 +1667,8 @@ kbd {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--border);
-  background: var(--bg);
+  border-left: 1px solid var(--divider);
+  background: var(--chrome);
 }
 
 /* The right panel's windows (see PanelStack.jsx) */
@@ -1699,7 +1707,7 @@ body.is-resizing .gf-app {
   align-items: center;
   gap: 8px;
   padding: 4px 8px 4px 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--divider);
   color: var(--faint);
   font-size: 12px;
 }
@@ -1718,7 +1726,7 @@ body.is-resizing .gf-app {
   flex-direction: column;
   flex: 0 0 auto;
   min-height: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--divider);
 }
 .gf-window.is-open {
   min-height: 112px;
