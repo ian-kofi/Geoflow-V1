@@ -350,8 +350,10 @@ export default function Inspector({ selectedNode, counts, reveal, onClose, ...ma
     { id: 'map', title: 'Map', icon: 'map', flush: true, content: <MapWindow {...map} /> },
   ];
   return (
+    <>
+    {/* Outside the panel, so it can sit in the gap beside it */}
+    <WidthHandle width={layout.width} onChange={(width) => setLayout((l) => ({ ...l, width }))} />
     <aside className="gf-inspector">
-      <WidthHandle width={layout.width} onChange={(width) => setLayout((l) => ({ ...l, width }))} />
       <div className="gf-panel__bar">
         <span>Panel</span>
         <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={resetLayout} title="Put the windows back as they were at first">
@@ -363,5 +365,6 @@ export default function Inspector({ selectedNode, counts, reveal, onClose, ...ma
       </div>
       <PanelStack windows={windows} layout={layout} setLayout={setLayout} reveal={reveal} />
     </aside>
+    </>
   );
 }

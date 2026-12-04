@@ -138,6 +138,7 @@ button {
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--inspector-w, 360px);
   gap: var(--pane-gap);
   height: 100vh;
+  position: relative;
   padding: var(--pane-gap);
   background: var(--frame);
   transition: grid-template-columns 150ms var(--ease);
@@ -1645,6 +1646,12 @@ kbd {
   cursor: row-resize;
   z-index: 5;
 }
+.gf-panel__width::before {
+  /* a wider grab area than the thin gap */
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+}
 .gf-console__height::before {
   /* a taller grab area than the thin gap */
   content: '';
@@ -1724,15 +1731,16 @@ kbd {
 }
 
 /* The right panel's windows (see PanelStack.jsx) */
+/* The handle in the gap left of the panel. It's placed over the gap, out of the app's grid. */
 .gf-panel__width {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  top: var(--pane-gap);
+  bottom: var(--pane-gap);
+  right: calc(var(--inspector-w, 360px) + var(--pane-gap));
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 6px;
+  width: var(--pane-gap);
   cursor: col-resize;
   z-index: 5;
 }
