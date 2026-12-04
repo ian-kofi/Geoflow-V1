@@ -162,7 +162,7 @@ export const SPATIAL_NODE_TYPES = {
     category: 'input',
     icon: 'table',
     description:
-      'Holds a dataset under a name, like df = pd.read_csv(...) in Python. Connect a table or vector data (from Your Own File, Map Features or another step), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.',
+      'Holds a dataset under a name, like df = pd.read_csv(...) in Python. Connect a table or vector data (from Upload File, Map Features or another step), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.',
     defaults: { varName: 'df', becomes: 'dataframe', keepColumns: '', rowLimit: 0, lonColumn: '', latColumn: '' },
     params: [
       { key: 'varName', label: 'Name', type: 'text', placeholder: 'For example houses', mono: true },
@@ -206,7 +206,7 @@ export const SPATIAL_NODE_TYPES = {
   },
   LocalFileNode: {
     produces: ['raster', 'vector', 'table'],
-    label: 'Your Own File',
+    label: 'Upload File',
     category: 'source',
     icon: 'upload',
     hasInput: false,

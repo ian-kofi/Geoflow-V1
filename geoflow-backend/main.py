@@ -306,7 +306,7 @@ async def export_map_jpeg(request: Request):
 
 @app.get("/saved-upload")
 def saved_upload(nodeId: str = "", nodeType: str = "LocalFileNode"):
-    """The names of files the server kept for a Your Own File node, from an earlier run.
+    """The names of files the server kept for an Upload File node, from an earlier run.
 
     The browser forgets chosen files when the page reloads (or a workflow is imported), but
     the node then uses this saved copy, so the node asks for its name to show it. Only names
@@ -458,7 +458,7 @@ async def _run_node(request: Request):
         location = place["name"]
 
     # Uploaded files. Files whose field name starts with "geo_" are a shapefile folder for the
-    # Country Drawing node and go into files/. Anything else belongs to a Your Own File node.
+    # Country Drawing node and go into files/. Anything else belongs to an Upload File node.
     upload_dir = os.path.join("uploads", tag) if tag else "uploads"
     saved_uploads = []
     for key in form.keys():

@@ -21,7 +21,7 @@ Settings are sent to the backend as form fields named by their **Key**.
 ## Contents
 
 - Start here: [Place](#place), [Variable](#variable)
-- Get map data: [Outline](#outline), [Satellite Photo](#satellite-photo), [Map Features](#map-features), [Country Drawing](#country-drawing), [Satellite and Elevation Data](#satellite-and-elevation-data), [Your Own File](#your-own-file)
+- Get map data: [Outline](#outline), [Satellite Photo](#satellite-photo), [Map Features](#map-features), [Country Drawing](#country-drawing), [Satellite and Elevation Data](#satellite-and-elevation-data), [Upload File](#upload-file)
 - Hills and terrain: [Steepness (Slope)](#steepness-slope), [Slope Direction (Aspect)](#slope-direction-aspect), [Ruggedness](#ruggedness), [Hillshade](#hillshade), [Contour Lines](#contour-lines), [Height Above River (HAND)](#height-above-river-hand)
 - Analyse images: [Combine Factors](#combine-factors), [Raster Calculator](#raster-calculator), [Vegetation and Water Index](#vegetation-and-water-index), [Group into Classes](#group-into-classes), [Change Resolution](#change-resolution), [Change Coordinate System](#change-coordinate-system), [Cut with Outline](#cut-with-outline), [Average per Area](#average-per-area)
 - Shape tools: [Zone Around (Buffer)](#zone-around-buffer), [Distance to Features](#distance-to-features), [Merge Shapes](#merge-shapes)
@@ -56,7 +56,7 @@ Where your map is. Search for a country, region, city or town and pick the right
 
 Type `VariableNode`
 
-Holds a dataset under a name, like df = pd.read_csv(...) in Python. Connect a table or vector data (from Your Own File, Map Features or another step), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.
+Holds a dataset under a name, like df = pd.read_csv(...) in Python. Connect a table or vector data (from Upload File, Map Features or another step), keep the columns and rows you want, and choose what it becomes: a DataFrame (a table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read.
 
 **Inputs**
 
@@ -198,7 +198,7 @@ Recent satellite photos (a cloud free mix of the clearest days), measurements fr
 
 **Example**: In the **Slope stability** template: Outline → **Satellite and Elevation Data** → Colour Map, Steepness (Slope), Hillshade, Contour Lines.
 
-### Your Own File
+### Upload File
 
 Type `LocalFileNode`
 
@@ -218,7 +218,7 @@ Use a file you already have: a map file (GeoTIFF, GeoJSON, GeoPackage, KML or sh
 |---|---|---|---|
 | File | `localFiles` | A file: .tif,.tiff,.geojson,.json,.gpkg,.kml,.fgb,.zip,.shp,.shx,.dbf,.prj,.cpg,.csv,.tsv,.xlsx,.xls |  |
 
-**Example**: **Your Own File** → Combine Layers.
+**Example**: **Upload File** → Combine Layers.
 
 ## Hills and terrain
 

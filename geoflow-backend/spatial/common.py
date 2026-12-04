@@ -62,7 +62,7 @@ class Context:
             if path:
                 return read_raster(path)
         where = f" to the {handle} input" if handle else ""
-        raise InputError(f"Connect {label}{where}, for example Satellite and Elevation Data, Your Own File "
+        raise InputError(f"Connect {label}{where}, for example Satellite and Elevation Data, Upload File "
                          "or another raster node.")
 
     def vector_input(self, handle=None, label="vector data"):
@@ -74,7 +74,7 @@ class Context:
                 if path:
                     return read_vector(path)
         where = f" to the {handle} input" if handle else ""
-        raise InputError(f"Connect {label}{where}, for example Outline, Map Features, Your Own File "
+        raise InputError(f"Connect {label}{where}, for example Outline, Map Features, Upload File "
                          "or another shape node.")
 
     def area_bounds(self):

@@ -98,7 +98,7 @@ def stac_search(ctx: Context):
 
 
 def local_file(ctx: Context):
-    """Your Own File: loads a raster (GeoTIFF and similar), a vector file (GeoJSON, shapefile and so
+    """Upload File: loads a raster (GeoTIFF and similar), a vector file (GeoJSON, shapefile and so
     on) or a table (CSV or Excel)."""
     paths = ctx.uploaded_files()
     if not paths:

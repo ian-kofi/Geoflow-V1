@@ -1,4 +1,4 @@
-// Files chosen in nodes (Your Own File, Country Drawing). They can't be stored in the node's
+// Files chosen in nodes (Upload File, Country Drawing). They can't be stored in the node's
 // data, because that's saved in the browser as text and files can't be. So they're kept here,
 // by node id, until the page is closed.
 const store = new Map();

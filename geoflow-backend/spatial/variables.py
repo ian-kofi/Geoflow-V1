@@ -1,11 +1,11 @@
 """The Variable node: a named dataset, like `df = pd.read_csv(...)` in a notebook.
 
-It takes a table or vector data from the node connected to it (Your Own File, Map Features,
+It takes a table or vector data from the node connected to it (Upload File, Map Features,
 an analysis result), keeps the columns and number of rows you pick, and makes it a DataFrame
 (a plain table) or a GeoDataFrame (shapes on the map). Only the kept columns and rows are read,
 like `pd.read_csv(path, usecols=[...], nrows=N)`, so a large file stays quick.
 
-Also here: load_table, which Your Own File uses for CSV and Excel files.
+Also here: load_table, which Upload File uses for CSV and Excel files.
 """
 import json
 import os
@@ -68,7 +68,7 @@ def _pick(columns, names, chosen, what):
 
 
 def load_table(path, tag):
-    """Your Own File with a table: a CSV copy in files/tables that later nodes read (a CSV is
+    """Upload File with a table: a CSV copy in files/tables that later nodes read (a CSV is
     copied as it is, TSV and Excel are converted once), and the names of its columns."""
     os.makedirs(TABLE_DIR, exist_ok=True)
     csv_path = os.path.join(TABLE_DIR, f"file_{tag}.csv")
@@ -106,7 +106,7 @@ def variable(ctx):
         # Variables made before they took an input had their own upload; keep those working
         paths = ctx.uploaded_files()
         if not paths:
-            raise InputError("Connect the data to put in this Variable: a table or shapes from Your Own File, "
+            raise InputError("Connect the data to put in this Variable: a table or shapes from Upload File, "
                              "Map Features or another step.")
         path, kind = _source(paths)
     file_name = named or os.path.basename(path.split("://")[-1])

@@ -10,7 +10,7 @@
 const KINDS = {
   raster: { label: 'a raster, like ground height, Steepness or NDVI', test: (r) => r.rasterPath },
   vector: {
-    label: 'shapes, like an Outline, Map Features or Your Own File',
+    label: 'shapes, like an Outline, Map Features or Upload File',
     test: (r) => r.vectorPath || r.layerGeojsonPath || r.boundaryShpPath,
   },
   outline: { label: 'an Outline', test: (r) => r.boundaryShpPath },
