@@ -9,11 +9,9 @@
   --hover: oklch(0.95 0 0);       /* accent */
   --border: oklch(0.922 0 0);     /* sidebar-border */
   --border-strong: oklch(0.87 0 0); /* secondary */
-  --chrome: oklch(0.975 0 0);     /* the windows around the canvas: sidebar, panel and console */
-  --divider: oklch(0.88 0 0);     /* the edges of those windows and the canvas */
   --frame: oklch(0.94 0 0);       /* behind the windows, showing in the gaps between them */
   --pane-gap: 6px;
-  --pane-radius: 8px;
+  --pane-radius: 5px;
   --ring: oklch(0.708 0 0);
   --text: oklch(0.145 0 0);       /* foreground */
   --muted: oklch(0.556 0 0);      /* muted-foreground */
@@ -76,8 +74,6 @@
   --hover: oklch(0.371 0 0);
   --border: oklch(0.275 0 0);
   --border-strong: oklch(0.371 0 0);
-  --chrome: oklch(0.17 0 0);
-  --divider: oklch(0.3 0 0);
   --frame: oklch(0.125 0 0);
   --ring: oklch(0.556 0 0);
   --text: oklch(0.985 0 0);
@@ -164,7 +160,7 @@ button {
 .gf-sidebar,
 .gf-inspector,
 .gf-console {
-  border: 1px solid var(--divider) !important;
+  border: 1px solid var(--border) !important;
   border-radius: var(--pane-radius);
   overflow: hidden;
 }
@@ -804,15 +800,15 @@ kbd {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--divider);
-  background: var(--chrome);
+  border-right: 1px solid var(--border);
+  background: var(--panel);
 }
 .gf-brand {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 12px;
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 1px solid var(--border);
 }
 .gf-brand__text {
   flex: 1;
@@ -883,7 +879,7 @@ kbd {
   display: flex;
   gap: 4px;
   padding: 8px;
-  border-top: 1px solid var(--divider);
+  border-top: 1px solid var(--border);
 }
 
 /* Toolbar */
@@ -1600,8 +1596,8 @@ kbd {
 /* Console */
 
 .gf-console {
-  border-top: 1px solid var(--divider);
-  background: var(--chrome);
+  border-top: 1px solid var(--border);
+  background: var(--panel);
 }
 .gf-console__bar {
   display: flex;
@@ -1634,10 +1630,6 @@ kbd {
 }
 .gf-console.is-open .gf-console__chevron {
   transform: none;
-}
-.gf-console.is-open .gf-console__bar {
-  border-bottom: 1px solid var(--divider);
-  margin-bottom: 4px;
 }
 .gf-console__body {
   position: relative;
@@ -1687,8 +1679,8 @@ kbd {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--divider);
-  background: var(--chrome);
+  border-left: 1px solid var(--border);
+  background: var(--bg);
 }
 
 /* The right panel's windows (see PanelStack.jsx) */
@@ -1727,7 +1719,7 @@ body.is-resizing .gf-app {
   align-items: center;
   gap: 8px;
   padding: 4px 8px 4px 12px;
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 1px solid var(--border);
   color: var(--faint);
   font-size: 12px;
 }
@@ -1746,7 +1738,7 @@ body.is-resizing .gf-app {
   flex-direction: column;
   flex: 0 0 auto;
   min-height: 0;
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 1px solid var(--border);
 }
 .gf-window.is-open {
   min-height: 112px;
