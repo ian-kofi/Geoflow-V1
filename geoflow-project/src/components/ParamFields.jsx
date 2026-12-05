@@ -427,6 +427,22 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
               </div>
             );
             break;
+          case 'refresh':
+            control = (
+              <button
+                id={id}
+                type="button"
+                className="gf-btn gf-btn--small nodrag"
+                disabled={running}
+                onClick={() => {
+                  set(String(Date.now()));
+                  setTimeout(() => runNode(nodeId), 0);   // after the new key is saved
+                }}
+              >
+                Download again
+              </button>
+            );
+            break;
           case 'color':
             control = (
               <div className="gf-color-field">

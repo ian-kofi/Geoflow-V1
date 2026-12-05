@@ -22,7 +22,7 @@ from rasterio.errors import CRSError
 from rasterio.warp import calculate_default_transform, reproject, transform_bounds
 from scipy import ndimage
 
-from . import hydrology, raster_ops, stac, terrain, vector_ops
+from . import hydrology, raster_ops, stac, terrain, vector_ops, webdata
 from .common import VECTOR_KEYS, Context, InputError
 from .raster_io import (MAX_PIXELS, Raster, align_to, category_colors, pixel_size_m, preview_like, raster_result,
                         read_raster, resolution_label)
@@ -105,11 +105,29 @@ def local_file(ctx: Context):
     paths = ctx.uploaded_files()
     if not paths:
         raise InputError("Choose a GeoTIFF, GeoJSON, GeoPackage, KML, zipped shapefile, CSV or Excel file to load.")
+    return _load_files(paths, ctx.tag, "local")
 
+
+def web_data(ctx: Context):
+    """Web Data: the same kinds of file as Upload File, from a link. Downloaded once and kept."""
+    url = ctx.text("url")
+    if not url:
+        raise InputError("Paste a link to a GeoJSON, CSV, GeoTIFF, GeoPackage, KML or zipped shapefile.")
+    path, fresh = webdata.download(url, ctx.text("refreshKey"))
+    result = _load_files([path], ctx.tag, "web")
+    kind = ("pd.read_csv" if path.lower().endswith((".csv", ".tsv")) else "pd.read_excel" if path.lower().endswith((".xlsx", ".xls"))
+            else "rasterio.open" if path.lower().endswith(RASTER_EXTENSIONS) else "gpd.read_file")
+    result["details"] = {**result.get("details", {}), "Link": url, "Code": f"df = {kind}('{url}')",
+                         "Downloaded": "Just now" if fresh else "Earlier, the kept copy was used. Download again fetches it afresh."}
+    return result
+
+
+def _load_files(paths, tag, name):
+    """Loads a raster, vector file or table from files already on this computer."""
     lower = {p: p.lower() for p in paths}
     table_path = next((p for p in paths if lower[p].endswith(TABLE_EXTENSIONS)), None)
     if table_path:
-        return load_table(table_path, ctx.tag)   # a table: rows and columns, for a Dataset or a Chart
+        return load_table(table_path, tag)   # a table: rows and columns, for a Dataset or a Chart
     raster_path = next((p for p in paths if lower[p].endswith(RASTER_EXTENSIONS)), None)
     if raster_path:
         raster = read_raster(raster_path)
@@ -117,7 +135,7 @@ def local_file(ctx: Context):
         rgb = bands >= 3 and all(raster.band_index(b) is not None for b in ("red", "green", "blue"))
         preview = ({"mode": "rgb", "label": "Bands red, green, blue"} if rgb or bands >= 3 else
                    {"mode": "continuous", "cmap": "viridis", "label": str(raster.names[0])})
-        return raster_result(raster, "local", ctx.tag, preview, {"File": os.path.basename(raster_path)})
+        return raster_result(raster, name, tag, preview, {"File": os.path.basename(raster_path)})
 
     vector_path = (next((p for p in paths if lower[p].endswith(".shp")), None)
                    or next((p for p in paths if lower[p].endswith(VECTOR_EXTENSIONS)), None))
@@ -125,7 +143,7 @@ def local_file(ctx: Context):
         names = ", ".join(os.path.basename(p) for p in paths)
         raise InputError(f"Unsupported file type ({names}). Use GeoTIFF, GeoJSON, GeoPackage, KML, a shapefile, CSV or Excel.")
     source = f"zip://{os.path.abspath(vector_path)}" if lower[vector_path].endswith(".zip") else vector_path
-    return vector_result(read_vector(source), "local", ctx.tag, details={"File": os.path.basename(vector_path)})
+    return vector_result(read_vector(source), name, tag, details={"File": os.path.basename(vector_path)})
 
 
 # Terrain
@@ -783,6 +801,7 @@ def dissolve(ctx: Context):
 HANDLERS = {
     "StacNode": stac_search,
     "LocalFileNode": local_file,
+    "WebDataNode": web_data,
     "SlopeNode": slope,
     "AspectNode": aspect,
     "RuggednessNode": ruggedness,

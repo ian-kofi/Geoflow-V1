@@ -305,6 +305,35 @@ export const SPATIAL_NODE_TYPES = {
     ],
     summary: (d) => d.localFiles?.root || (d.serverFile ? `${d.serverFile} (kept on the server)` : 'No file chosen'),
   },
+  WebDataNode: {
+    produces: ['raster', 'vector', 'table'],
+    label: 'Web Data',
+    category: 'source',
+    icon: 'cloudDown',
+    hasInput: false,
+    description:
+      "Data from a link, like gpd.read_file(url) or pd.read_csv(url) in Python: a GeoJSON, CSV, Excel, GeoTIFF, GeoPackage, KML or zipped shapefile on a website, or a query link from a map service that gives GeoJSON or CSV (ArcGIS, OGC API Features, open data portals). It's downloaded once and kept, so later runs are quick; Download again fetches it afresh. For roads, rivers and buildings from OpenStreetMap, use Map Features.",
+    defaults: { url: '', refreshKey: '' },
+    params: [
+      {
+        key: 'url',
+        label: 'Link',
+        type: 'text',
+        mono: true,
+        placeholder: 'https://example.org/data.geojson',
+        hint: 'Links to this computer or a private network are refused. Up to 200 MB.',
+      },
+      { key: 'refreshKey', label: 'Kept copy', type: 'refresh', hint: 'Fetch the file again, for data that has changed on the website.' },
+    ],
+    summary: (d) => {
+      try {
+        const u = new URL(d.url);
+        return `${u.hostname} · ${decodeURIComponent(u.pathname.split('/').pop() || '')}`;
+      } catch {
+        return 'No link yet';
+      }
+    },
+  },
 
   // Terrain
 

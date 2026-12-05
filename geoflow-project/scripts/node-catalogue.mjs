@@ -60,6 +60,8 @@ function allowed(p) {
       const range = p.min != null && p.max != null ? `${p.min} to ${p.max}` : p.min != null ? `${p.min} or more` : p.max != null ? `up to ${p.max}` : 'any number';
       return `Number, ${range}${p.step != null && p.step !== 'any' ? `, in steps of ${p.step}` : ''}${p.percent ? ' (shown as a percentage)' : ''}`;
     }
+    case 'refresh':
+      return 'Any text. The Download again button changes it, which fetches the data afresh';
     case 'color':
       return 'A colour written as #rrggbb. Empty uses the default';
     case 'compass':
