@@ -37,14 +37,21 @@ def _conditions(ctx):
     return rows
 
 
-def _number(text, column):
+def _number(text, column, known):
     try:
         return float(text)
     except (TypeError, ValueError):
-        raise InputError(f"'{column}' holds numbers, so compare it with a number, not '{text}'.") from None
+        pass
+    if text in known:
+        return float(known[text])
+    if str(text).isidentifier():
+        names = ", ".join(known)
+        raise InputError(f"There's no value named '{text}'. " +
+                         (f"Values from earlier steps: {names}." if known else "There are no values from earlier steps."))
+    raise InputError(f"'{column}' holds numbers, so compare it with a number, not '{text}'.")
 
 
-def _test(values, numeric, op, raw, column):
+def _test(values, numeric, op, raw, column, known):
     """True where one condition holds, for a pandas Series (table column) or a numpy array (band)."""
     if op == "empty":
         return pd.isna(values)
@@ -55,7 +62,7 @@ def _test(values, numeric, op, raw, column):
             raise InputError(f"'contains' is for text, but '{column}' holds numbers.")
         return values.astype(str).str.contains(str(raw), case=False, regex=False, na=False)
     if numeric:
-        value = _number(raw, column)
+        value = _number(raw, column, known)
     else:
         if op not in ("=", "!="):
             raise InputError(f"'{column}' holds text, so only =, ≠ (not equal), contains, is empty and is not empty "
@@ -68,7 +75,7 @@ def _test(values, numeric, op, raw, column):
     return result & ~pd.isna(values) if op != "!=" else result
 
 
-def _code(rows, match):
+def _code(rows, match, known, numeric_of):
     """The conditions as the pandas line you'd write."""
     def one(r):
         col, op, raw = r["column"], r["op"], r.get("value", "")
@@ -81,7 +88,7 @@ def _code(rows, match):
         try:
             value = repr(float(raw)).removesuffix(".0")
         except ValueError:
-            value = repr(str(raw))
+            value = str(raw) if raw in known and numeric_of(col) else repr(str(raw))
         return f"(df['{col}'] {OPERATORS[op]} {value})"
     return "df[" + f" {'&' if match == 'all' else '|'} ".join(one(r) for r in rows) + "]"
 
@@ -98,13 +105,13 @@ def _words(rows, match):
     return "cells where " + f" {'and' if match == 'all' else 'or'} ".join(one(r) for r in rows)
 
 
-def _mask(frame, rows, match, numeric_of):
+def _mask(frame, rows, match, numeric_of, known):
     """True for the rows (or cells) meeting all the conditions, or any of them."""
     tests = []
     for r in rows:
         if r["column"] not in frame:
             raise InputError(f"There's no column named '{r['column']}'. Columns: {', '.join(map(str, frame))}.")
-        tests.append(_test(frame[r["column"]], numeric_of(r["column"]), r["op"], r.get("value", ""), r["column"]))
+        tests.append(_test(frame[r["column"]], numeric_of(r["column"]), r["op"], r.get("value", ""), r["column"], known))
     out = tests[0]
     for t in tests[1:]:
         out = (out & t) if match == "all" else (out | t)
@@ -114,32 +121,33 @@ def _mask(frame, rows, match, numeric_of):
 def filter_rows(ctx):
     rows = _conditions(ctx)
     match = ctx.choice("match", ("all", "any"), "all")
-    code = _code(rows, match)
+    known = ctx.values()
     for parent in ctx.inputs():
         path = ctx.safe_path(parent.get("rasterPath"))
         if path:
             raster = read_raster(path)
             bands = {str(n): b for n, b in zip(raster.names, raster.data)}
-            keep = np.asarray(_mask(bands, rows, match, lambda c: True))
+            keep = np.asarray(_mask(bands, rows, match, lambda c: True, known))
             data = raster.data.copy()
             data[:, ~keep] = np.nan
             had = int(np.isfinite(raster.data[0]).sum())
             kept = int(np.isfinite(data[0]).sum())
             details = {"Kept": _words(rows, match),
                        "Cells kept": f"{kept:,} of {had:,} ({kept / had * 100 if had else 0:.1f}%)"}
-            return raster_result(raster.with_data(data, raster.names), "filter", ctx.tag,
-                                 preview_like(parent.get("legend"), raster), details)
+            return {**raster_result(raster.with_data(data, raster.names), "filter", ctx.tag,
+                                    preview_like(parent.get("legend"), raster), details), "values": known}
 
         table = ctx.safe_path(parent.get("dataframePath"))
         if table:
             df = pd.read_csv(table)
             numeric = lambda c: pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])
-            out = df[_mask(df, rows, match, numeric).fillna(False).astype(bool)]
+            code = _code(rows, match, known, numeric)
+            out = df[_mask(df, rows, match, numeric, known).fillna(False).astype(bool)]
             os.makedirs(TABLE_DIR, exist_ok=True)
             csv_path = os.path.join(TABLE_DIR, f"filter_{ctx.tag}.csv")
             out.to_csv(csv_path, index=False)
             return {"dataframePath": csv_path, "tablePath": csv_path, "columns": [str(c) for c in out.columns],
-                    "details": {"Code": code, "Rows kept": f"{len(out):,} of {len(df):,}"}}
+                    "details": {"Code": code, "Rows kept": f"{len(out):,} of {len(df):,}"}, "values": known}
 
         # Vector data, in its own coordinate system if it was converted to another
         for key in ("exportPath", *VECTOR_KEYS):
@@ -147,9 +155,11 @@ def filter_rows(ctx):
             if path:
                 gdf = gpd.read_file(path)
                 numeric = lambda c: pd.api.types.is_numeric_dtype(gdf[c]) and not pd.api.types.is_bool_dtype(gdf[c])
-                out = gdf[_mask(gdf, rows, match, numeric).fillna(False).astype(bool)]
+                code = _code(rows, match, known, numeric)
+                out = gdf[_mask(gdf, rows, match, numeric, known).fillna(False).astype(bool)]
                 if out.empty:
                     raise InputError("No rows meet the conditions, so there is nothing to keep.")
-                return vector_result(out, "filter", ctx.tag,
-                                     details={"Code": code, "Rows kept": f"{len(out):,} of {len(gdf):,}"})
+                return {**vector_result(out, "filter", ctx.tag,
+                                        details={"Code": code, "Rows kept": f"{len(out):,} of {len(gdf):,}"}),
+                        "values": known}
     raise InputError("Connect a table, vector data or a raster to filter.")

@@ -17,7 +17,7 @@ from matplotlib.ticker import FuncFormatter
 import numpy as np
 import pandas as pd
 
-from .common import VECTOR_KEYS, InputError
+from .common import VECTOR_KEYS, InputError, fill_values
 from .raster_io import align_to, read_raster
 from .vector_io import read_vector
 
@@ -138,7 +138,7 @@ def chart(ctx):
             ax.scatter(x, y, s=3, color=SERIES, linewidths=0, alpha=max(0.06, min(0.4, 800 / len(x))), zorder=3)
         ax.set_xlabel(x_name)
         ax.set_ylabel(y_name)
-        title = ctx.text("chartTitle") or f"{y_name} against {x_name}"
+        title = fill_values(ctx.text("chartTitle") or f"{y_name} against {x_name}", ctx.values())
         details = {"Code": f"df.plot.scatter(x='{x_name}', y='{y_name}')", "Points": f"{len(x):,}"}
         if usable > len(x):
             details["Sample"] = f"{len(x):,} of {usable:,} chosen at random, so the chart stays readable"
@@ -156,7 +156,7 @@ def chart(ctx):
         ax.grid(False, axis="x")   # bars read against the count lines only
         ax.set_xlabel(x_name)
         ax.set_ylabel("Count")
-        title = ctx.text("chartTitle") or f"How {x_name} is spread"
+        title = fill_values(ctx.text("chartTitle") or f"How {x_name} is spread", ctx.values())
         details = {"Code": f"df['{x_name}'].plot.hist(bins={bins})", "Values": f"{len(values):,}",
                    "Average": _figure(values.mean()), "Median": _figure(values.median())}
 
