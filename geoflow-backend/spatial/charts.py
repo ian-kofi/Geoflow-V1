@@ -280,11 +280,12 @@ def _map(ctx, ax):
         _column(gdf, column, "colour")
         gdf.plot(ax=ax, column=column, cmap=cmap, legend=True, missing_kwds={"color": "#d9d9d9"},
                  legend_kwds={"shrink": 0.8, "label": column} if pd.api.types.is_numeric_dtype(gdf[column]) else {"frameon": False})
-        code = f"gdf.plot(column='{column}', cmap='{cmap}', legend=True)"
+        code = f"ax = gdf.plot(column='{column}', cmap='{cmap}', legend=True); ax.set_axis_off()"
         title = f"{column} across the area"
     else:
         gdf.plot(ax=ax, color=_series(ctx), edgecolor="white", linewidth=0.3)
-        code, title = "gdf.plot()", "The shapes"
+        code, title = "ax = gdf.plot(); ax.set_axis_off()", "The shapes"
+    ax.set_axis_off()   # longitude and latitude numbers add nothing to a map
     ax.set_aspect("equal" if not gdf.crs or not gdf.crs.is_geographic else 1 / np.cos(np.radians(gdf.total_bounds[1::2].mean())))
     return title, {"Code": code, "Shapes": f"{len(gdf):,}"}, 0
 
@@ -319,9 +320,15 @@ def _range(ctx, key):
 def _apply_style(ctx, fig, ax, kind):
     """The look settings: grid lines, frame, axis titles, ranges, log scales, legend and text size.
     Each left on its default keeps the plot as it was drawn."""
+    if kind != "map":   # a map has no axes, so no grid, frame, axis titles or ranges
+        _axis_style(ctx, ax, kind)
+    _legend_and_text(ctx, fig, ax)
+
+
+def _axis_style(ctx, ax, kind):
     lines = ctx.choice("gridLines", ("auto", "both", "horizontal", "vertical", "none"), "auto")
-    if kind in ("map", "heatmap") and lines == "auto":
-        lines = "both" if kind == "map" else "none"
+    if kind == "heatmap" and lines == "auto":
+        lines = "none"
     if lines != "auto":
         ax.grid(False)
         if lines != "none":
@@ -357,6 +364,9 @@ def _apply_style(ctx, fig, ax, kind):
         ax.yaxis.set_minor_formatter(FuncFormatter(_tick))
         ax.tick_params(axis="y", which="minor", colors=INK_SOFT, labelsize=9, length=0)
 
+
+
+def _legend_and_text(ctx, fig, ax):
     place = ctx.choice("legendPosition", LEGEND_PLACES, "best")
     legend = ax.get_legend()
     if legend is not None:

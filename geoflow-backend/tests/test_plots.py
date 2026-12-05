@@ -11,7 +11,7 @@ KINDS = {
     "line": {"xColumn": "height_MS", "yColumn": "height_MS"},
     "box": {"xColumn": "height_MS", "hueColumn": "borough"},
 }
-CODE = {"map": "gdf.plot(column='height_MS', cmap='viridis', legend=True)",
+CODE = {"map": "ax = gdf.plot(column='height_MS', cmap='viridis', legend=True); ax.set_axis_off()",
         "scatter": "sns.scatterplot(data=df, x='height_MS', y='height_MS', hue='borough')",
         "bar": "sns.barplot(data=df, x='borough', y='height_MS', estimator='mean', errorbar=None)",
         "box": "sns.boxplot(data=df, x='borough', y='height_MS')"}
@@ -61,3 +61,13 @@ def test_a_bad_axis_range_says_how_to_write_it(tmp_path, monkeypatch):
     ctx.params = {"chartType": "histogram", "xColumn": "height_MS", "xRange": "zero to ten"}
     with pytest.raises(InputError, match="like 0, 100"):
         charts.chart(ctx)
+
+
+def test_a_map_has_no_axes(tmp_path, monkeypatch):
+    monkeypatch.setattr(charts, "OUTPUT_DIR", str(tmp_path))
+    seen = []
+    monkeypatch.setattr(charts.plt, "close", lambda fig: seen.append(fig.axes[0].axison))
+    ctx = ctx_for(tmp_path, "", {})
+    ctx.params = {"chartType": "map", "hueColumn": "height_MS", "gridLines": "both", "frame": "box"}
+    charts.chart(ctx)
+    assert seen == [False]
