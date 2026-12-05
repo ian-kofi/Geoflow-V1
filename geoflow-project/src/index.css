@@ -2216,6 +2216,39 @@ body.is-resizing .gf-app {
   font-weight: 500;
   color: var(--muted);
 }
+.gf-map__legend.is-closed {
+  right: auto;
+  padding: 4px 8px;
+}
+.gf-map__legend.is-closed .gf-map__legend-head {
+  margin-bottom: 0;
+  gap: 4px;
+}
+.gf-map__legend-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.gf-map__legend-toggle:hover {
+  color: var(--text);
+}
+.gf-map__legend-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.gf-map__legend-chevron {
+  transition: transform 0.15s ease;
+}
+.gf-map__legend.is-closed .gf-map__legend-chevron {
+  transform: rotate(-90deg);
+}
 .gf-map__legend-item {
   display: flex;
   align-items: center;

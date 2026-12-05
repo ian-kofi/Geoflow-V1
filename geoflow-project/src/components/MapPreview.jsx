@@ -6,7 +6,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import Map, { Layer, NavigationControl, Popup, ScaleControl, Source } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import Icon from './Icon.jsx';
-import { BASEMAP_KEY } from '../config.js';
+import { BASEMAP_KEY, LEGEND_KEY } from '../config.js';
 
 // Two addresses for the same Esri service, so the map can fetch tiles from both at once.
 const ESRI_IMAGERY = ['server', 'services'].map(
@@ -222,6 +222,23 @@ function MapLayer({ layer, visible, colour }) {
 export default function MapPreview({ layers, settings = null, theme = 'light', focus, expanded = false, onToggleExpand }) {
   const mapRef = useRef(null);
   const [hidden, setHidden] = useState({});
+  // The Layers list folds down to its title, so it doesn't cover the map; remembered between visits
+  const [legendOpen, setLegendOpen] = useState(() => {
+    try {
+      return localStorage.getItem(LEGEND_KEY) !== 'closed';
+    } catch {
+      return true;
+    }
+  });
+  const toggleLegend = () =>
+    setLegendOpen((open) => {
+      try {
+        localStorage.setItem(LEGEND_KEY, open ? 'closed' : 'open');
+      } catch {
+        /* private browsing: just not remembered */
+      }
+      return !open;
+    });
   const [hover, setHover] = useState(null);
   const [popup, setPopup] = useState(null);
   const [basemap, setBasemap] = useState(() => settings?.basemap ?? savedBasemap());
@@ -392,15 +409,18 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
         </div>
       )}
 
-      <div className="gf-map__legend">
+      <div className={`gf-map__legend ${legendOpen ? '' : 'is-closed'}`}>
         <div className="gf-map__legend-head">
-          <span>Layers</span>
+          <button type="button" className="gf-map__legend-toggle" onClick={toggleLegend} aria-expanded={legendOpen} title={legendOpen ? 'Hide the layers list' : 'Show the layers list'}>
+            <Icon name="chevron" size={14} className="gf-map__legend-chevron" />
+            Layers{ordered.length ? ` (${ordered.length})` : ''}
+          </button>
           <button type="button" className="gf-icon-btn gf-icon-btn--small" onClick={() => fit()} disabled={!bounds} title="Zoom to data" aria-label="Zoom to data">
             <Icon name="fit" size={16} />
           </button>
         </div>
-        {ordered.length === 0 && <p className="gf-hint">Run an Outline, Satellite Photo or Map Features node to see it here.</p>}
-        {[...ordered].reverse().map((layer) => (
+        {legendOpen && ordered.length === 0 && <p className="gf-hint">Run an Outline, Satellite Photo or Map Features node to see it here.</p>}
+        {legendOpen && [...ordered].reverse().map((layer) => (
           <label key={layer.id} className="gf-map__legend-item">
             <input
               type="checkbox"
@@ -411,7 +431,7 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
             <span className="gf-map__legend-label">{layer.label}</span>
           </label>
         ))}
-        {colourBy && colourExpr && (
+        {legendOpen && colourBy && colourExpr && (
           <div className="gf-map__colour">
             <span className="gf-map__colour-title">Coloured by {colourBy.column}</span>
             {colourBy.info.values ? (
@@ -432,7 +452,7 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
             )}
           </div>
         )}
-        {colourBy && !colourExpr && <p className="gf-hint">Run the Interactive Map step to colour by {colourBy.column}.</p>}
+        {legendOpen && colourBy && !colourExpr && <p className="gf-hint">Run the Interactive Map step to colour by {colourBy.column}.</p>}
       </div>
     </div>
   );

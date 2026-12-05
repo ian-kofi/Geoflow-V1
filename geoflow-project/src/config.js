@@ -10,6 +10,7 @@ export const STORAGE_KEY = 'geoflow:workflow:v1';
 export const THEME_KEY = 'geoflow:theme';
 export const SIDEBAR_KEY = 'geoflow:sidebar';
 export const BASEMAP_KEY = 'geoflow:basemap';
+export const LEGEND_KEY = 'geoflow:map-legend';
 
 // Colours for each kind of map feature. They match LAYER_COLORS in geoflow-backend/plotting.py,
 // so the previews, Combine Layers and the map all agree.
