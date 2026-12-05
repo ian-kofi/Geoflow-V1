@@ -35,3 +35,20 @@ def test_plain_errors(bad, words):
 def test_pandas_code():
     assert pandas_code("height_MS > avg", {"avg"}) == "df['height_MS'] > avg"
     assert pandas_code("mean(height_MS)", set()) == "df['height_MS'].mean()"
+
+def test_pandas_code_contains_matches_what_runs():
+    assert pandas_code("contains(name, 'x')", set()) == "df['name'].str.contains('x', case=False, regex=False, na=False)"
+
+@pytest.mark.parametrize("bad", [
+    "9**9**9**9", "10**10**10**10", "'a' * 99999999999", "'%s' % height_MS", "1/0", "1%0", "name > 5",
+    "not height_MS", "height_MS and 3", "contains(5, 'x')", "isempty(5)", "percentile(height_MS, 'a')",
+    "percentile(height_MS, 150)", "-" * 100000 + "1", "height_MS\x00", "7 // 2", "floor(height_MS)",
+])
+def test_bad_formulas_give_input_error(bad):
+    with pytest.raises(InputError):
+        evaluate_frame(bad, DF, {})
+
+@pytest.mark.parametrize("bad", ["name.str", "height_MS[0]", "lambda x: x", "[x for x in name]"])
+def test_python_features_refused(bad):
+    with pytest.raises(InputError, match="is not allowed"):
+        evaluate_frame(bad, DF, {})
