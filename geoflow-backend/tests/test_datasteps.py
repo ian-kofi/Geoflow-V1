@@ -125,3 +125,11 @@ def test_preview_needs_data():
 
 def test_fill_values():
     assert fill_values("Taller than {avg} m, {nope}", {"avg": 17.4012}) == "Taller than 17.4 m, {nope}"
+
+
+def test_reports_carry_the_columns_going_into_each_step():
+    steps = [{"id": "1", "type": "column", "name": "x", "formula": "height_MS * 2"},
+             {"id": "2", "type": "columns", "remove": ["height_MS"], "rename": {}}]
+    _, _, report = run_steps(buildings(), steps)
+    assert report[0]["columnsBefore"] == ["height_MS", "borough"]
+    assert report[1]["columnsBefore"] == ["height_MS", "borough", "x"]

@@ -31,6 +31,7 @@ export default function LogPanel({ dataNodeId = null, openData }) {
     if (openData?.n) {
       setTab('data');
       setOpen(true);
+      setHeight((h) => clamp(Math.max(h, 320))); // room for the step list and the table
     }
   }, [openData]);
   const listRef = useRef(null);

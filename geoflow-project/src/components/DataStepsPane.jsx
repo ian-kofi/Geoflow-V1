@@ -147,7 +147,7 @@ function KeepEditor({ step, columns, names, onChange }) {
     setMatch(m);
     onChange({ formula: keepFormula(next, m, [...names, ...columns]) });
   };
-  const update = (i, patch) => save(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const update = (i, patch) => save(rows.map((r, j) => (j === i ? { ...r, ...('value' in patch || 'column' in patch ? { quoted: undefined } : {}), ...patch } : r)));
   return (
     <div className="gf-conditions">
       {rows.map((row, i) => (
@@ -270,6 +270,7 @@ export default function DataStepsPane({ nodeId }) {
   });
   const [preview, setPreview] = useState(null);
   const [problem, setProblem] = useState('');
+  useEffect(() => setPreview(null), [nodeId]); // never show another node's preview
 
   const steps = useMemo(() => parseSteps(node?.data.steps), [node?.data.steps]);
   const save = (next) => updateParam(nodeId, 'steps', next.length ? JSON.stringify(next) : '');
@@ -324,7 +325,6 @@ export default function DataStepsPane({ nodeId }) {
     );
   }
 
-  const columns = preview?.columns ?? parentResult.columns ?? [];
   const names = Object.keys(preview?.values ?? parentResult.values ?? {});
   const add = (type) => {
     const step = newStep(type);
@@ -373,7 +373,7 @@ export default function DataStepsPane({ nodeId }) {
                 {python && r?.code && <pre className="gf-step__code gf-mono">{r.code}</pre>}
                 {editing === s.id && (
                   <div className="gf-step-editor">
-                    <StepEditor step={s} columns={columns} names={names} onChange={(change) => patch(s.id, change)} />
+                    <StepEditor step={s} columns={r?.columnsBefore ?? parentResult.columns ?? []} names={names} onChange={(change) => patch(s.id, change)} />
                   </div>
                 )}
               </li>

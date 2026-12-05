@@ -136,7 +136,8 @@ def run_steps(frame, steps, values=None, upto=None):
     result = None
     for i, step in enumerate(steps):
         entry = {"id": step.get("id"), "ok": True, "error": None, "rowsBefore": len(frame),
-                 "rowsAfter": len(frame), "value": None, "code": ""}
+                 "rowsAfter": len(frame), "value": None, "code": "",
+                 "columnsBefore": [str(c) for c in frame.columns if c != getattr(frame, "_geometry_column_name", None)]}
         if step.get("off"):
             entry["off"] = True
         elif failed:
