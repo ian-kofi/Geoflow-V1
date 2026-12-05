@@ -133,3 +133,13 @@ def test_reports_carry_the_columns_going_into_each_step():
     _, _, report = run_steps(buildings(), steps)
     assert report[0]["columnsBefore"] == ["height_MS", "borough"]
     assert report[1]["columnsBefore"] == ["height_MS", "borough", "x"]
+
+
+def test_reports_carry_the_value_names_known_before_each_step():
+    steps = [{"id": "1", "type": "value", "name": "avg", "formula": "mean(height_MS)"},
+             {"id": "2", "type": "keep", "formula": "height_MS > avg"},
+             {"id": "3", "type": "value", "name": "top", "formula": "max(height_MS)"}]
+    _, _, report = run_steps(buildings(), steps, {"given": 1})
+    assert report[0]["valuesBefore"] == ["given"]
+    assert report[1]["valuesBefore"] == ["given", "avg"]
+    assert report[2]["valuesBefore"] == ["given", "avg"]

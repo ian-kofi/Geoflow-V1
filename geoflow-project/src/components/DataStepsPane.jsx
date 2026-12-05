@@ -373,7 +373,7 @@ export default function DataStepsPane({ nodeId }) {
                 {python && r?.code && <pre className="gf-step__code gf-mono">{r.code}</pre>}
                 {editing === s.id && (
                   <div className="gf-step-editor">
-                    <StepEditor step={s} columns={r?.columnsBefore ?? parentResult.columns ?? []} names={names} onChange={(change) => patch(s.id, change)} />
+                    <StepEditor step={s} columns={r?.columnsBefore ?? parentResult.columns ?? []} names={r?.valuesBefore ?? names} onChange={(change) => patch(s.id, change)} />
                   </div>
                 )}
               </li>
