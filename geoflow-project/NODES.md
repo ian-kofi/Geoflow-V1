@@ -26,7 +26,7 @@ Settings are sent to the backend as form fields named by their **Key**.
 - Analyse images: [Combine Factors](#combine-factors), [Raster Calculator](#raster-calculator), [Vegetation and Water Index](#vegetation-and-water-index), [Group into Classes](#group-into-classes), [Change Resolution](#change-resolution), [Change Coordinate System](#change-coordinate-system), [Cut with Outline](#cut-with-outline), [Average per Area](#average-per-area)
 - Shape tools: [Zone Around (Buffer)](#zone-around-buffer), [Distance to Features](#distance-to-features), [Merge Shapes](#merge-shapes)
 - Style and combine: [Drawing to Picture](#drawing-to-picture), [Combine Layers](#combine-layers), [Data steps](#data-steps), [Colour Map](#colour-map)
-- Result: [Image Output](#image-output), [Interactive Map](#interactive-map), [Chart](#chart)
+- Result: [Image Output](#image-output), [Interactive Map](#interactive-map), [Plot](#plot)
 
 ## Start here
 
@@ -796,11 +796,11 @@ A live map of everything connected to it: move around, switch layers on and off,
 
 **Example**: Outline → **Interactive Map**.
 
-### Chart
+### Plot
 
 Type `ChartNode`
 
-Draws a scatter plot or a histogram from a table (a Dataset), the attributes of vector data, or rasters, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. A raster is a grid of numbers: each band is a column and each cell a row, and two rasters chart cell by cell, like NDVI against height. Pick the columns for each axis in the right panel. Drag its corners to resize.
+Plots data the way you would in a notebook: a map of shapes coloured by a column (gdf.plot), or a scatter, histogram, bar, line, box or correlation heatmap (seaborn). Connect a table (a Dataset), vector data or rasters; a raster is a grid of numbers, so each band is a column and each cell a row. The matching Python shows under the plot. Download it as a PNG or an SVG. Drag its corners to resize.
 
 **Inputs**
 
@@ -814,10 +814,13 @@ Draws a scatter plot or a histogram from a table (a Dataset), the attributes of 
 
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
-| Chart | `chartType` | `scatter` Scatter<br>`histogram` Histogram | `scatter` |
-| X axis<br>*A number column. For a histogram, the column whose values are counted.* | `xColumn` | One column name, from the connected layers, or empty for none |  |
+| Plot | `chartType` | `map` Map (gdf.plot)<br>`scatter` Scatter<br>`histogram` Histogram<br>`bar` Bar<br>`line` Line<br>`box` Box<br>`heatmap` Correlation heatmap | `scatter` |
+| X axis<br>*Only shown for some choices of the other settings.* | `xColumn` | One column name, from the connected layers, or empty for none |  |
 | Y axis<br>*Only shown for some choices of the other settings.* | `yColumn` | One column name, from the connected layers, or empty for none |  |
+| Each bar shows<br>*Only shown for some choices of the other settings.* | `stat` | `mean` Average<br>`median` Median<br>`sum` Total<br>`count` Number of rows<br>`min` Smallest<br>`max` Largest | `mean` |
+| Colour by<br>*Numbers get a colour scale; text gets one colour per value. Only shown for some choices of the other settings.* | `hueColumn` | One column name, from the connected layers, or empty for none |  |
+| Colour map<br>*Only shown for some choices of the other settings.* | `colormap` | One of 30 colour maps: `terrain`, `gist_earth`, `cubehelix`, `ocean`, `viridis`, `magma`, `inferno`, `plasma`, `cividis`, `turbo`, `Greys`, `Reds`, `Oranges`, `YlOrRd`, `OrRd`, `YlOrBr`, `Greens`, `YlGn`, `Blues`, `PuBu`, `Purples`, `RdYlGn`, `RdYlBu`, `RdBu`, `BrBG`, `PiYG`, `Spectral`, `coolwarm`, `twilight`, `hsv` | `viridis` |
 | Number of bars<br>*Only shown for some choices of the other settings.* | `bins` | Number, 2 to 200, in steps of 1 | `20` |
 | Title | `chartTitle` | Text, for example `Optional, made from the columns if empty` |  |
 
-**Example**: Outline → **Chart**.
+**Example**: Outline → **Plot**.

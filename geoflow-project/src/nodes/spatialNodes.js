@@ -10,6 +10,10 @@
 import { compassDirection } from '../components/AngleDials.jsx';
 import { parseSteps, stepWords } from '../workflow/dataSteps.js';
 
+/** The Plot node's kinds, and what a bar can show. */
+const PLOT_KINDS = [['map', 'Map (gdf.plot)'], ['scatter', 'Scatter'], ['histogram', 'Histogram'], ['bar', 'Bar'], ['line', 'Line'], ['box', 'Box'], ['heatmap', 'Correlation heatmap']];
+const PLOT_STATS = [['mean', 'Average'], ['median', 'Median'], ['sum', 'Total'], ['count', 'Number of rows'], ['min', 'Smallest'], ['max', 'Largest']];
+
 // Filter's comparisons. The values match OPERATORS in geoflow-backend/spatial/filters.py.
 export const FILTER_OPERATORS = [
   ['>', '>'],
@@ -160,31 +164,53 @@ export const SPATIAL_NODE_TYPES = {
   },
   ChartNode: {
     accepts: ['table', 'vector', 'raster'],
-    label: 'Chart',
+    label: 'Plot',
     category: 'output',
     icon: 'table',
     hasOutput: false,
-    // Resizable like Image Output, so the chart can be made as big as needed on the canvas
+    // Resizable like Image Output, so the plot can be made as big as needed on the canvas
     resizable: { width: 360, height: 360, minWidth: 220, minHeight: 200 },
     settingsInPanel: true,
     description:
-      'Draws a scatter plot or a histogram from a table (a Dataset), the attributes of vector data, or rasters, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. A raster is a grid of numbers: each band is a column and each cell a row, and two rasters chart cell by cell, like NDVI against height. Pick the columns for each axis in the right panel. Drag its corners to resize.',
-    defaults: { chartType: 'scatter', xColumn: '', yColumn: '', bins: 20, chartTitle: '' },
+      'Plots data the way you would in a notebook: a map of shapes coloured by a column (gdf.plot), or a scatter, histogram, bar, line, box or correlation heatmap (seaborn). Connect a table (a Dataset), vector data or rasters; a raster is a grid of numbers, so each band is a column and each cell a row. The matching Python shows under the plot. Download it as a PNG or an SVG. Drag its corners to resize.',
+    defaults: { chartType: 'scatter', xColumn: '', yColumn: '', hueColumn: '', stat: 'mean', bins: 20, colormap: 'viridis', chartTitle: '' },
     params: [
-      { key: 'chartType', label: 'Chart', type: 'segmented', options: [['scatter', 'Scatter'], ['histogram', 'Histogram']] },
+      { key: 'chartType', label: 'Plot', type: 'select', options: PLOT_KINDS },
       {
         key: 'xColumn',
-        label: 'X axis',
+        label: (d) => ({ histogram: 'Values', box: 'Values', bar: 'Groups' })[d.chartType] ?? 'X axis',
         type: 'column',
         noneLabel: 'Choose a column',
-        hint: 'A number column. For a histogram, the column whose values are counted.',
+        hidden: (d) => d.chartType === 'map' || d.chartType === 'heatmap',
       },
-      { key: 'yColumn', label: 'Y axis', type: 'column', noneLabel: 'Choose a column', hidden: (d) => d.chartType === 'histogram' },
+      {
+        key: 'yColumn',
+        label: (d) => (d.chartType === 'bar' ? 'Value' : 'Y axis'),
+        type: 'column',
+        noneLabel: 'Choose a column',
+        hidden: (d) => !['scatter', 'line', 'bar'].includes(d.chartType) || (d.chartType === 'bar' && d.stat === 'count'),
+      },
+      { key: 'stat', label: 'Each bar shows', type: 'select', options: PLOT_STATS, hidden: (d) => d.chartType !== 'bar' },
+      {
+        key: 'hueColumn',
+        label: (d) => (d.chartType === 'box' ? 'Split by' : 'Colour by'),
+        type: 'column',
+        noneLabel: (d) => (d.chartType === 'box' ? 'None, one box' : 'None, one colour'),
+        hidden: (d) => !['map', 'scatter', 'box'].includes(d.chartType),
+        hint: 'Numbers get a colour scale; text gets one colour per value.',
+      },
+      { key: 'colormap', label: 'Colour map', type: 'colormap', hidden: (d) => !['map', 'scatter'].includes(d.chartType) || !d.hueColumn },
       { key: 'bins', label: 'Number of bars', type: 'number', min: 2, max: 200, step: 1, hidden: (d) => d.chartType !== 'histogram' },
       { key: 'chartTitle', label: 'Title', type: 'text', placeholder: 'Optional, made from the columns if empty' },
     ],
     summary: (d) =>
-      d.chartType === 'histogram' ? `Histogram of ${d.xColumn || '?'}` : `${d.yColumn || '?'} against ${d.xColumn || '?'}`,
+      ({
+        map: d.hueColumn ? `Map coloured by ${d.hueColumn}` : 'Map of the shapes',
+        histogram: `Histogram of ${d.xColumn || '?'}`,
+        bar: d.stat === 'count' ? `Count per ${d.xColumn || '?'}` : `${d.stat} ${d.yColumn || '?'} per ${d.xColumn || '?'}`,
+        box: `Box plot of ${d.xColumn || '?'}${d.hueColumn ? ` per ${d.hueColumn}` : ''}`,
+        heatmap: 'Correlation heatmap',
+      })[d.chartType] ?? `${d.yColumn || '?'} against ${d.xColumn || '?'}`,
   },
   VariableNode: {
     accepts: ['table', 'vector'],

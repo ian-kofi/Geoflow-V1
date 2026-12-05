@@ -734,6 +734,8 @@ async def _run_node(request: Request):
             spatial_outputs = await run_in_threadpool(spatial.HANDLERS[node_type], context)
             output_filename = spatial_outputs.pop("outputImage", None)
             output_url = _output_url(output_filename) if output_filename else None
+            if spatial_outputs.get("outputSvg"):
+                spatial_outputs["outputSvgUrl"] = _output_url(spatial_outputs.pop("outputSvg"))
             # A result made of polygons can be used as an outline by later nodes (Satellite Photo,
             # Map Features, Satellite and Elevation Data, Combine Layers), so it's passed on as one.
             boundary_shp_path = spatial_outputs.pop("boundaryShpPath", None)

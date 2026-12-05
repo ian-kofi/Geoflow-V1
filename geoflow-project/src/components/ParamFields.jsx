@@ -221,6 +221,8 @@ function useColumns(nodeId, own) {
  * layers), otherwise straight from what's connected to it, so the list is there before the
  * node first runs.
  */
+const resolve = (v, data) => (typeof v === 'function' ? v(data) : v);
+
 function ColumnSelect({ id, nodeId, value, own, noneLabel, onChange }) {
   const columns = useColumns(nodeId, own);
   if (!columns.length) return <p className="gf-hint">Connect data and run it, to list its columns.</p>;
@@ -325,7 +327,9 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
 
   return (
     <div className={`gf-fields ${compact ? 'gf-fields--compact' : ''}`}>
-      {visible.map((param) => {
+      {visible.map((shown) => {
+        // A label can depend on the other settings, like a Plot's "X axis" that reads "Groups" for a bar
+        const param = { ...shown, label: resolve(shown.label, data), noneLabel: resolve(shown.noneLabel, data) };
         const value = data[param.key];
         const set = (v) => updateParam(nodeId, param.key, v);
         const id = `${nodeId}-${param.key}`;

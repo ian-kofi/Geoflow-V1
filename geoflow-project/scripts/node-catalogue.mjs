@@ -210,7 +210,8 @@ function render() {
             p.hidden ? 'Only shown for some choices of the other settings.' : null,
             p.browserOnly ? "Used by the browser for the JPEG download. The analysis doesn't use it." : null,
           ].filter(Boolean).join(' ');
-          lines.push(`| ${cell(p.label)}${notes ? `<br>*${cell(notes)}*` : ''} | ${code(p.key)} | ${cell(allowed(p))} | ${defaultValue(def, p)} |`);
+          const name = typeof p.label === 'function' ? p.label(def.defaults ?? {}) : p.label;
+          lines.push(`| ${cell(name)}${notes ? `<br>*${cell(notes)}*` : ''} | ${code(p.key)} | ${cell(allowed(p))} | ${defaultValue(def, p)} |`);
         }
         lines.push('');
       } else lines.push('**Settings**: none.', '');

@@ -111,7 +111,9 @@ export default function OutputWindow({ node, nodes, edges, onClose }) {
   const inputs = edges
     .filter((e) => e.target === node.id)
     .map((e) => `${label(e.source)}${e.targetHandle && def.inputs ? ` into ${def.inputs.find((i) => i.id === e.targetHandle)?.label}` : ''}`);
-  const settings = def.params.filter((p) => !p.hidden?.(node.data));
+  const settings = def.params
+    .filter((p) => !p.hidden?.(node.data))
+    .map((p) => (typeof p.label === 'function' ? { ...p, label: p.label(node.data) } : p));
 
   return (
     <div className="gf-dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
