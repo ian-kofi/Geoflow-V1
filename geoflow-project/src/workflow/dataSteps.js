@@ -158,3 +158,11 @@ export function keepConditions(formula) {
 export function valueNames(results) {
   return [...new Set((results || []).flatMap((r) => Object.keys(r?.values || {})))].sort();
 }
+
+/** Replaces {name} with that value (2 decimals, no trailing zeros); unknown names stay as written. Same as the backend's fill_values. */
+export function fillValues(text, values) {
+  return String(text).replace(/\{(\w+)\}/g, (all, name) => {
+    const v = values?.[name];
+    return v == null ? all : String(Number(Number(v).toFixed(2)));
+  });
+}

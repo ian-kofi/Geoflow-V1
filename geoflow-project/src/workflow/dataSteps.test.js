@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSteps, stepWords, formulaParts, pickedFormula, keepFormula, keepConditions, valueNames, newStep } from './dataSteps.js';
+import { parseSteps, stepWords, formulaParts, pickedFormula, keepFormula, keepConditions, valueNames, newStep, fillValues } from './dataSteps.js';
 
 test('parseSteps drops what it cannot use', () => {
   assert.deepEqual(parseSteps('not json'), []);
@@ -50,4 +50,9 @@ test('words and value names', () => {
   assert.equal(stepWords({ type: 'sort', column: 'height_MS', descending: true }), 'Sort by height_MS, largest first');
   assert.deepEqual(valueNames([{ values: { b: 1 } }, { values: { a: 2 } }, {}]), ['a', 'b']);
   assert.equal(newStep('keep').type, 'keep');
+});
+
+test('fillValues matches the backend', () => {
+  assert.equal(fillValues('Taller than {avg} m, {nope}', { avg: 17.4012 }), 'Taller than 17.4 m, {nope}');
+  assert.equal(fillValues('{n}', { n: 5 }), '5');
 });

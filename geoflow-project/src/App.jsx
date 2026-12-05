@@ -29,6 +29,7 @@ import Inspector, { collectMapLayers, MapPreview } from './components/Inspector.
 import LogPanel from './components/LogPanel.jsx';
 import RadialMenu from './components/RadialMenu.jsx';
 import { WorkflowProvider, useWorkflow } from './workflow/WorkflowContext.jsx';
+import { parseSteps, fillValues } from './workflow/dataSteps.js';
 import { createsCycle } from './workflow/graph.js';
 import { fileStore } from './workflow/fileStore.js';
 import { TEMPLATES } from './workflow/templates.js';
@@ -107,6 +108,7 @@ function sanitize(workflow) {
     nodes: [
       ...placeNodes(valid, validEdges).map(({ id, type, position, data, width, height }) => {
         const { geoFiles, startedAt, ...rest } = data ?? {};
+        if (type === 'DataStepsNode') rest.steps = JSON.stringify(parseSteps(rest.steps));
         const status = TRANSIENT_STATUS.has(rest.status) ? (rest.result ? 'stale' : 'idle') : rest.status ?? 'idle';
         const { resizable } = NODE_TYPES[type];
         // Resizable nodes keep their size. Older saves without one get the default size.
@@ -284,10 +286,16 @@ function Editor() {
     const inputs = edges.filter((e) => e.target === mapNode.id).map((e) => nodes.find((n) => n.id === e.source)).filter(Boolean);
     return collectMapLayers(inputs);
   }, [nodes, edges, mapNode]);
+  // Numbers from Data steps and Filter nodes feeding the map, for {name} in its title
+  const mapValues = useMemo(() => {
+    if (!mapNode) return {};
+    const inputs = edges.filter((e) => e.target === mapNode.id).map((e) => nodes.find((n) => n.id === e.source)?.data.result);
+    return Object.assign({}, ...inputs.map((r) => r?.values));
+  }, [nodes, edges, mapNode]);
   const mapSettings = useMemo(
     () =>
       mapNode && {
-        title: mapNode.data.title?.trim() || 'Interactive Map',
+        title: fillValues(mapNode.data.title?.trim() || 'Interactive Map', mapValues),
         tooltip: keptColumns(mapNode.data.tooltipColumns),
         popup: keptColumns(mapNode.data.popupColumns),
         basemap: mapNode.data.basemap,
@@ -300,7 +308,7 @@ function Editor() {
             }
           : null,
       },
-    [mapNode],
+    [mapNode, mapValues],
   );
 
   // Totals for the toolbar's progress bar
@@ -518,11 +526,17 @@ function Editor() {
       try {
         const parsed = JSON.parse(await file.text());
         const workflow = sanitize(parsed);
+        const dropped = (parsed.nodes ?? []).filter((n) => n.type === 'DataStepsNode').reduce((t, n) => {
+          let all = [];
+          try { all = JSON.parse(n.data?.steps || '[]'); } catch { /* unreadable: counted as none */ }
+          return t + (Array.isArray(all) ? all.length : 0) - parseSteps(n.data?.steps).length;
+        }, 0);
         if (!workflow.nodes.length) throw new Error('No nodes found');
         replaceWorkflow(workflow);
         const skipped = (parsed.nodes ?? []).filter((n) => !NODE_TYPES[n.type] && n.type !== 'SpatialFilterNode' && n.type !== NOTE_TYPE);
         const note = skipped.length ? ` Skipped ${skipped.length} of an unknown type: ${[...new Set(skipped.map((n) => n.type))].join(', ')}.` : '';
-        log('info', `Imported ${workflow.nodes.length} nodes from ${file.name}.${note}`);
+        const lost = dropped ? ` Dropped ${dropped} data steps that couldn't be read.` : '';
+        log('info', `Imported ${workflow.nodes.length} nodes from ${file.name}.${note}${lost}`);
       } catch (err) {
         log('error', `Import failed: ${err.message}`);
       }

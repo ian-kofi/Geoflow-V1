@@ -18,7 +18,7 @@ import ColormapPicker from './ColormapPicker.jsx';
 import { describeFiles } from '../workflow/fileStore.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
 import { useUi } from '../uiContext.js';
-import { parseSteps, stepWords } from '../workflow/dataSteps.js';
+import { parseSteps, stepWords, valueNames } from '../workflow/dataSteps.js';
 import { conditionText, filterConditions, FILTER_OPERATORS, keptColumns } from '../nodes/spatialNodes.js';
 
 /** A file size written for people, like 512 B, 40 KB or 2.5 MB. */
@@ -242,6 +242,9 @@ function ColumnSelect({ id, nodeId, value, own, noneLabel, onChange }) {
  */
 function ConditionsField({ id, nodeId, value, onChange }) {
   const columns = useColumns(nodeId);
+  const edges = useEdges();
+  const nodes = useNodes();
+  const names = valueNames(edges.filter((e) => e.target === nodeId).map((e) => nodes.find((n) => n.id === e.source)?.data.result));
   const saved = filterConditions(value);
   const rows = saved.length ? saved : [{ column: '', op: '>', value: '' }];
   const save = (next) => onChange(JSON.stringify(next));
@@ -268,7 +271,10 @@ function ConditionsField({ id, nodeId, value, onChange }) {
           {['empty', 'notempty'].includes(row.op) ? (
             <span />
           ) : (
-            <input className="gf-input" value={row.value ?? ''} onChange={(e) => update(i, { value: e.target.value })} placeholder="Value" aria-label={`Condition ${i + 1} value`} />
+            <>
+              <input className="gf-input" list={`${id}-names`} value={row.value ?? ''} onChange={(e) => update(i, { value: e.target.value })} placeholder="Value" aria-label={`Condition ${i + 1} value`} />
+              {i === 0 && <datalist id={`${id}-names`}>{names.map((n) => <option key={n} value={n} />)}</datalist>}
+            </>
           )}
           <button
             type="button"
