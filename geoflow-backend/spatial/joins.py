@@ -4,6 +4,8 @@ import os
 
 import geopandas as gpd
 import pandas as pd
+import pyproj
+import shapely
 
 from .common import VECTOR_KEYS, InputError
 from .raster_ops import TABLE_DIR
@@ -51,7 +53,7 @@ def by_column(left, right, left_col, right_col, how):
                    indicator=True)
     # The same marks gpd.sjoin leaves: Left's row numbers as the index, index_right empty where nothing matched
     out["index_right"] = (out["_merge"] == "both").map({True: 1, False: None})
-    if how == "left":
+    if how != "right":
         out = out.set_index("_row").rename_axis(None)
     if left_col == right_col:  # one key column, as left.merge(right, on=...) gives
         out[left_col] = out[left_col].where(out[left_col].notna(), out[f"{right_col}_right"])
@@ -63,15 +65,47 @@ def by_column(left, right, left_col, right_col, how):
     return out, code
 
 
+def _nearest(left, right, how, max_m):
+    """sjoin_nearest with distance_m in metres. Data in one region is measured in its UTM zone;
+    data spread wider (a world of earthquakes) breaks a single UTM zone, so there the nearest is
+    found on a plain longitude and latitude grid and the distance measured on the globe."""
+    minx = min(left.total_bounds[0], right.total_bounds[0])
+    maxx = max(left.total_bounds[2], right.total_bounds[2])
+    if maxx - minx <= 12:
+        crs = _local_utm(left)
+        out = gpd.sjoin_nearest(left.to_crs(crs), right.to_crs(crs), how=how, max_distance=max_m or None,
+                                distance_col="distance_m", lsuffix="left", rsuffix="right")
+        return out.to_crs(left.crs)
+    # shortcut: on the wide path "nearest" is picked in degree-like units, so near the poles a slightly
+    # further shape can win; switch to a geodesic nearest search if that ever matters.
+    crs = "EPSG:4087"
+    l, r = left.to_crs(crs), right.to_crs(crs)
+    out = gpd.sjoin_nearest(l, r, how=how, lsuffix="left", rsuffix="right")
+    other, idx = (r, "index_right") if how != "right" else (l, "index_left")
+    near = other.geometry.reindex(out[idx]).values
+    lines = shapely.shortest_line(out.geometry.values, near)
+    to_lonlat = pyproj.Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+    x0, y0 = to_lonlat.transform(shapely.get_x(shapely.get_point(lines, 0)), shapely.get_y(shapely.get_point(lines, 0)))
+    x1, y1 = to_lonlat.transform(shapely.get_x(shapely.get_point(lines, 1)), shapely.get_y(shapely.get_point(lines, 1)))
+    out["distance_m"] = pyproj.Geod(ellps="WGS84").inv(x0, y0, x1, y1)[2]
+    out = out.to_crs(left.crs)
+    if max_m:
+        far = out["distance_m"] > max_m
+        if how == "inner":
+            out = out[~far]
+        else:  # too far counts as no match: blank what came from the other side
+            mine = left if how == "left" else right
+            blank = [c for c in out.columns if c not in mine.columns and c != out.geometry.name]
+            out.loc[far, blank] = None
+    return out
+
+
 def by_location(left, right, predicate, how, max_m):
     """gpd.sjoin or gpd.sjoin_nearest. Nearest is worked out in metres."""
     if not isinstance(left, gpd.GeoDataFrame) or not isinstance(right, gpd.GeoDataFrame):
         raise InputError("Joining by location needs shapes on both inputs. Use Join by column for a table.")
     if predicate == "nearest":
-        crs = _local_utm(left)
-        out = gpd.sjoin_nearest(left.to_crs(crs), right.to_crs(crs), how=how, max_distance=max_m or None,
-                                distance_col="distance_m", lsuffix="left", rsuffix="right")
-        out = out.to_crs(left.crs)
+        out = _nearest(left, right, how, max_m)
         limit = f", max_distance={max_m:g}" if max_m else ""
         code = f"joined = gpd.sjoin_nearest(left, right, how='{how}'{limit}, distance_col='distance_m')"
     else:
@@ -109,7 +143,7 @@ def join(ctx):
     right = _read(ctx, "right", "Right")
     by = ctx.choice("joinBy", ("location", "column"), "location")
     stat = ctx.choice("summarise", SUMMARIES, "none")
-    how = "left" if stat != "none" else ctx.choice("how", HOWS, "left")
+    how = "left" if stat != "none" else ctx.choice("how", HOWS, "inner")
     if by == "column":
         out, code = by_column(left, right, ctx.text("leftColumn"), ctx.text("rightColumn"), how)
         what = f"{ctx.text('leftColumn')} = {ctx.text('rightColumn')}"
@@ -119,6 +153,9 @@ def join(ctx):
         out, code = by_location(left, right, predicate, how, max_m)
         what = predicate if predicate != "nearest" or not max_m else f"nearest, up to {max_m:g} m"
     details = {"Joined by": what, "Left rows": f"{len(left):,}", "Right rows": f"{len(right):,}"}
+    if "index_right" in out and how != "right":
+        hit = out.loc[out["index_right"].notna()].index.nunique()
+        details["Matched"] = f"{hit:,} of {len(left):,} Left rows"
     if stat != "none":
         out, line, name = summarise(left, out, stat, ctx.text("summaryColumn"))
         code += f"\n{line}"
@@ -128,7 +165,7 @@ def join(ctx):
         details["Keeps"] = {"left": "every Left row", "inner": "matches only", "right": "every Right row"}[how]
     details["Code"] = code
     if out.empty:
-        raise InputError("Nothing matched, so the join is empty. Try Keep every Left row, or another way to join.")
+        raise InputError("Nothing matched, so the join is empty. Check which data is Left and which is Right (Left rows are the ones that sit within, touch or contain), or try another way to join.")
     if isinstance(out, gpd.GeoDataFrame) and out.geometry.notna().any():
         shapeless = int(out.geometry.isna().sum())
         if shapeless:

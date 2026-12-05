@@ -646,7 +646,7 @@ export const SPATIAL_NODE_TYPES = {
       { id: 'right', label: 'Right', accepts: ['vector', 'table'] },
     ],
     settingsInPanel: true,
-    defaults: { joinBy: 'location', predicate: 'intersects', maxDistance: 0, leftColumn: '', rightColumn: '', how: 'left', summarise: 'none', summaryColumn: '' },
+    defaults: { joinBy: 'location', predicate: 'intersects', maxDistance: 0, leftColumn: '', rightColumn: '', how: 'inner', summarise: 'none', summaryColumn: '' },
     params: [
       { key: 'joinBy', label: 'Join by', type: 'segmented', options: [['location', 'Location'], ['column', 'Matching column']] },
       { key: 'predicate', label: 'Left rows that', type: 'select', options: JOIN_PREDICATES, hidden: (d) => d.joinBy === 'column' },
@@ -667,7 +667,7 @@ export const SPATIAL_NODE_TYPES = {
         key: 'how',
         label: 'Keep',
         type: 'select',
-        options: [['left', 'Every Left row'], ['inner', 'Only rows that match'], ['right', 'Every Right row']],
+        options: [['inner', 'Only rows that match'], ['left', 'Every Left row'], ['right', 'Every Right row']],
         hidden: (d) => (d.summarise ?? 'none') !== 'none',
       },
     ],

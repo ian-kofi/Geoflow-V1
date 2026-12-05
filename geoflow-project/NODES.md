@@ -765,7 +765,7 @@ Puts two datasets together. By location: each Left row gets the columns of the R
 | Right column<br>*Only shown for some choices of the other settings.* | `rightColumn` | One column name, from the connected layers, or empty for none |  |
 | Summarise matches | `summarise` | `none` No, one row per match<br>`count` Count the matches<br>`mean` Average of a column<br>`sum` Total of a column<br>`min` Smallest of a column<br>`max` Largest of a column | `none` |
 | Of the Right column<br>*Only shown for some choices of the other settings.* | `summaryColumn` | One column name, from the connected layers, or empty for none |  |
-| Keep<br>*Only shown for some choices of the other settings.* | `how` | `left` Every Left row<br>`inner` Only rows that match<br>`right` Every Right row | `left` |
+| Keep<br>*Only shown for some choices of the other settings.* | `how` | `inner` Only rows that match<br>`left` Every Left row<br>`right` Every Right row | `inner` |
 
 **Example**: Outline → **Join** → Combine Layers.
 

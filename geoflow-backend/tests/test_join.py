@@ -97,3 +97,16 @@ def test_missing_right_input(tmp_path, data):
                   tag="t", location="", place=None, safe_path=lambda p: p)
     with pytest.raises(InputError, match="Right input"):
         join(ctx)
+
+
+def test_nearest_on_world_wide_data(tmp_path, data):
+    _, points = data
+    world = gpd.GeoDataFrame({"name": ["far", "near"]}, geometry=[box(170, 60, 175, 65), box(0.5, 1.5, 1, 2)], crs=4326)
+    quakes = pd.concat([points, gpd.GeoDataFrame({"h": [1.0], "code": [5]}, geometry=[Point(-170, -60)], crs=4326)])
+    r = run(tmp_path, quakes, world, joinBy="location", predicate="nearest")
+    out = gpd.read_file(r["vectorPath"])
+    assert len(out) == 4 and out["distance_m"].notna().all()
+    assert 100_000 < out["distance_m"][0] < 115_000  # (0.5, 0.5) is 1 degree south of the near box, about 111 km
+    r = run(tmp_path, quakes, world, joinBy="location", predicate="nearest", how="left", maxDistance=200_000)
+    out = gpd.read_file(r["vectorPath"])
+    assert len(out) == 4 and out["name"].isna().sum() == 1 and r["details"]["Matched"] == "3 of 4 Left rows"
