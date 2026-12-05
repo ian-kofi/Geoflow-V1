@@ -22,7 +22,7 @@ from .tiles import CACHE_HEADERS as TILE_HEADERS, render_tile
 # each setting in geoflow-project/src/nodes/spatialNodes.js.
 PARAM_KEYS = {"collection", "measure", "startDate", "endDate", "maxCloud", "units", "zFactor", "azimuth", "altitude",
               "interval", "expression", "index", "method", "breaks", "classes", "labels", "crop", "keep", "crossing", "targetCrs", "epsg", "varName", "becomes", "keepColumns", "rowLimit", "lonColumn", "latColumn", "chartType", "xColumn", "yColumn", "hueColumn", "url", "refreshKey", "bins", "chartTitle", "styleOpen", "gridLines", "gridStyle", "plotColour", "markerSize", "lineWidth", "xLabel", "yLabel", "xRange", "yRange", "logX", "logY", "legendPosition", "frame", "fontSize", "plotSize", "plotDpi", "transparent", "conditions", "match", "band", "stat", "steps",
-              "joinBy", "predicate", "maxDistance", "leftColumn", "rightColumn", "how", "summarise", "summaryColumn",
+              "mapAxes", "mapUnits", "joinBy", "predicate", "maxDistance", "leftColumn", "rightColumn", "how", "summarise", "summaryColumn",
               "distance", "dissolve", "mode", "field", "colormap", "reverse", "stretch", "min", "max", "hillshade", "factor", "cellSize", "minArea", "terrainStreams", "resultName",
               *(f"{name}{key}" for name in ("weight", "risk", "range") for key in "ABCD")}
 

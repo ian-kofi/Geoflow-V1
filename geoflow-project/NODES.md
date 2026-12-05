@@ -873,6 +873,8 @@ Plots data the way you would in a notebook: a map of shapes coloured by a column
 | Each bar shows<br>*Only shown for some choices of the other settings.* | `stat` | `mean` Average<br>`median` Median<br>`sum` Total<br>`count` Number of rows<br>`min` Smallest<br>`max` Largest | `mean` |
 | Colour by<br>*Numbers get a colour scale; text gets one colour per value. Only shown for some choices of the other settings.* | `hueColumn` | One column name, from the connected layers, or empty for none |  |
 | Colour map<br>*Only shown for some choices of the other settings.* | `colormap` | One of 30 colour maps: `terrain`, `gist_earth`, `cubehelix`, `ocean`, `viridis`, `magma`, `inferno`, `plasma`, `cividis`, `turbo`, `Greys`, `Reds`, `Oranges`, `YlOrRd`, `OrRd`, `YlOrBr`, `Greens`, `YlGn`, `Blues`, `PuBu`, `Purples`, `RdYlGn`, `RdYlBu`, `RdBu`, `BrBG`, `PiYG`, `Spectral`, `coolwarm`, `twilight`, `hsv` | `viridis` |
+| Axes<br>*Only shown for some choices of the other settings.* | `mapAxes` | `none` None<br>`x` X<br>`y` Y<br>`both` Both | `none` |
+| Axes show<br>*Only shown for some choices of the other settings.* | `mapUnits` | `degrees` Longitude and latitude (degrees)<br>`metres` Eastings and northings (metres, local UTM zone)<br>`own` The file's own coordinate system | `degrees` |
 | Number of bars<br>*Only shown for some choices of the other settings.* | `bins` | Number, 2 to 200, in steps of 1 | `20` |
 | Title | `chartTitle` | Text, for example `Optional, made from the columns if empty` |  |
 | Show style settings<br>*Grid lines, frame, colours, axis titles and ranges, legend, text size and picture size.* | `styleOpen` | `true` or `false` | `false` |

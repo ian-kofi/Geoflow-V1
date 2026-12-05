@@ -71,3 +71,28 @@ def test_a_map_has_no_axes(tmp_path, monkeypatch):
     ctx.params = {"chartType": "map", "hueColumn": "height_MS", "gridLines": "both", "frame": "box"}
     charts.chart(ctx)
     assert seen == [False]
+
+
+@pytest.mark.parametrize("units, xlabel", [("degrees", "Longitude (°)"), ("metres", "Easting (m)")])
+def test_map_axes_when_asked(tmp_path, monkeypatch, units, xlabel):
+    monkeypatch.setattr(charts, "OUTPUT_DIR", str(tmp_path))
+    seen = []
+    monkeypatch.setattr(charts.plt, "close", lambda fig: seen.append(fig.axes[0]))
+    ctx = ctx_for(tmp_path, "", {})
+    ctx.params = {"chartType": "map", "mapAxes": "both", "mapUnits": units}
+    out = charts.chart(ctx)
+    ax = seen[0]
+    assert ax.axison and ax.get_xlabel() == xlabel and "set_axis_off" not in out["details"]["Code"]
+    if units == "metres":
+        assert out["details"]["Code"].startswith("gdf = gdf.to_crs(gdf.estimate_utm_crs())") and ax.get_xlim()[1] > 1000
+
+
+def test_map_with_only_the_x_axis(tmp_path, monkeypatch):
+    monkeypatch.setattr(charts, "OUTPUT_DIR", str(tmp_path))
+    seen = []
+    monkeypatch.setattr(charts.plt, "close", lambda fig: seen.append(fig.axes[0]))
+    ctx = ctx_for(tmp_path, "", {})
+    ctx.params = {"chartType": "map", "mapAxes": "x", "xLabel": "East to west"}
+    charts.chart(ctx)
+    ax = seen[0]
+    assert ax.xaxis.get_visible() and not ax.yaxis.get_visible() and ax.get_xlabel() == "East to west"

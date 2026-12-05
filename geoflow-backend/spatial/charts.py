@@ -17,6 +17,7 @@ import os
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 import numpy as np
+import geopandas as gpd
 import pandas as pd
 
 from .common import VECTOR_KEYS, InputError, fill_values
@@ -71,13 +72,16 @@ def _table(ctx):
     raise InputError("Connect a table (a Dataset), vector data or a raster to plot.")
 
 
-def _shapes(ctx):
-    """The connected shapes, for a map."""
+def _shapes(ctx, own_crs=False):
+    """The connected shapes, for a map: in longitude and latitude, or in the file's own
+    coordinate system if own_crs."""
     for parent in ctx.inputs():
         for key in VECTOR_KEYS:
             path = ctx.safe_path(parent.get(key))
             if path:
-                return read_vector(path)
+                gdf = read_vector(path)
+                crs = gpd.read_file(path, rows=0).crs if own_crs else None
+                return gdf.to_crs(crs) if crs else gdf
     raise InputError("A map needs shapes. Connect vector data, like buildings from Upload File or Data steps.")
 
 
@@ -273,19 +277,51 @@ def _heatmap(ctx, df, ax):
         "Columns": f"{len(corr)}"}, 0
 
 
+MAP_AXES = ("none", "x", "y", "both")
+
+
+def _map_axes(ctx, gdf, ax):
+    """Axes on a map only when asked: longitude and latitude, metres in the local UTM zone, or the
+    file's own coordinate system. Returns the shapes to draw and the Python lines for them."""
+    shown = ctx.choice("mapAxes", MAP_AXES, "none")
+    if shown == "none":
+        ax.set_axis_off()   # longitude and latitude numbers add nothing to most maps
+        return gdf, "", "; ax.set_axis_off()"
+    units = ctx.choice("mapUnits", ("degrees", "metres", "own"), "degrees")
+    prep = ""
+    if units == "metres":
+        gdf, prep = gdf.to_crs(gdf.estimate_utm_crs()), "gdf = gdf.to_crs(gdf.estimate_utm_crs())\n"
+    if gdf.crs.is_geographic:
+        names = ("Longitude (°)", "Latitude (°)")
+        fmt = FuncFormatter(lambda v, _p: f"{v:g}°")
+    else:
+        unit = gdf.crs.axis_info[0].unit_name if gdf.crs.axis_info else ""
+        unit = {"metre": "m", "foot": "ft", "US survey foot": "US ft"}.get(unit, unit)
+        names = (f"Easting ({unit})", f"Northing ({unit})") if unit else ("Easting", "Northing")
+        fmt = FuncFormatter(lambda v, _p: f"{v:,.0f}")
+    ax.set_xlabel(names[0]); ax.set_ylabel(names[1])
+    ax.xaxis.set_major_formatter(fmt); ax.yaxis.set_major_formatter(fmt)
+    lines = f"; ax.set_xlabel('{names[0]}'); ax.set_ylabel('{names[1]}')"
+    if shown == "x":
+        ax.yaxis.set_visible(False); lines = f"; ax.set_xlabel('{names[0]}'); ax.yaxis.set_visible(False)"
+    if shown == "y":
+        ax.xaxis.set_visible(False); lines = f"; ax.set_ylabel('{names[1]}'); ax.xaxis.set_visible(False)"
+    return gdf, prep, lines
+
+
 def _map(ctx, ax):
-    gdf = _shapes(ctx)
+    gdf = _shapes(ctx, own_crs=ctx.text("mapUnits") == "own" and ctx.text("mapAxes", "none") != "none")
+    gdf, prep, axes_code = _map_axes(ctx, gdf, ax)
     column, cmap = ctx.text("hueColumn"), ctx.text("colormap", "viridis")
     if column:
         _column(gdf, column, "colour")
         gdf.plot(ax=ax, column=column, cmap=cmap, legend=True, missing_kwds={"color": "#d9d9d9"},
                  legend_kwds={"shrink": 0.8, "label": column} if pd.api.types.is_numeric_dtype(gdf[column]) else {"frameon": False})
-        code = f"ax = gdf.plot(column='{column}', cmap='{cmap}', legend=True); ax.set_axis_off()"
+        code = f"{prep}ax = gdf.plot(column='{column}', cmap='{cmap}', legend=True){axes_code}"
         title = f"{column} across the area"
     else:
         gdf.plot(ax=ax, color=_series(ctx), edgecolor="white", linewidth=0.3)
-        code, title = "ax = gdf.plot(); ax.set_axis_off()", "The shapes"
-    ax.set_axis_off()   # longitude and latitude numbers add nothing to a map
+        code, title = f"{prep}ax = gdf.plot(){axes_code}", "The shapes"
     ax.set_aspect("equal" if not gdf.crs or not gdf.crs.is_geographic else 1 / np.cos(np.radians(gdf.total_bounds[1::2].mean())))
     return title, {"Code": code, "Shapes": f"{len(gdf):,}"}, 0
 
@@ -320,8 +356,11 @@ def _range(ctx, key):
 def _apply_style(ctx, fig, ax, kind):
     """The look settings: grid lines, frame, axis titles, ranges, log scales, legend and text size.
     Each left on its default keeps the plot as it was drawn."""
-    if kind != "map":   # a map has no axes, so no grid, frame, axis titles or ranges
+    shown = ctx.choice("mapAxes", MAP_AXES, "none")
+    if kind != "map" or shown != "none":   # a map without axes has no grid, frame, axis titles or ranges
         _axis_style(ctx, ax, kind)
+    if kind == "map" and shown in ("x", "y"):   # the hidden axis's side of the frame goes too
+        ax.spines["left" if shown == "x" else "bottom"].set_visible(False)
     _legend_and_text(ctx, fig, ax)
 
 
