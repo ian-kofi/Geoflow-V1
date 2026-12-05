@@ -750,11 +750,11 @@ Changes the colours of an image result, like green to brown "terrain" colours fo
 
 Type `OutputImageNode`
 
-Shows your finished map. Download it as a JPEG with a title and legend. Drag its corners to resize.
+Shows your finished map: a picture, or shapes such as buildings from Upload File or Data steps. Download it as a JPEG, or as an SVG that stays sharp at any size and opens in Illustrator or Inkscape. Drag its corners to resize.
 
 **Inputs**
 
-- Picture
+- Picture or Vector
 
 **Output**
 

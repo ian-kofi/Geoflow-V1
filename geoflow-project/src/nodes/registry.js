@@ -206,16 +206,17 @@ export const NODE_TYPES = {
     },
   },
   OutputImageNode: {
-    accepts: ['image'], // only finished pictures: Combine Layers, Satellite Photo or Drawing to Picture
+    accepts: ['image', 'vector'], // finished pictures (Combine Layers, Satellite Photo, Drawing to Picture) or shapes
     label: 'Image Output',
     category: 'output',
     icon: 'image',
     hasOutput: false,
     resizable: { width: 320, height: 380, minWidth: 220, minHeight: 200 },
     settingsInPanel: true,
-    description: 'Shows your finished map. Download it as a JPEG with a title and legend. Drag its corners to resize.',
+    description:
+      'Shows your finished map: a picture, or shapes such as buildings from Upload File or Data steps. Download it as a JPEG, or as an SVG that stays sharp at any size and opens in Illustrator or Inkscape. Drag its corners to resize.',
     defaults: { title: '' },
-    // The title is used by the browser for the JPEG download, not by the backend
+    // The title is used by the browser for the downloads, not by the backend
     params: [{ key: 'title', label: 'Map title', type: 'text', placeholder: 'Optional, for example Steep slopes in Akosombo', browserOnly: true }],
     summary: (d) => d.title || 'Your finished map',
   },

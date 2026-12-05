@@ -14,6 +14,7 @@ reclassify and the rest) live in the spatial package and are looked up in spatia
 Other endpoints:
     /geocode        place search for the Place node's dropdown
     /export/jpeg    turns a result into a finished map with title, scale bar and legend
+    /export/svg     the same finished map as an SVG, with shapes kept as paths
     /raster-tiles   map tiles drawn on demand from an analysis result
     /tiles          satellite tiles cut to an outline
     /outputs and /files serve the images and data files the nodes create
@@ -53,7 +54,7 @@ from spatial.inspect import inspect_raster, inspect_table, inspect_vector
 from compositor import composite_layers
 from clipper import TILE_CACHE_HEADERS, clip_satellite, clipped_tile
 from geocoder import search_places
-from exporter import export_jpeg
+from exporter import export_jpeg, export_svg
 import spatial
 
 def _env_number(name, default=0):
@@ -303,6 +304,28 @@ async def export_map_jpeg(request: Request):
     filename = re.sub(r"[^A-Za-z0-9 _-]+", "", title).strip().replace(" ", "_") or "geoflow_map"
     return Response(content=content, media_type="image/jpeg",
                     headers={"Content-Disposition": f'attachment; filename="{filename}.jpg"'})
+
+
+@app.post("/export/svg")
+async def export_map_svg(request: Request):
+    """The same finished map as /export/jpeg, as an SVG. Shapes drawn by Image Output come out as
+    real paths; a picture is embedded in the page."""
+    body = await request.json()
+    image_path = _url_to_output_path(body.get("imageUrl"))
+    vector_path = _within(body.get("vectorPath"), "files")
+    if not image_path and not vector_path:
+        return JSONResponse(status_code=400, content={"detail": "Run the node first: there is no picture to export yet."})
+    title = str(body.get("title") or "GeoFlow map").strip()[:120]
+    subtitle = str(body.get("subtitle") or "").strip()[:200]
+    legend = body.get("legend") if isinstance(body.get("legend"), dict) else None
+    bounds = body.get("bounds") if isinstance(body.get("bounds"), list) else None
+    try:
+        content = await run_in_threadpool(export_svg, image_path, title, subtitle, legend, bounds, vector_path)
+    except ValueError as e:
+        return JSONResponse(status_code=400, content={"detail": str(e)})
+    filename = re.sub(r"[^A-Za-z0-9 _-]+", "", title).strip().replace(" ", "_") or "geoflow_map"
+    return Response(content=content, media_type="image/svg+xml",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}.svg"'})
 
 
 @app.get("/saved-upload")
@@ -611,11 +634,16 @@ async def _run_node(request: Request):
                 raise NodeError("Nothing to turn into a picture. Connect a Country Drawing node.")
 
         # Image Output: shows the picture of whatever is connected to it. Nothing new is made here.
+        # Shapes (Upload File, Data steps, Filter...) come with a picture of themselves; their file
+        # is passed on too, so the SVG download can draw them as real paths.
         elif node_type == "OutputImageNode":
             source = next((p for p in parent_outputs if p.get("outputImageUrl")), None)
             if not source:
-                raise NodeError("No image to display. Connect a node that makes an image.")
+                raise NodeError("No image to display. Connect a node that makes an image, or shapes.")
             output_url = source["outputImageUrl"]
+            shapes = _within(source.get("vectorPath") or source.get("layerGeojsonPath"), "files")
+            if shapes and not (source.get("rasterBounds") or source.get("satelliteBounds")):
+                spatial_outputs["drawnVectorPath"] = shapes
             if source.get("legend"):
                 spatial_outputs["legend"] = source["legend"]   # so the image output shows the same legend
             # Where the picture sits on the Earth, so the JPEG export can draw a scale bar.

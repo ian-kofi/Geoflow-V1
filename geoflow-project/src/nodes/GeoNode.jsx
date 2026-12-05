@@ -173,7 +173,7 @@ function GeoNode({ id, type, data, selected }) {
             {type === 'OutputImageNode' && !result?.outputImageUrl && (
               <div className="gf-empty">
                 <Icon name="image" size={24} />
-                Connect a node that makes an image, then run.
+                Connect a picture or shapes, then run.
               </div>
             )}
 
@@ -226,6 +226,16 @@ function GeoNode({ id, type, data, selected }) {
                 title="Download a finished JPEG with a title, north arrow and legend"
               >
                 <Icon name="download" size={14} /> JPEG
+              </button>
+            )}
+            {type === 'OutputImageNode' && result?.outputImageUrl && (
+              <button
+                type="button"
+                className="gf-btn gf-btn--small nodrag"
+                onClick={() => exportJpeg(jpegOptions({ data }, def), 'svg').catch((err) => log('error', err.message))}
+                title="Download the finished map as an SVG, sharp at any size and editable in Illustrator or Inkscape"
+              >
+                <Icon name="download" size={14} /> SVG
               </button>
             )}
             <button type="button" className="gf-icon-btn gf-icon-btn--danger nodrag" onClick={() => deleteNode(id)} title="Delete node" aria-label={`Delete ${def.label} node`}>

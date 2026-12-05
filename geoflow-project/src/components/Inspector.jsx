@@ -171,6 +171,14 @@ function NodeOutput({ node }) {
         >
           <Icon name="download" size={16} /> Download JPEG map
         </button>
+        <button
+          type="button"
+          className="gf-btn gf-btn--small"
+          onClick={() => exportJpeg(jpegOptions(node, def), 'svg').catch((err) => log('error', err.message))}
+          title="The same finished map as an SVG: sharp at any size, editable in Illustrator or Inkscape"
+        >
+          <Icon name="download" size={16} /> Download SVG map
+        </button>
         <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => downloadFile(imageUrl)} title="Just the picture, without the title or legend">
           <Icon name="download" size={16} /> Picture only
         </button>

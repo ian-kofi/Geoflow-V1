@@ -38,21 +38,21 @@ export function autoTitle(result, fallback = 'Map') {
 }
 
 /**
- * Asks the backend to build a finished JPEG map (title, picture, north arrow, scale bar and
- * legend) and downloads it.
+ * Asks the backend to build a finished map (title, picture, north arrow, scale bar and legend)
+ * and downloads it, as a JPEG or an SVG. In an SVG, shapes (vectorPath) are drawn as real paths.
  */
-export async function exportJpeg({ imageUrl, title, subtitle = '', legend = null, bounds = null }) {
-  const response = await fetch(`${API_URL}/export/jpeg`, {
+export async function exportJpeg({ imageUrl, title, subtitle = '', legend = null, bounds = null, vectorPath = null }, format = 'jpeg') {
+  const response = await fetch(`${API_URL}/export/${format}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ imageUrl, title, subtitle, legend, bounds }),
+    body: JSON.stringify({ imageUrl, title, subtitle, legend, bounds, vectorPath }),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.detail || `Export failed (HTTP ${response.status})`);
   }
   const blobUrl = URL.createObjectURL(await response.blob());
-  const name = `${title.replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '_') || 'geoflow_map'}.jpg`;
+  const name = `${title.replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '_') || 'geoflow_map'}.${format === 'svg' ? 'svg' : 'jpg'}`;
   const a = Object.assign(document.createElement('a'), { href: blobUrl, download: name });
   document.body.appendChild(a);
   a.click();
@@ -68,6 +68,7 @@ export function jpegOptions(node, def) {
     title: node.data.title?.trim() || autoTitle(r, def.label),
     legend: r.legend ?? null,
     bounds: r.imageBounds ?? r.rasterBounds ?? r.satelliteBounds ?? null,
+    vectorPath: r.drawnVectorPath ?? null,
   };
 }
 

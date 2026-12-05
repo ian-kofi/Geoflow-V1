@@ -61,7 +61,7 @@ def geometry_kinds(gdf):
     return kinds
 
 
-def render_vector(gdf, name, tag, column=None, cmap="viridis", outline=None, color=None):
+def render_vector(gdf, name, tag, column=None, cmap="viridis", outline=None, color=None, ext="png"):
     """Draws a preview PNG of the shapes and returns its file name.
 
     If `column` is given, features are coloured by that attribute using the `cmap` colour
@@ -85,7 +85,7 @@ def render_vector(gdf, name, tag, column=None, cmap="viridis", outline=None, col
     ax.set_xlim(minx - pad, maxx + pad)
     ax.set_ylim(miny - pad, maxy + pad)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    filename = f"{name}_{tag}.png" if tag else f"{name}.png"
+    filename = f"{name}_{tag}.{ext}" if tag else f"{name}.{ext}"
     save_figure(fig, os.path.join(OUTPUT_DIR, filename), dpi=150)
     return filename
 
