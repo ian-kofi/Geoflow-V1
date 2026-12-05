@@ -1,6 +1,8 @@
+import json, pytest
 import geopandas as gpd, pandas as pd
 from shapely.geometry import box
-from spatial.datasteps import run_steps
+from spatial.common import Context, InputError, fill_values
+from spatial.datasteps import data_steps, preview, run_steps
 
 def buildings():
     return gpd.GeoDataFrame({"height_MS": [10.0, 20.0, 30.0, None], "borough": ["A", "A", "B", "B"]},
@@ -86,3 +88,40 @@ def test_value_named_like_a_column_is_refused():
     steps = [{"id": "1", "type": "value", "name": "height_MS", "formula": "mean(height_MS)"}]
     _, _, report = run_steps(buildings(), steps)
     assert "already a column" in report[0]["error"]
+
+
+def ctx_for(tmp_path, steps, values=None):
+    path = tmp_path / "b.geojson"; buildings().to_file(path)
+    parent = {"vectorPath": str(path), "values": values or {}}
+    return Context(node_type="DataStepsNode", params={"steps": json.dumps(steps)}, parents=[parent],
+                   tag="t1", location=None, place=None), parent
+
+def test_node_passes_values_on(tmp_path):
+    ctx, _ = ctx_for(tmp_path, [{"id": "1", "type": "value", "name": "avg", "formula": "mean(height_MS)"}])
+    result = data_steps(ctx)
+    assert result["values"] == {"avg": 20.0} and result["vectorPath"]
+
+def test_node_fails_when_no_rows_are_left(tmp_path):
+    ctx, _ = ctx_for(tmp_path, [{"id": "1", "type": "keep", "formula": "height_MS > 100"}])
+    with pytest.raises(InputError, match="No rows are left after step 1"):
+        data_steps(ctx)
+
+def test_node_names_the_failed_step(tmp_path):
+    ctx, _ = ctx_for(tmp_path, [{"id": "1", "type": "keep", "formula": "nope > 1"}])
+    with pytest.raises(InputError, match=r"Step 1 \(Keep rows\): "):
+        data_steps(ctx)
+
+def test_preview_looks(tmp_path):
+    _, parent = ctx_for(tmp_path, [])
+    out = preview(parent, [], {}, None, "missing", lambda p: p)
+    assert out["rowCount"] == 4 and len(out["rows"]) == 4
+    assert any(r["column"] == "height_MS" and r["empty"] == 1 for r in out["look"])
+    json.dumps(out)
+    assert "geometry" not in out["rows"][0]
+
+def test_preview_needs_data():
+    with pytest.raises(InputError, match="Connect"):
+        preview({}, [], {}, None, "rows", lambda p: p)
+
+def test_fill_values():
+    assert fill_values("Taller than {avg} m, {nope}", {"avg": 17.4012}) == "Taller than 17.4 m, {nope}"

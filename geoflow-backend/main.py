@@ -48,6 +48,7 @@ from rasterizer import svgToRaster
 from layer_fetcher import fetch_layer
 from satellite_fetcher import fetch_satellite
 from boundary_fetcher import fetch_geoboundaries, fetch_gadm, fetch_city_boundary, keep_areas
+from spatial.datasteps import preview as preview_steps
 from spatial.inspect import inspect_raster, inspect_table, inspect_vector
 from compositor import composite_layers
 from clipper import TILE_CACHE_HEADERS, clip_satellite, clipped_tile
@@ -336,6 +337,20 @@ async def inspect_result(request: Request):
         if path.lower().endswith(".csv"):
             return await run_in_threadpool(inspect_table, path)
         return await run_in_threadpool(inspect_vector, path)
+    except spatial.InputError as e:
+        return JSONResponse(status_code=400, content={"detail": str(e)})
+
+
+@app.post("/data-steps/preview")
+async def data_steps_preview(request: Request):
+    """Runs a Data steps list on the connected data and returns each step's report and a look at the table."""
+    body = await request.json()
+    parent = body.get("parent") if isinstance(body.get("parent"), dict) else {}
+    values = body.get("values") if isinstance(body.get("values"), dict) else {}
+    upto = body.get("upto") if isinstance(body.get("upto"), int) else None
+    try:
+        return await run_in_threadpool(preview_steps, parent, body.get("steps"), values, upto,
+                                       str(body.get("look") or "rows"), lambda p: _within(p, "files"))
     except spatial.InputError as e:
         return JSONResponse(status_code=400, content={"detail": str(e)})
 

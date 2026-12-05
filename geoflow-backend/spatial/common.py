@@ -1,5 +1,6 @@
 """Context, the object every analysis node receives, and the error type nodes raise."""
 from dataclasses import dataclass, field
+import re
 from datetime import date
 from typing import Callable
 
@@ -13,6 +14,14 @@ class InputError(ValueError):
 VECTOR_KEYS = ("vectorPath", "layerGeojsonPath", "boundaryShpPath")
 # Result fields that give an area as [south, north, west, east].
 BOUNDS_KEYS = ("boundaryBounds", "vectorBounds", "rasterBounds", "satelliteBounds")
+
+
+def fill_values(text, values):
+    """Replaces {name} with that value (2 decimals, no trailing zeros). Unknown names stay as written."""
+    def one(m):
+        v = values.get(m.group(1))
+        return m.group(0) if v is None else f"{round(float(v), 2):.2f}".rstrip("0").rstrip(".")
+    return re.sub(r"\{(\w+)\}", one, str(text))
 
 
 @dataclass
@@ -44,6 +53,13 @@ class Context:
         if handle is None:
             return list(self.parents)
         return [p for p in self.parents if p.get("_input") == handle]
+
+    def values(self):
+        """The named values of all connected results merged, later ones winning."""
+        out = {}
+        for p in self.parents:
+            out.update(p.get("values") or {})
+        return out
 
     def uploaded_files(self):
         """The files uploaded to this node, or, when none were sent this time (after the page is

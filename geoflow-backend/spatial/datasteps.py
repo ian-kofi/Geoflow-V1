@@ -1,11 +1,17 @@
 """Data steps: a list of small edits to a table (new columns, values, keep rows, missing values,
 rename, group, sort), run in order. Each step also gives the pandas line that does the same."""
+import json
+import os
 import re
 
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-from .common import InputError
+from .common import VECTOR_KEYS, InputError, fill_values
+from .inspect import _columns_summary, _number
+from .raster_ops import TABLE_DIR
+from .vector_io import vector_result
 from .formulas import evaluate_frame, formula_names, pandas_code
 
 _STATS = {"mean", "median", "min", "max", "sum", "count", "std"}
@@ -153,3 +159,67 @@ def run_steps(frame, steps, values=None, upto=None):
             result = (frame, dict(values))
     frame, values = result or (frame, values)
     return frame, values, report
+
+
+_LABELS = {"column": "New column", "value": "Value", "keep": "Keep rows", "missing": "Missing values",
+           "columns": "Columns", "group": "Group", "sort": "Sort"}
+
+
+def _read(parents, safe_path):
+    """The first table or set of shapes among the connected results."""
+    for parent in parents:
+        table = safe_path(parent.get("dataframePath"))
+        if table:
+            return pd.read_csv(table)
+        for key in ("exportPath", *VECTOR_KEYS):
+            path = safe_path(parent.get(key))
+            if path:
+                return gpd.read_file(path)
+    raise InputError("Connect a table or vector data to work on.")
+
+
+def data_steps(ctx):
+    try:
+        steps = json.loads(ctx.text("steps") or "[]")
+    except json.JSONDecodeError:
+        steps = []
+    steps = [s for s in steps if isinstance(s, dict)] if isinstance(steps, list) else []
+    frame = _read(ctx.inputs(), ctx.safe_path)
+    out, values, reports = run_steps(frame, steps, ctx.values())
+    for i, r in enumerate(reports):
+        if not r["ok"]:
+            raise InputError(f"Step {i + 1} ({_LABELS.get(steps[i].get('type'), 'Step')}): {r['error']}")
+    if out.empty:
+        left = next((i + 1 for i, r in enumerate(reports) if not r.get("off") and r["rowsAfter"] == 0), len(steps))
+        raise InputError(f"No rows are left after step {left}, so there is nothing to pass on.")
+    details = {"Steps": f"{len(steps)} steps", "Rows": f"{len(out):,} of {len(frame):,}",
+               **{k: fill_values("{%s}" % k, values) for k in values}}
+    if isinstance(out, gpd.GeoDataFrame):
+        result = vector_result(out, "steps", ctx.tag, details=details)
+    else:
+        os.makedirs(TABLE_DIR, exist_ok=True)
+        path = os.path.join(TABLE_DIR, f"steps_{ctx.tag}.csv")
+        out.to_csv(path, index=False)
+        result = {"dataframePath": path, "tablePath": path, "columns": [str(c) for c in out.columns],
+                  "details": details}
+    return {**result, "values": values, "steps": reports}
+
+
+def preview(parent, steps, values, upto, look, safe_path):
+    """Runs the steps on the connected data for the editor: reports, values and a look at the table."""
+    frame = _read([parent or {}], safe_path)
+    steps = [s for s in steps or [] if isinstance(s, dict)]
+    out, values, reports = run_steps(frame, steps, values, upto)
+    shown = pd.DataFrame(out).drop(columns=[getattr(out, "_geometry_column_name", None)], errors="ignore")
+    table = None
+    if look == "info":
+        table = [{"column": str(c), "type": str(shown[c].dtype), "nonEmpty": int(shown[c].notna().sum())}
+                 for c in shown.columns]
+    elif look == "missing":
+        table = [{"column": str(c), "empty": int(shown[c].isna().sum()),
+                  "percent": _number(shown[c].isna().mean() * 100, 1) if len(shown) else 0} for c in shown.columns]
+    elif look == "describe":
+        table = _columns_summary(shown)[1]
+    rows = [{str(k): _number(v) for k, v in r.items()} for r in shown.head(20).to_dict("records")]
+    return {"steps": reports, "values": values, "columns": [str(c) for c in shown.columns],
+            "rowCount": len(shown), "rows": rows, "look": table}
