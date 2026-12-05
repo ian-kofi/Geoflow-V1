@@ -8,6 +8,7 @@
  */
 
 import { compassDirection } from '../components/AngleDials.jsx';
+import { parseSteps, stepWords } from '../workflow/dataSteps.js';
 
 // Filter's comparisons. The values match OPERATORS in geoflow-backend/spatial/filters.py.
 export const FILTER_OPERATORS = [
@@ -527,6 +528,23 @@ export const SPATIAL_NODE_TYPES = {
       const list = filterConditions(d.conditions).filter((c) => c.column);
       if (!list.length) return 'No conditions yet';
       return list.map(conditionText).join(d.match === 'any' ? ' or ' : ' and ');
+    },
+  },
+  DataStepsNode: {
+    accepts: ['table', 'vector'],
+    produces: ['table', 'vector'],
+    label: 'Data steps',
+    category: 'process',
+    icon: 'calculator',
+    description:
+      'Calculations and clean-up for a table or shapes, kept in one place: new columns, values like the average height, keeping rows, filling gaps, renaming, summarising by group and sorting. Edit them in the Data tab under the canvas.',
+    settingsInPanel: true,
+    defaults: { steps: '' },
+    params: [{ key: 'steps', label: 'Steps', type: 'datasteps' }],
+    summary: (d) => {
+      const steps = parseSteps(d.steps);
+      if (!steps.length) return 'No steps yet';
+      return `${steps.length} step${steps.length === 1 ? '' : 's'}: ${steps.slice(0, 2).map(stepWords).join('; ')}`;
     },
   },
   ReprojectNode: {

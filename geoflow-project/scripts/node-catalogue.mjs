@@ -86,6 +86,8 @@ function allowed(p) {
       return 'One column name, from the connected layers, or empty for none';
     case 'columns':
       return 'Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column';
+    case 'datasteps':
+      return 'The steps as a JSON list, each with an `id`, a `type` (column, value, keep, missing, columns, group or sort) and the settings for that type, like `[{"id": "s1", "type": "sort", "column": "height", "descending": true}]`. Empty means no steps';
     default:
       throw new Error(`Unknown setting type "${p.type}" on ${p.key}. Describe it in allowed().`);
   }

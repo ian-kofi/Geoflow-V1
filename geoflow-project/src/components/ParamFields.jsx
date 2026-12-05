@@ -448,6 +448,8 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
                 {!compact && param.hint && <p className="gf-hint">{param.hint}</p>}
               </div>
             );
+          case 'datasteps':
+            return null; // edited in the Data tab (added later)
           default:
             control = null;
         }
