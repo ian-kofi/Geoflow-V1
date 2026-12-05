@@ -270,9 +270,17 @@ export default function DataStepsPane({ nodeId }) {
   });
   const [preview, setPreview] = useState(null);
   const [problem, setProblem] = useState('');
-  // The steps as last run: edits only reach the preview when Run steps is pressed
-  const [ran, setRan] = useState({ steps: node?.data.steps ?? '', n: 0 });
-  const runSteps = () => setRan((r) => ({ steps: node?.data.steps ?? '', n: r.n + 1 }));
+  // The steps as last run: an edit only reaches the preview when its step, or all of them, is run
+  const [ran, setRan] = useState({ list: parseSteps(node?.data.steps), n: 0 });
+  const runSteps = () => setRan((r) => ({ list: parseSteps(node?.data.steps), n: r.n + 1 }));
+  /** Runs one step as it is now; the other steps stay as they were last run (removed ones go). */
+  const runStep = (id) => {
+    setRan((r) => ({
+      list: steps.filter((s) => s.id === id || r.list.some((x) => x.id === s.id)).map((s) => (s.id === id ? s : r.list.find((x) => x.id === s.id))),
+      n: r.n + 1,
+    }));
+    setSelected(id);
+  };
   useEffect(() => {
     setPreview(null); // never show another node's preview
     runSteps();
@@ -280,8 +288,9 @@ export default function DataStepsPane({ nodeId }) {
   }, [nodeId]);
 
   const steps = useMemo(() => parseSteps(node?.data.steps), [node?.data.steps]);
-  const ranSteps = useMemo(() => parseSteps(ran.steps), [ran.steps]);
-  const changed = (node?.data.steps ?? '') !== ran.steps;
+  const ranSteps = ran.list;
+  const isNew = (s) => JSON.stringify(s) !== JSON.stringify(ranSteps.find((x) => x.id === s.id));
+  const changed = steps.length !== ranSteps.length || steps.some(isNew);
   const save = (next) => updateParam(nodeId, 'steps', next.length ? JSON.stringify(next) : '');
   const patch = (id, change) => save(steps.map((s) => (s.id === id ? { ...s, ...change } : s)));
   const move = (i, by) => {
@@ -357,7 +366,7 @@ export default function DataStepsPane({ nodeId }) {
             )}
           </div>
           <button type="button" className={`gf-btn gf-btn--small ${changed ? 'gf-btn--primary' : ''}`} onClick={runSteps} title={changed ? 'Steps changed since the last run' : 'Run the steps again'}>
-            Run steps
+            Run all steps
           </button>
           <label className="gf-toggle">
             <input type="checkbox" checked={python} onChange={(e) => togglePython(e.target.checked)} />
@@ -365,11 +374,12 @@ export default function DataStepsPane({ nodeId }) {
           </label>
         </div>
         {steps.length === 0 && <p className="gf-hint">No steps yet. Add one to start.</p>}
-        {changed && steps.length > 0 && <p className="gf-hint">Steps changed. Press Run steps to work them out.</p>}
+        {changed && steps.length > 0 && <p className="gf-hint">Steps changed. Run a step on its own, or press Run all steps.</p>}
         <ol className="gf-steps">
           {steps.map((s, i) => {
             const r = preview?.steps?.find((x) => x.id === s.id);
-            const fx = effect(r);
+            const fresh = isNew(s);
+            const fx = fresh ? null : effect(r);
             return (
               <li key={s.id} className={`gf-step ${selected === s.id ? 'is-selected' : ''} ${s.off ? 'is-off' : ''}`}>
                 <div className="gf-step__bar">
@@ -377,7 +387,9 @@ export default function DataStepsPane({ nodeId }) {
                     <span className="gf-step__n">{i + 1}</span>
                     <span className="gf-step__words">{stepWords(s)}</span>
                     {fx && <span className={`gf-step__fx ${fx.error ? 'is-error' : ''}`}>{fx.text}</span>}
+                    {fresh && <span className="gf-step__fx">Not run yet</span>}
                   </button>
+                  <button type="button" className={`gf-btn gf-btn--small ${fresh ? 'gf-btn--primary' : 'gf-btn--ghost'}`} onClick={() => runStep(s.id)} aria-label={`Run step ${i + 1}`} title="Run this step">Run</button>
                   <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" aria-pressed={Boolean(s.off)} onClick={() => patch(s.id, { off: !s.off })}>{s.off ? 'Turn on' : 'Turn off'}</button>
                   <button type="button" className="gf-icon-btn gf-icon-btn--small" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move step ${i + 1} up`} title="Move up">↑</button>
                   <button type="button" className="gf-icon-btn gf-icon-btn--small" disabled={i === steps.length - 1} onClick={() => move(i, 1)} aria-label={`Move step ${i + 1} down`} title="Move down">↓</button>
