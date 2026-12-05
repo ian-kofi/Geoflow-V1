@@ -76,7 +76,7 @@ export function stepWords(s) {
 
 // Column names that aren't plain identifiers need backticks in a formula.
 const IDENT = /^[A-Za-z_]\w*$/;
-const wrap = (c) => (IDENT.test(c) || /^-?\d+(\.\d+)?$/.test(c) ? c : `\`${c}\``);
+const wrap = (c) => (!c ? '' : IDENT.test(c) || /^-?\d+(\.\d+)?$/.test(c) ? c : `\`${c}\``);
 const TOKEN = '`[^`]+`|[A-Za-z_]\\w*|-?\\d+(?:\\.\\d+)?';
 const unwrap = (t) => t.replace(/^`|`$/g, '');
 const STATS = 'mean|median|min|max|sum|count|std';
@@ -105,23 +105,25 @@ export function formulaParts(formula) {
 const NUMBER = /^-?\d+(\.\d+)?$/;
 const quote = (t) => (t.includes("'") ? `"${t}"` : `'${t}'`);
 
-function clauseText(c) {
+function clauseText(c, names) {
   const col = wrap(c.column);
   const v = String(c.value ?? '');
   if (c.op === 'empty') return `isempty(${col})`;
   if (c.op === 'notempty') return `not isempty(${col})`;
+  if (v === '') return ''; // no value yet
   if (c.op === 'contains') return `contains(${col}, ${quote(v)})`;
   const op = c.op === '=' ? '==' : c.op;
-  // Order comparisons take numbers or value names as typed; equality on text is quoted.
-  const bare = ['>', '>=', '<', '<='].includes(c.op) || NUMBER.test(v);
+  // Value and column names stay bare; so do numbers, unless they were typed as quoted text (a zip code)
+  const bare = names.includes(v) || (NUMBER.test(v) && !c.quoted);
   return `${col} ${op} ${bare ? v : quote(v)}`;
 }
 
-/** Filter-style conditions [{column, op, value}] to a formula. */
-export function keepFormula(conditions, match) {
+/** Filter-style conditions [{column, op, value}] to a formula. `names` are value and column names that stay unquoted. */
+export function keepFormula(conditions, match, names = []) {
   return conditions
     .filter((c) => c.column)
-    .map(clauseText)
+    .map((c) => clauseText(c, names))
+    .filter(Boolean)
     .join(match === 'any' ? ' or ' : ' and ');
 }
 
@@ -136,7 +138,7 @@ export function keepConditions(formula) {
   const text = (t) => t.replace(/\u0000(\d+)\u0000/g, (_, i) => quoted[i]);
   const val = (t) => {
     const q = text(t);
-    return /^(['"]).*\1$/.test(q) ? q.slice(1, -1) : q;
+    return /^(['"]).*\1$/.test(q) ? { value: q.slice(1, -1), quoted: true } : { value: q };
   };
   const conditions = [];
   for (const part of masked.split(/\s+(?:and|or)\s+/)) {
@@ -144,9 +146,9 @@ export function keepConditions(formula) {
     let m;
     if ((m = p.match(new RegExp(`^not isempty\\((${TOKEN})\\)$`)))) conditions.push({ column: unwrap(m[1]), op: 'notempty', value: '' });
     else if ((m = p.match(new RegExp(`^isempty\\((${TOKEN})\\)$`)))) conditions.push({ column: unwrap(m[1]), op: 'empty', value: '' });
-    else if ((m = p.match(new RegExp(`^contains\\((${TOKEN}),\\s*(\\u0000\\d+\\u0000)\\)$`)))) conditions.push({ column: unwrap(m[1]), op: 'contains', value: val(m[2]) });
+    else if ((m = p.match(new RegExp(`^contains\\((${TOKEN}),\\s*(\\u0000\\d+\\u0000)\\)$`)))) conditions.push({ column: unwrap(m[1]), op: 'contains', value: val(m[2]).value });
     else if ((m = p.match(new RegExp(`^(${TOKEN})\\s*(==|!=|>=|<=|>|<)\\s*(\\u0000\\d+\\u0000|${TOKEN})$`)))) {
-      conditions.push({ column: unwrap(m[1]), op: m[2] === '==' ? '=' : m[2], value: val(m[3]) });
+      conditions.push({ column: unwrap(m[1]), op: m[2] === '==' ? '=' : m[2], ...val(m[3]) });
     } else return null;
   }
   return { conditions, match: joins.has('or') ? 'any' : 'all' };

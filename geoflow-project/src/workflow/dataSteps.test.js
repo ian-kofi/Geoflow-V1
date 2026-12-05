@@ -10,15 +10,39 @@ test('picker and formula round trip', () => {
   assert.equal(pickedFormula({ left: 'height_MS', op: '*', right: '3.28' }), 'height_MS * 3.28');
   assert.deepEqual(formulaParts('height_MS * 3.28'), { left: 'height_MS', op: '*', right: '3.28' });
   assert.deepEqual(formulaParts('percentile(height_MS, 90)'), { stat: 'percentile', column: 'height_MS', p: '90' });
+  assert.deepEqual(formulaParts('mean(height_MS)'), { stat: 'mean', column: 'height_MS' });
+  assert.equal(pickedFormula({ left: '', op: '+', right: '' }), ' + ');
   assert.equal(formulaParts('(a + b) * 2'), null);
   assert.equal(formulaParts('a ** 2'), null);
 });
 test('keep rows round trip', () => {
-  const f = keepFormula([{ column: 'height_MS', op: '>', value: 'avg_height' }, { column: 'name', op: '=', value: 'tower' }], 'all');
+  const f = keepFormula([{ column: 'height_MS', op: '>', value: 'avg_height' }, { column: 'name', op: '=', value: 'tower' }], 'all', ['avg_height']);
   assert.equal(f, "height_MS > avg_height and name == 'tower'");
-  assert.deepEqual(keepConditions(f).conditions[1], { column: 'name', op: '=', value: 'tower' });
-  assert.equal(keepConditions('a > 1 and b > 2 or c > 3'), null);
-  assert.deepEqual(keepConditions("contains(n, 'x and y') or isempty(m)").match, 'any');
+  assert.deepEqual(keepConditions(f), {
+    conditions: [{ column: 'height_MS', op: '>', value: 'avg_height' }, { column: 'name', op: '=', value: 'tower', quoted: true }],
+    match: 'all',
+  });
+});
+test('keep rows quoting', () => {
+  const names = ['avg_height'];
+  const rt = (f) => keepFormula(keepConditions(f).conditions, keepConditions(f).match, names);
+  for (const f of ['height_MS == avg_height', "zip == '02134'", 'n == 5']) assert.equal(rt(f), f);
+  assert.equal(keepFormula([{ column: 'name', op: '>', value: 'tower' }], 'all'), "name > 'tower'");
+  assert.equal(keepFormula([{ column: 'a', op: '=', value: '5' }], 'all'), 'a == 5');
+  assert.equal(keepFormula([{ column: 'a', op: '=', value: '5', quoted: true }], 'all'), "a == '5'");
+});
+test('keep rows other operators', () => {
+  const f = "contains(name, 'x and y') or isempty(m) or not isempty(`my col`)";
+  assert.deepEqual(keepConditions(f), {
+    conditions: [
+      { column: 'name', op: 'contains', value: 'x and y' },
+      { column: 'm', op: 'empty', value: '' },
+      { column: 'my col', op: 'notempty', value: '' },
+    ],
+    match: 'any',
+  });
+  assert.equal(keepFormula(keepConditions(f).conditions, 'any'), f);
+  assert.equal(keepFormula([{ column: 'a', op: '>', value: '' }, { column: '', op: '>', value: '1' }, { column: 'b', op: '<', value: '2' }], 'all'), 'b < 2');
 });
 test('words and value names', () => {
   assert.equal(stepWords({ type: 'value', name: 'avg_height', formula: 'mean(height_MS)' }), 'Value avg_height = mean(height_MS)');
