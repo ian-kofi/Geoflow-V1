@@ -29,6 +29,7 @@ from .raster_io import (MAX_PIXELS, Raster, align_to, category_colors, pixel_siz
 from .charts import chart
 from .datasteps import data_steps
 from .filters import filter_rows
+from .joins import join
 from .variables import TABLE_EXTENSIONS, load_table, variable
 from .vector_io import VECTOR_DIR, read_vector, vector_result
 from plotting import LAYER_COLORS
@@ -824,4 +825,5 @@ HANDLERS = {
     "ChartNode": chart,
     "FilterNode": filter_rows,
     "DataStepsNode": data_steps,
+    "JoinNode": join,
 }

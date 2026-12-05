@@ -213,11 +213,11 @@ function LayerStackField({ id, nodeId, value, featureOpacity, compact, onChange 
  * what's connected to it, so pickers work before the node first runs. Tables and vector data
  * list their columns; rasters their bands, which chart as columns.
  */
-function useColumns(nodeId, own) {
+function useColumns(nodeId, own, input) {
   const edges = useEdges();
   const nodes = useNodes();
   if (own?.length) return own;
-  const fromInputs = edges.filter((e) => e.target === nodeId).flatMap((e) => {
+  const fromInputs = edges.filter((e) => e.target === nodeId && (!input || e.targetHandle === input)).flatMap((e) => {
     const r = nodes.find((n) => n.id === e.source)?.data.result;
     return r?.columns ?? r?.bands ?? [];
   });
@@ -229,8 +229,8 @@ function useColumns(nodeId, own) {
  * layers), otherwise straight from what's connected to it, so the list is there before the
  * node first runs.
  */
-function ColumnSelect({ id, nodeId, value, own, noneLabel, onChange }) {
-  const columns = useColumns(nodeId, own);
+function ColumnSelect({ id, nodeId, value, own, input, noneLabel, onChange }) {
+  const columns = useColumns(nodeId, own, input);
   if (!columns.length) return <p className="gf-hint">Connect data and run it, to list its columns.</p>;
   return (
     <select id={id} className="gf-input gf-select nodrag nowheel" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
@@ -467,7 +467,7 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
             control = <FileField nodeId={nodeId} param={param} value={value} serverFile={data.serverFile} />;
             break;
           case 'column':
-            control = <ColumnSelect id={id} nodeId={nodeId} value={value} own={data.result?.allColumns} noneLabel={param.noneLabel} onChange={set} />;
+            control = <ColumnSelect id={id} nodeId={nodeId} value={value} own={data.result?.allColumns} input={param.input} noneLabel={param.noneLabel} onChange={set} />;
             break;
           case 'conditions':
             control = <ConditionsField id={id} nodeId={nodeId} value={value} onChange={set} />;

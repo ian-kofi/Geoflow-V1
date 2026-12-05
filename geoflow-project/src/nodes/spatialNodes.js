@@ -14,6 +14,8 @@ import { parseSteps, stepWords } from '../workflow/dataSteps.js';
 const PLOT_KINDS = [['map', 'Map (gdf.plot)'], ['scatter', 'Scatter'], ['histogram', 'Histogram'], ['bar', 'Bar'], ['line', 'Line'], ['box', 'Box'], ['heatmap', 'Correlation heatmap']];
 const noStyle = (d) => !d.styleOpen;
 const noAxes = (d) => noStyle(d) || d.chartType === 'map';   // a map is drawn without axes
+const JOIN_PREDICATES = [['intersects', 'Touch or overlap the Right shapes'], ['within', 'Sit within the Right shapes'], ['contains', 'Contain the Right shapes'], ['touches', 'Share an edge with the Right shapes'], ['nearest', 'Are nearest to the Right shapes']];
+const JOIN_SUMMARIES = [['none', 'No, one row per match'], ['count', 'Count the matches'], ['mean', 'Average of a column'], ['sum', 'Total of a column'], ['min', 'Smallest of a column'], ['max', 'Largest of a column']];
 const PLOT_STATS = [['mean', 'Average'], ['median', 'Median'], ['sum', 'Total'], ['count', 'Number of rows'], ['min', 'Smallest'], ['max', 'Largest']];
 
 // Filter's comparisons. The values match OPERATORS in geoflow-backend/spatial/filters.py.
@@ -631,6 +633,48 @@ export const SPATIAL_NODE_TYPES = {
       if (!steps.length) return 'No steps yet';
       return `${steps.length} step${steps.length === 1 ? '' : 's'}: ${steps.slice(0, 2).map(stepWords).join('; ')}`;
     },
+  },
+  JoinNode: {
+    produces: ['table', 'vector'],
+    label: 'Join',
+    category: 'process',
+    icon: 'join',
+    description:
+      'Puts two datasets together. By location: each Left row gets the columns of the Right shapes it touches, sits within, contains or is nearest to (a spatial join, gpd.sjoin). By column: rows whose values match, like a district code in a table and in the shapes (left.merge(right)). Summarise matches gives one row per Left feature with a count or an average, like the number of buildings in each district.',
+    inputs: [
+      { id: 'left', label: 'Left', accepts: ['vector', 'table'] },
+      { id: 'right', label: 'Right', accepts: ['vector', 'table'] },
+    ],
+    settingsInPanel: true,
+    defaults: { joinBy: 'location', predicate: 'intersects', maxDistance: 0, leftColumn: '', rightColumn: '', how: 'left', summarise: 'none', summaryColumn: '' },
+    params: [
+      { key: 'joinBy', label: 'Join by', type: 'segmented', options: [['location', 'Location'], ['column', 'Matching column']] },
+      { key: 'predicate', label: 'Left rows that', type: 'select', options: JOIN_PREDICATES, hidden: (d) => d.joinBy === 'column' },
+      {
+        key: 'maxDistance',
+        label: 'No further than (m)',
+        type: 'number',
+        min: 0,
+        step: 10,
+        hint: '0 means any distance.',
+        hidden: (d) => d.joinBy === 'column' || d.predicate !== 'nearest',
+      },
+      { key: 'leftColumn', label: 'Left column', type: 'column', input: 'left', noneLabel: 'Choose a column', hidden: (d) => d.joinBy !== 'column' },
+      { key: 'rightColumn', label: 'Right column', type: 'column', input: 'right', noneLabel: 'Choose a column', hidden: (d) => d.joinBy !== 'column' },
+      { key: 'summarise', label: 'Summarise matches', type: 'select', options: JOIN_SUMMARIES },
+      { key: 'summaryColumn', label: 'Of the Right column', type: 'column', input: 'right', noneLabel: 'Choose a column', hidden: (d) => ['none', 'count'].includes(d.summarise ?? 'none') },
+      {
+        key: 'how',
+        label: 'Keep',
+        type: 'select',
+        options: [['left', 'Every Left row'], ['inner', 'Only rows that match'], ['right', 'Every Right row']],
+        hidden: (d) => (d.summarise ?? 'none') !== 'none',
+      },
+    ],
+    summary: (d) =>
+      d.joinBy === 'column'
+        ? d.leftColumn && d.rightColumn ? `${d.leftColumn} = ${d.rightColumn}` : 'Choose the columns to match'
+        : label(JOIN_PREDICATES, d.predicate ?? 'intersects'),
   },
   ReprojectNode: {
     accepts: ['raster', 'vector'],
