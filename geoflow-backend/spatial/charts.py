@@ -147,10 +147,11 @@ def _scatter(ctx, df, ax):
         pick = np.random.default_rng(0).choice(usable, MAX_SCATTER_POINTS, replace=False)
         x, y = x.iloc[pick], y.iloc[pick]
     few = len(x) <= 2000
-    style = (dict(s=22, edgecolors="white", linewidths=0.8, alpha=0.85) if few   # dots with a white ring
-             else dict(s=3, linewidths=0, alpha=max(0.06, min(0.4, 800 / len(x)))))
+    size = ctx.number("markerSize", 0, 0, 200)   # 0 means the size picked for the number of dots
+    style = (dict(s=size or 22, edgecolors="white", linewidths=0.8, alpha=0.85) if few   # dots with a white ring
+             else dict(s=size or 3, linewidths=0, alpha=max(0.06, min(0.4, 800 / len(x)))))
     if colour is None:
-        ax.scatter(x, y, color=SERIES, zorder=3, **style)
+        ax.scatter(x, y, color=_series(ctx), zorder=3, **style)
         code = f"df.plot.scatter(x='{x_name}', y='{y_name}')"
     else:
         c = colour.loc[x.index]
@@ -180,7 +181,7 @@ def _histogram(ctx, df, ax):
     bins = int(ctx.number("bins", 20, 2, 200))
     counts, edges = np.histogram(values, bins=bins)
     # Touching bars are told apart by a thin white gap, not an outline
-    ax.bar(edges[:-1], counts, width=np.diff(edges), align="edge", color=SERIES, edgecolor="white", linewidth=1.2, zorder=3)
+    ax.bar(edges[:-1], counts, width=np.diff(edges), align="edge", color=_series(ctx), edgecolor="white", linewidth=1.2, zorder=3)
     ax.grid(False, axis="x")   # bars read against the count lines only
     ax.set_xlabel(x_name)
     ax.set_ylabel("Count")
@@ -206,7 +207,7 @@ def _bar(ctx, df, ax):
     if len(totals) > MAX_GROUPS:
         details["Shown"] = f"The {MAX_GROUPS} biggest of {len(totals):,} groups"
         totals = totals.head(MAX_GROUPS)
-    ax.bar([str(k) for k in totals.index], totals.values, color=SERIES, edgecolor="white", linewidth=1.2, zorder=3)
+    ax.bar([str(k) for k in totals.index], totals.values, color=_series(ctx), edgecolor="white", linewidth=1.2, zorder=3)
     ax.grid(False, axis="x")
     ax.set_xticks(range(len(totals)), [str(k) for k in totals.index], rotation=45 if len(totals) > 6 else 0, ha="right" if len(totals) > 6 else "center")
     ax.set_xlabel(x_name)
@@ -221,7 +222,7 @@ def _line(ctx, df, ax):
     data = pd.DataFrame({"x": x[both], "y": y[both]}).sort_values("x")
     if data.empty:
         raise InputError(f"No row has values in both '{x_name}' and '{y_name}'.")
-    ax.plot(data["x"], data["y"], color=SERIES, linewidth=2, zorder=3)
+    ax.plot(data["x"], data["y"], color=_series(ctx), linewidth=ctx.number("lineWidth", 2, 0.5, 10), zorder=3)
     ax.set_xlabel(x_name)
     ax.set_ylabel(y_name)
     return f"{y_name} by {x_name}", {"Code": f"sns.lineplot(data=df, x='{x_name}', y='{y_name}')", "Points": f"{len(data):,}"}, len(df) - len(data)
@@ -240,8 +241,9 @@ def _box(ctx, df, ax):
         parts, code, title = [(y_name, values.dropna())], f"sns.boxplot(data=df, y='{y_name}')", f"How {y_name} is spread"
     if not parts or not len(parts[0][1]):
         raise InputError(f"'{y_name}' has no values to plot.")
+    colour = _series(ctx)
     ax.boxplot([v for _, v in parts], tick_labels=[n for n, _ in parts], patch_artist=True, zorder=3,
-               boxprops=dict(facecolor=SERIES, alpha=0.35, edgecolor=SERIES), medianprops=dict(color=SERIES, linewidth=2),
+               boxprops=dict(facecolor=colour, alpha=0.35, edgecolor=colour), medianprops=dict(color=colour, linewidth=2),
                whiskerprops=dict(color=AXIS), capprops=dict(color=AXIS), flierprops=dict(marker="o", markersize=3, markeredgecolor=INK_SOFT))
     if by:
         ax.set_xlabel(by)
@@ -281,15 +283,108 @@ def _map(ctx, ax):
         code = f"gdf.plot(column='{column}', cmap='{cmap}', legend=True)"
         title = f"{column} across the area"
     else:
-        gdf.plot(ax=ax, color=SERIES, edgecolor="white", linewidth=0.3)
+        gdf.plot(ax=ax, color=_series(ctx), edgecolor="white", linewidth=0.3)
         code, title = "gdf.plot()", "The shapes"
     ax.set_aspect("equal" if not gdf.crs or not gdf.crs.is_geographic else 1 / np.cos(np.radians(gdf.total_bounds[1::2].mean())))
     return title, {"Code": code, "Shapes": f"{len(gdf):,}"}, 0
 
 
+SIZES = {"wide": (7, 4.5), "square": (6, 6), "tall": (5.5, 7), "large": (10, 6.5)}
+GRID_STYLES = {"solid": "-", "dashed": "--", "dotted": ":"}
+LEGEND_PLACES = ("best", "upper right", "upper left", "lower right", "lower left", "outside", "none")
+FONT_SCALE = {"small": 0.85, "normal": 1.0, "large": 1.25, "larger": 1.5}
+
+
+def _series(ctx):
+    """The colour for one series: the Colour setting if it's a #rrggbb colour, otherwise blue."""
+    colour = ctx.text("plotColour")
+    return colour if len(colour) == 7 and colour.startswith("#") else SERIES
+
+
+def _range(ctx, key):
+    """An axis range written as "min, max"; either side can be left empty, like ", 100"."""
+    text = ctx.text(key)
+    if not text:
+        return None
+    parts = [p.strip() for p in text.split(",")]
+    try:
+        if len(parts) != 2:
+            raise ValueError
+        lo, hi = (float(p) if p else None for p in parts)
+    except ValueError:
+        raise InputError(f"Write the axis range as two numbers with a comma between, like 0, 100. Got '{text}'.")
+    return lo, hi
+
+
+def _apply_style(ctx, fig, ax, kind):
+    """The look settings: grid lines, frame, axis titles, ranges, log scales, legend and text size.
+    Each left on its default keeps the plot as it was drawn."""
+    lines = ctx.choice("gridLines", ("auto", "both", "horizontal", "vertical", "none"), "auto")
+    if kind in ("map", "heatmap") and lines == "auto":
+        lines = "both" if kind == "map" else "none"
+    if lines != "auto":
+        ax.grid(False)
+        if lines != "none":
+            ax.grid(True, axis={"both": "both", "horizontal": "y", "vertical": "x"}[lines], color=GRID, linewidth=1,
+                    linestyle=GRID_STYLES[ctx.choice("gridStyle", tuple(GRID_STYLES), "solid")], zorder=0)
+    elif ctx.text("gridStyle") in GRID_STYLES:
+        for line in ax.get_xgridlines() + ax.get_ygridlines():
+            line.set_linestyle(GRID_STYLES[ctx.text("gridStyle")])
+
+    frame = ctx.choice("frame", ("open", "box", "none"), "open")
+    for side, spine in ax.spines.items():
+        spine.set_visible(frame == "box" or (frame == "open" and side in ("left", "bottom")))
+        spine.set_color(AXIS)
+
+    if ctx.text("xLabel"):
+        ax.set_xlabel(fill_values(ctx.text("xLabel"), ctx.values()))
+    if ctx.text("yLabel"):
+        ax.set_ylabel(fill_values(ctx.text("yLabel"), ctx.values()))
+    for key, setter, getter in (("xRange", ax.set_xlim, ax.get_xlim), ("yRange", ax.set_ylim, ax.get_ylim)):
+        limits = _range(ctx, key)
+        if limits:
+            now = getter()
+            setter(limits[0] if limits[0] is not None else now[0], limits[1] if limits[1] is not None else now[1])
+    # A log scale brings its own "3 x 10^1" labels; plain numbers read better
+    if kind not in ("map", "heatmap", "bar", "box") and ctx.flag("logX"):
+        ax.set_xscale("log")
+        ax.xaxis.set_major_formatter(FuncFormatter(_tick))
+        ax.xaxis.set_minor_formatter(FuncFormatter(_tick))
+        ax.tick_params(axis="x", which="minor", colors=INK_SOFT, labelsize=9, length=0)
+    if kind not in ("map", "heatmap") and ctx.flag("logY"):
+        ax.set_yscale("log")
+        ax.yaxis.set_major_formatter(FuncFormatter(_tick))
+        ax.yaxis.set_minor_formatter(FuncFormatter(_tick))
+        ax.tick_params(axis="y", which="minor", colors=INK_SOFT, labelsize=9, length=0)
+
+    place = ctx.choice("legendPosition", LEGEND_PLACES, "best")
+    legend = ax.get_legend()
+    if legend is not None:
+        if place == "none":
+            legend.remove()
+        elif place != "best":
+            handles, labels = ax.get_legend_handles_labels()
+            title = legend.get_title().get_text()
+            legend.remove()
+            if handles:
+                extra = dict(loc="upper left", bbox_to_anchor=(1.02, 1)) if place == "outside" else dict(loc=place)
+                ax.legend(handles, labels, title=title, frameon=False, fontsize=8, **extra)
+
+    scale = FONT_SCALE[ctx.choice("fontSize", tuple(FONT_SCALE), "normal")]
+    if scale != 1:
+        for a in fig.axes:   # the plot and any colour bar
+            for text in [a.title, a.xaxis.label, a.yaxis.label, *a.get_xticklabels(), *a.get_yticklabels(), *a.texts]:
+                text.set_fontsize(text.get_fontsize() * scale)
+            if a.get_legend():
+                for text in a.get_legend().get_texts():
+                    text.set_fontsize(text.get_fontsize() * scale)
+
+
 def chart(ctx):
     kind = ctx.choice("chartType", CHART_TYPES, "scatter")
-    fig, ax = plt.subplots(figsize=(7, 5.5 if kind in ("map", "heatmap") else 4.5), dpi=150)
+    # "auto" (or nothing) keeps the size picked for the kind of plot
+    figsize = SIZES.get(ctx.text("plotSize")) or (7, 5.5 if kind in ("map", "heatmap") else 4.5)
+    fig, ax = plt.subplots(figsize=figsize, dpi=int(ctx.number("plotDpi", 150, 72, 600)))
     fig.patch.set_facecolor("white")
     _style(ax)
     try:
@@ -302,11 +397,15 @@ def chart(ctx):
         if left_out:
             details["Left out"] = f"{left_out:,} row{'s' if left_out != 1 else ''} without a value"
         ax.set_title(fill_values(ctx.text("chartTitle") or title, ctx.values()), loc="left", color=INK, fontsize=12, pad=12)
+        _apply_style(ctx, fig, ax, kind)
         fig.tight_layout()
         os.makedirs(OUTPUT_DIR, exist_ok=True)
         filename = f"chart_{ctx.tag}.png"
-        fig.savefig(os.path.join(OUTPUT_DIR, filename), facecolor="white")
-        fig.savefig(os.path.join(OUTPUT_DIR, f"chart_{ctx.tag}.svg"), facecolor="white")
+        see_through = ctx.flag("transparent")
+        if see_through:
+            ax.set_facecolor("none")
+        for name in (filename, f"chart_{ctx.tag}.svg"):
+            fig.savefig(os.path.join(OUTPUT_DIR, name), facecolor="none" if see_through else "white", transparent=see_through)
     finally:
         plt.close(fig)
     return {"outputImage": filename, "outputSvg": f"chart_{ctx.tag}.svg", "details": details}

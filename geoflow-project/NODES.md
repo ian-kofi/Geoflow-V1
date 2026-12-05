@@ -822,5 +822,23 @@ Plots data the way you would in a notebook: a map of shapes coloured by a column
 | Colour map<br>*Only shown for some choices of the other settings.* | `colormap` | One of 30 colour maps: `terrain`, `gist_earth`, `cubehelix`, `ocean`, `viridis`, `magma`, `inferno`, `plasma`, `cividis`, `turbo`, `Greys`, `Reds`, `Oranges`, `YlOrRd`, `OrRd`, `YlOrBr`, `Greens`, `YlGn`, `Blues`, `PuBu`, `Purples`, `RdYlGn`, `RdYlBu`, `RdBu`, `BrBG`, `PiYG`, `Spectral`, `coolwarm`, `twilight`, `hsv` | `viridis` |
 | Number of bars<br>*Only shown for some choices of the other settings.* | `bins` | Number, 2 to 200, in steps of 1 | `20` |
 | Title | `chartTitle` | Text, for example `Optional, made from the columns if empty` |  |
+| Show style settings<br>*Grid lines, frame, colours, axis titles and ranges, legend, text size and picture size.* | `styleOpen` | `true` or `false` | `false` |
+| Grid lines<br>*Only shown for some choices of the other settings.* | `gridLines` | `auto` As suits the plot<br>`both` Both ways<br>`horizontal` Across only<br>`vertical` Up and down only<br>`none` None | `auto` |
+| Grid line style<br>*Only shown for some choices of the other settings.* | `gridStyle` | `solid` Solid<br>`dashed` Dashed<br>`dotted` Dotted | `solid` |
+| Frame<br>*Only shown for some choices of the other settings.* | `frame` | `open` Left and bottom<br>`box` Box<br>`none` None | `open` |
+| Colour<br>*For plots in one colour. Coloured by a column, the colour map is used instead. Only shown for some choices of the other settings.* | `plotColour` | A colour written as #rrggbb. Empty uses the default |  |
+| Dot size<br>*0 picks a size to suit the number of dots. Only shown for some choices of the other settings.* | `markerSize` | Number, 0 to 200, in steps of 1 | `0` |
+| Line width<br>*Only shown for some choices of the other settings.* | `lineWidth` | Number, 0.5 to 10, in steps of 0.5 | `2` |
+| X axis title<br>*Only shown for some choices of the other settings.* | `xLabel` | Text, for example `Optional, the column name if empty` |  |
+| Y axis title<br>*Only shown for some choices of the other settings.* | `yLabel` | Text, for example `Optional, the column name if empty` |  |
+| X axis range<br>*Lowest and highest, with a comma between. Leave a side empty to keep it, like , 100. Only shown for some choices of the other settings.* | `xRange` | Text, for example `0, 100` |  |
+| Y axis range<br>*Only shown for some choices of the other settings.* | `yRange` | Text, for example `0, 100` |  |
+| Log scale on the X axis<br>*Only shown for some choices of the other settings.* | `logX` | `true` or `false` | `false` |
+| Log scale on the Y axis<br>*Only shown for some choices of the other settings.* | `logY` | `true` or `false` | `false` |
+| Legend<br>*For plots coloured by a text column. A colour scale always sits on the right. Only shown for some choices of the other settings.* | `legendPosition` | `best` Where it fits best<br>`upper right` Top right<br>`upper left` Top left<br>`lower right` Bottom right<br>`lower left` Bottom left<br>`outside` Outside, on the right<br>`none` Hidden | `best` |
+| Text size<br>*Only shown for some choices of the other settings.* | `fontSize` | `small` Small<br>`normal` Normal<br>`large` Large<br>`larger` Larger | `normal` |
+| Shape<br>*Only shown for some choices of the other settings.* | `plotSize` | `auto` Auto<br>`wide` Wide<br>`square` Square<br>`tall` Tall<br>`large` Large | `auto` |
+| Picture quality<br>*Only shown for some choices of the other settings.* | `plotDpi` | `100` Screen<br>`150` Good<br>`300` Print | `150` |
+| See-through background<br>*Only shown for some choices of the other settings.* | `transparent` | `true` or `false` | `false` |
 
 **Example**: Outline → **Plot**.

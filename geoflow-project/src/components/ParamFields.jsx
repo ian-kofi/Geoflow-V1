@@ -427,6 +427,19 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
               </div>
             );
             break;
+          case 'color':
+            control = (
+              <div className="gf-color-field">
+                <input id={id} className="nodrag" type="color" value={value || param.placeholder} onChange={(e) => set(e.target.value)} />
+                <span className="gf-mono">{value || 'Default'}</span>
+                {value && (
+                  <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => set('')}>
+                    Reset
+                  </button>
+                )}
+              </div>
+            );
+            break;
           case 'folder':
           case 'file':
             control = <FileField nodeId={nodeId} param={param} value={value} serverFile={data.serverFile} />;

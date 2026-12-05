@@ -34,3 +34,30 @@ def test_heatmap_needs_two_number_columns(tmp_path, monkeypatch):
     ctx.params = {"chartType": "heatmap"}
     with pytest.raises(InputError, match="two number columns"):
         charts.chart(ctx)
+
+
+def test_style_settings(tmp_path, monkeypatch):
+    monkeypatch.setattr(charts, "OUTPUT_DIR", str(tmp_path))
+    seen = {}
+    def close(fig):
+        ax = fig.axes[0]
+        seen.update(grid=[l.get_visible() for l in ax.get_ygridlines()], style={l.get_linestyle() for l in ax.get_ygridlines()},
+                    xgrid=any(l.get_visible() for l in ax.get_xgridlines()), ylim=ax.get_ylim(), ylabel=ax.get_ylabel(),
+                    yscale=ax.get_yscale(), box=ax.spines["top"].get_visible(), legend=ax.get_legend(), size=tuple(fig.get_size_inches()))
+    monkeypatch.setattr(charts.plt, "close", close)
+    ctx = ctx_for(tmp_path, "", {})
+    ctx.params = {"chartType": "scatter", "xColumn": "height_MS", "yColumn": "height_MS", "hueColumn": "borough",
+                  "gridLines": "horizontal", "gridStyle": "dashed", "yRange": ", 100", "yLabel": "Height (m)", "logY": "true",
+                  "frame": "box", "legendPosition": "none", "plotSize": "square", "plotColour": "#ff0000", "fontSize": "large"}
+    charts.chart(ctx)
+    assert all(seen["grid"]) and seen["style"] == {"--"} and not seen["xgrid"]
+    assert seen["ylim"][1] == 100 and seen["ylabel"] == "Height (m)" and seen["yscale"] == "log"
+    assert seen["box"] and seen["legend"] is None and seen["size"] == (6, 6)
+
+
+def test_a_bad_axis_range_says_how_to_write_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(charts, "OUTPUT_DIR", str(tmp_path))
+    ctx = ctx_for(tmp_path, "", {})
+    ctx.params = {"chartType": "histogram", "xColumn": "height_MS", "xRange": "zero to ten"}
+    with pytest.raises(InputError, match="like 0, 100"):
+        charts.chart(ctx)

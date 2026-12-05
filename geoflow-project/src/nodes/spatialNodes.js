@@ -12,6 +12,7 @@ import { parseSteps, stepWords } from '../workflow/dataSteps.js';
 
 /** The Plot node's kinds, and what a bar can show. */
 const PLOT_KINDS = [['map', 'Map (gdf.plot)'], ['scatter', 'Scatter'], ['histogram', 'Histogram'], ['bar', 'Bar'], ['line', 'Line'], ['box', 'Box'], ['heatmap', 'Correlation heatmap']];
+const noStyle = (d) => !d.styleOpen;
 const PLOT_STATS = [['mean', 'Average'], ['median', 'Median'], ['sum', 'Total'], ['count', 'Number of rows'], ['min', 'Smallest'], ['max', 'Largest']];
 
 // Filter's comparisons. The values match OPERATORS in geoflow-backend/spatial/filters.py.
@@ -173,7 +174,12 @@ export const SPATIAL_NODE_TYPES = {
     settingsInPanel: true,
     description:
       'Plots data the way you would in a notebook: a map of shapes coloured by a column (gdf.plot), or a scatter, histogram, bar, line, box or correlation heatmap (seaborn). Connect a table (a Dataset), vector data or rasters; a raster is a grid of numbers, so each band is a column and each cell a row. The matching Python shows under the plot. Download it as a PNG or an SVG. Drag its corners to resize.',
-    defaults: { chartType: 'scatter', xColumn: '', yColumn: '', hueColumn: '', stat: 'mean', bins: 20, colormap: 'viridis', chartTitle: '' },
+    defaults: {
+      chartType: 'scatter', xColumn: '', yColumn: '', hueColumn: '', stat: 'mean', bins: 20, colormap: 'viridis', chartTitle: '',
+      styleOpen: false, gridLines: 'auto', gridStyle: 'solid', frame: 'open', plotColour: '', markerSize: 0, lineWidth: 2,
+      xLabel: '', yLabel: '', xRange: '', yRange: '', logX: false, logY: false, legendPosition: 'best', fontSize: 'normal',
+      plotSize: 'auto', plotDpi: 150, transparent: false,
+    },
     params: [
       { key: 'chartType', label: 'Plot', type: 'select', options: PLOT_KINDS },
       {
@@ -202,6 +208,24 @@ export const SPATIAL_NODE_TYPES = {
       { key: 'colormap', label: 'Colour map', type: 'colormap', hidden: (d) => !['map', 'scatter'].includes(d.chartType) || !d.hueColumn },
       { key: 'bins', label: 'Number of bars', type: 'number', min: 2, max: 200, step: 1, hidden: (d) => d.chartType !== 'histogram' },
       { key: 'chartTitle', label: 'Title', type: 'text', placeholder: 'Optional, made from the columns if empty' },
+      { key: 'styleOpen', label: 'Show style settings', type: 'toggle', hint: 'Grid lines, frame, colours, axis titles and ranges, legend, text size and picture size.' },
+      { key: 'gridLines', label: 'Grid lines', type: 'select', options: [['auto', 'As suits the plot'], ['both', 'Both ways'], ['horizontal', 'Across only'], ['vertical', 'Up and down only'], ['none', 'None']], hidden: noStyle },
+      { key: 'gridStyle', label: 'Grid line style', type: 'segmented', options: [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']], hidden: (d) => noStyle(d) || d.gridLines === 'none' },
+      { key: 'frame', label: 'Frame', type: 'segmented', options: [['open', 'Left and bottom'], ['box', 'Box'], ['none', 'None']], hidden: noStyle },
+      { key: 'plotColour', label: 'Colour', type: 'color', placeholder: '#3a81f6', hint: 'For plots in one colour. Coloured by a column, the colour map is used instead.', hidden: (d) => noStyle(d) || d.chartType === 'heatmap' },
+      { key: 'markerSize', label: 'Dot size', type: 'number', min: 0, max: 200, step: 1, hint: '0 picks a size to suit the number of dots.', hidden: (d) => noStyle(d) || d.chartType !== 'scatter' },
+      { key: 'lineWidth', label: 'Line width', type: 'number', min: 0.5, max: 10, step: 0.5, hidden: (d) => noStyle(d) || d.chartType !== 'line' },
+      { key: 'xLabel', label: 'X axis title', type: 'text', placeholder: 'Optional, the column name if empty', hidden: noStyle },
+      { key: 'yLabel', label: 'Y axis title', type: 'text', placeholder: 'Optional, the column name if empty', hidden: noStyle },
+      { key: 'xRange', label: 'X axis range', type: 'text', placeholder: 'For example 0, 100', hint: 'Lowest and highest, with a comma between. Leave a side empty to keep it, like , 100.', hidden: (d) => noStyle(d) || ['bar', 'box', 'heatmap'].includes(d.chartType) },
+      { key: 'yRange', label: 'Y axis range', type: 'text', placeholder: 'For example 0, 100', hidden: (d) => noStyle(d) || d.chartType === 'heatmap' },
+      { key: 'logX', label: 'Log scale on the X axis', type: 'toggle', hidden: (d) => noStyle(d) || ['map', 'bar', 'box', 'heatmap'].includes(d.chartType) },
+      { key: 'logY', label: 'Log scale on the Y axis', type: 'toggle', hidden: (d) => noStyle(d) || ['map', 'heatmap'].includes(d.chartType) },
+      { key: 'legendPosition', label: 'Legend', type: 'select', options: [['best', 'Where it fits best'], ['upper right', 'Top right'], ['upper left', 'Top left'], ['lower right', 'Bottom right'], ['lower left', 'Bottom left'], ['outside', 'Outside, on the right'], ['none', 'Hidden']], hint: 'For plots coloured by a text column. A colour scale always sits on the right.', hidden: (d) => noStyle(d) || !['map', 'scatter'].includes(d.chartType) },
+      { key: 'fontSize', label: 'Text size', type: 'segmented', options: [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']], hidden: noStyle },
+      { key: 'plotSize', label: 'Shape', type: 'segmented', options: [['auto', 'Auto'], ['wide', 'Wide'], ['square', 'Square'], ['tall', 'Tall'], ['large', 'Large']], hidden: noStyle },
+      { key: 'plotDpi', label: 'Picture quality', type: 'segmented', options: [[100, 'Screen'], [150, 'Good'], [300, 'Print']], hidden: noStyle },
+      { key: 'transparent', label: 'See-through background', type: 'toggle', hidden: noStyle },
     ],
     summary: (d) =>
       ({

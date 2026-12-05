@@ -2692,3 +2692,19 @@ body.is-resizing .gf-app {
   .gf-radial,
   .gf-radial__item { animation: none; }
 }
+
+/* A colour setting: the swatch, its #rrggbb and a reset */
+.gf-color-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gf-color-field input[type='color'] {
+  width: 36px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--subtle);
+  cursor: pointer;
+}

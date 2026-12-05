@@ -60,6 +60,8 @@ function allowed(p) {
       const range = p.min != null && p.max != null ? `${p.min} to ${p.max}` : p.min != null ? `${p.min} or more` : p.max != null ? `up to ${p.max}` : 'any number';
       return `Number, ${range}${p.step != null && p.step !== 'any' ? `, in steps of ${p.step}` : ''}${p.percent ? ' (shown as a percentage)' : ''}`;
     }
+    case 'color':
+      return 'A colour written as #rrggbb. Empty uses the default';
     case 'compass':
       return `Degrees clockwise from north, 0 to 355, in steps of ${p.step ?? 5}`;
     case 'elevation':
