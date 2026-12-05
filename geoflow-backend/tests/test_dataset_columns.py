@@ -11,14 +11,12 @@ def run(tmp_path, path, keep, becomes="geodataframe"):
     return variable(ctx)
 
 
-def test_no_columns_ticked_keeps_only_the_shapes(tmp_path, monkeypatch):
+def test_no_columns_ticked_gives_nothing(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     path = str(tmp_path / "b.geojson")
     gpd.GeoDataFrame({"h": [1.0], "name": ["a"]}, geometry=[box(0, 0, 1, 1)], crs=4326).to_file(path)
-    out = run(tmp_path, path, "[]")
-    kept = gpd.read_file(out["vectorPath"])
-    assert list(kept.columns) == ["geometry"]
-    assert "columns=[]" in out["details"]["Code"]
+    with pytest.raises(InputError, match="Tick at least one"):
+        run(tmp_path, path, "[]")
 
 
 def test_no_columns_ticked_on_a_table_says_tick_one(tmp_path, monkeypatch):

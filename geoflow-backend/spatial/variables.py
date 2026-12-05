@@ -120,7 +120,9 @@ def variable(ctx):
     becomes = ctx.choice("becomes", BECOMES, "dataframe")
     rows = int(ctx.number("rowLimit", 0, 0, 100_000_000)) or None   # 0 means every row
     columns = _all_columns(path, kind)
-    none = ctx.text("keepColumns") == "[]"   # every box unticked; an empty setting means every column
+    if ctx.text("keepColumns") == "[]":   # every box unticked; an empty setting means every column
+        raise InputError("No columns are ticked under Columns to keep, so there's nothing to hold. Tick at least one, "
+                         "or tick All columns.")
     try:
         keep = json.loads(ctx.text("keepColumns") or "[]")
     except json.JSONDecodeError:
@@ -143,14 +145,11 @@ def variable(ctx):
                                  "(or a geometry column of WKT shapes). Choose them under Longitude column and "
                                  f"Latitude column. Columns: {', '.join(columns)}.")
     needed = [c for c in (wkt, lon, lat) if c]
-    if none and kind != "geo" and not needed:
-        raise InputError("No columns are ticked under Columns to keep. Tick at least one.")
-    read_columns = needed if none else (keep + [c for c in needed if c not in keep]) if keep else None
+    read_columns = (keep + [c for c in needed if c not in keep]) if keep else None
 
     if kind == "geo":
-        # With none ticked, only the shapes are kept
-        data = gpd.read_file(path, columns=[] if none else keep or None, rows=rows)
-        call = f"gpd.read_file('{file_name}'{f', columns={keep}' if keep or none else ''}{f', rows={rows}' if rows else ''})"
+        data = gpd.read_file(path, columns=keep or None, rows=rows)
+        call = f"gpd.read_file('{file_name}'{f', columns={keep}' if keep else ''}{f', rows={rows}' if rows else ''})"
     else:
         data = _read_table(path, read_columns, rows)
         reader = "pd.read_excel" if path.lower().endswith((".xlsx", ".xls")) else "pd.read_csv"
