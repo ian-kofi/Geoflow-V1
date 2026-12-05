@@ -420,6 +420,17 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
           </button>
         </div>
         {legendOpen && ordered.length === 0 && <p className="gf-hint">Run an Outline, Satellite Photo or Map Features node to see it here.</p>}
+        {legendOpen && ordered.length > 1 && (
+          <label className="gf-map__legend-item gf-map__legend-all">
+            <input
+              type="checkbox"
+              checked={ordered.every((l) => !hidden[l.id])}
+              ref={(el) => el && (el.indeterminate = ordered.some((l) => hidden[l.id]) && ordered.some((l) => !hidden[l.id]))}
+              onChange={(e) => setHidden(e.target.checked ? {} : Object.fromEntries(ordered.map((l) => [l.id, true])))}
+            />
+            <span className="gf-map__legend-label">All layers</span>
+          </label>
+        )}
         {legendOpen && [...ordered].reverse().map((layer) => (
           <label key={layer.id} className="gf-map__legend-item">
             <input

@@ -2249,6 +2249,12 @@ body.is-resizing .gf-app {
 .gf-map__legend.is-closed .gf-map__legend-chevron {
   transform: rotate(-90deg);
 }
+.gf-map__legend-all {
+  margin-bottom: 2px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
 .gf-map__legend-item {
   display: flex;
   align-items: center;
