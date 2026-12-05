@@ -150,6 +150,9 @@ def vector_result(gdf, name, tag, column=None, cmap="viridis", legend_label=None
         "details": {**(details or {}), "Features": f"{len(gdf):,}",
                     "Geometry": ", ".join(sorted(kinds))},
     }
+    dates = {str(c): "" for c in gdf.columns if c != gdf.geometry.name and pd.api.types.is_datetime64_any_dtype(gdf[c])}
+    if dates:  # date columns, so later nodes can offer a date picker; "" is the standard way of showing them
+        result["dateFormats"] = dates
     if kinds == {"polygon"}:
         result["boundaryShpPath"] = path
         result["boundaryBounds"] = bounds

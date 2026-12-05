@@ -1231,6 +1231,28 @@ kbd {
   align-items: center;
 }
 
+/* A date to compare with: the date wheel, then an optional time */
+.gf-datetime {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 0 4px;
+}
+.gf-datetime__time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.gf-datetime__time .gf-input {
+  width: auto;
+}
+.gf-datetime .gf-hint {
+  margin: 0;
+}
+
 /* A Dataset's column picker */
 .gf-columns {
   display: flex;

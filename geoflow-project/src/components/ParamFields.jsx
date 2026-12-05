@@ -5,8 +5,8 @@
  *
  * Used both on the node itself (compact, without hints) and in the Inspector.
  */
-import DateWheel from './DateWheel.jsx';
-import { useEffect, useRef } from 'react';
+import DateWheel, { DateTimeValue } from './DateWheel.jsx';
+import { Fragment, useEffect, useRef } from 'react';
 import { useEdges, useNodes, useReactFlow } from '@xyflow/react';
 import { layerStack, NODE_TYPES } from '../nodes/registry.js';
 import { producedKinds } from '../workflow/inputs.js';
@@ -252,7 +252,10 @@ function ConditionsField({ id, nodeId, value, onChange }) {
   const columns = useColumns(nodeId);
   const edges = useEdges();
   const nodes = useNodes();
-  const names = valueNames(edges.filter((e) => e.target === nodeId).map((e) => nodes.find((n) => n.id === e.source)?.data.result));
+  const inputs = edges.filter((e) => e.target === nodeId).map((e) => nodes.find((n) => n.id === e.source)?.data.result);
+  const names = valueNames(inputs);
+  // Date columns get the date wheel for their value
+  const dates = new Set(inputs.flatMap((r) => Object.keys(r?.dateFormats ?? {})));
   const saved = filterConditions(value);
   const rows = saved.length ? saved : [{ column: '', op: '>', value: '' }];
   const save = (next) => onChange(JSON.stringify(next));
@@ -260,7 +263,8 @@ function ConditionsField({ id, nodeId, value, onChange }) {
   return (
     <div id={id} className="gf-conditions nodrag nowheel">
       {rows.map((row, i) => (
-        <div key={i} className="gf-conditions__row">
+        <Fragment key={i}>
+        <div className="gf-conditions__row">
           <select className="gf-input gf-select" value={row.column ?? ''} onChange={(e) => update(i, { column: e.target.value })} aria-label={`Condition ${i + 1} column`}>
             <option value="">Column</option>
             {[...new Set([...columns, ...(row.column ? [row.column] : [])])].map((c) => (
@@ -295,6 +299,10 @@ function ConditionsField({ id, nodeId, value, onChange }) {
             ×
           </button>
         </div>
+        {dates.has(row.column) && !['empty', 'notempty', 'contains'].includes(row.op) && (
+          <DateTimeValue id={`${id}-date-${i}`} value={row.value} onChange={(v) => update(i, { value: v })} label={`Condition ${i + 1} date`} />
+        )}
+        </Fragment>
       ))}
       <button type="button" className="gf-btn gf-btn--ghost gf-btn--small" onClick={() => save([...rows, { column: '', op: '>', value: '' }])}>
         + Add condition

@@ -237,9 +237,9 @@ _LABELS = {"column": "New column", "value": "Value", "keep": "Keep rows", "missi
 
 
 def date_formats(frame):
-    """How each date column is shown: the patterns Change type set, for the date columns still there."""
-    return {c: f for c, f in frame.attrs.get("dateFormats", {}).items()
-            if c in frame.columns and pd.api.types.is_datetime64_any_dtype(frame[c])}
+    """Every date column and how it's shown: the pattern Change type set, or "" for the standard way."""
+    set_ = frame.attrs.get("dateFormats", {})
+    return {str(c): set_.get(c, "") for c in frame.columns if pd.api.types.is_datetime64_any_dtype(frame[c])}
 
 
 def _read(parents, safe_path):
@@ -275,6 +275,7 @@ def data_steps(ctx):
     formats = date_formats(out)
     if isinstance(out, gpd.GeoDataFrame):
         result = vector_result(out, "steps", ctx.tag, details=details)
+        result.pop("dateFormats", None)  # the patterns below win
     else:
         os.makedirs(TABLE_DIR, exist_ok=True)
         path = os.path.join(TABLE_DIR, f"steps_{ctx.tag}.csv")
@@ -303,9 +304,9 @@ def preview(parent, steps, values, upto, look, safe_path):
     head = shown.head(20).copy()
     for c in head.columns:  # dates as plain text for the preview table
         if pd.api.types.is_datetime64_any_dtype(head[c]):
-            pattern = date_formats(out).get(c, "%Y-%m-%d %H:%M:%S")
+            pattern = date_formats(out).get(c) or "%Y-%m-%d %H:%M:%S"
             head[c] = head[c].dt.strftime(pattern).astype(object).where(head[c].notna(), None)
     head = head.astype(object).where(head.notna(), None)  # pandas' own gaps (pd.NA) as plain empties
     rows = [{str(k): _number(v) for k, v in r.items()} for r in head.to_dict("records")]
     return {"steps": reports, "values": values, "columns": [str(c) for c in shown.columns],
-            "rowCount": len(shown), "rows": rows, "look": table}
+            "rowCount": len(shown), "rows": rows, "look": table, "dateFormats": date_formats(out)}

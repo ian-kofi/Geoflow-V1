@@ -3,7 +3,8 @@
  * look at the data after the selected step. The steps are saved in the node as a JSON list; the
  * preview comes from the backend (POST /data-steps/preview) 400 ms after the last change.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { DateTimeValue } from './DateWheel.jsx';
 import { useEdges, useNodes } from '@xyflow/react';
 import { API_URL } from '../config.js';
 import { NODE_TYPES } from '../nodes/registry.js';
@@ -130,7 +131,7 @@ function FormulaEditor({ step, columns, names, onChange }) {
 }
 
 /** Keep rows: the Filter node's rows, turned into the formula. */
-function KeepEditor({ step, columns, names, onChange }) {
+function KeepEditor({ step, columns, names, dates = [], onChange }) {
   const start = keepConditions(step.formula);
   const [rows, setRows] = useState(start?.conditions.length ? start.conditions : [{ column: '', op: '>', value: '' }]);
   const [match, setMatch] = useState(start?.match ?? 'all');
@@ -151,7 +152,8 @@ function KeepEditor({ step, columns, names, onChange }) {
   return (
     <div className="gf-conditions">
       {rows.map((row, i) => (
-        <div key={i} className="gf-conditions__row">
+        <Fragment key={i}>
+        <div className="gf-conditions__row">
           <Pick value={row.column} options={columns} onChange={(column) => update(i, { column })} label={`Condition ${i + 1} column`} none="Column" />
           <select className="gf-input gf-select" value={row.op} onChange={(e) => update(i, { op: e.target.value })} aria-label={`Condition ${i + 1} comparison`}>
             {FILTER_OPERATORS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
@@ -163,6 +165,10 @@ function KeepEditor({ step, columns, names, onChange }) {
           )}
           <button type="button" className="gf-icon-btn gf-icon-btn--small" onClick={() => save(rows.filter((_, j) => j !== i))} disabled={rows.length === 1} aria-label={`Remove condition ${i + 1}`} title="Remove">×</button>
         </div>
+        {dates.includes(row.column) && !['empty', 'notempty', 'contains'].includes(row.op) && (
+          <DateTimeValue id={`${step.id}-date-${i}`} value={row.value} onChange={(value) => update(i, { value, quoted: true })} label={`Condition ${i + 1} date`} />
+        )}
+        </Fragment>
       ))}
       <datalist id={`${step.id}-names`}>{names.map((c) => <option key={c} value={c} />)}</datalist>
       <div className="gf-step-editor__row">
@@ -243,8 +249,8 @@ function ConvertEditor({ step, columns, onChange }) {
   );
 }
 
-function StepEditor({ step, columns, names, onChange }) {
-  const p = { step, columns, names, onChange };
+function StepEditor({ step, columns, names, dates, onChange }) {
+  const p = { step, columns, names, dates, onChange };
   switch (step.type) {
     case 'column':
     case 'value':
@@ -465,7 +471,7 @@ export default function DataStepsPane({ nodeId }) {
                 {python && r?.code && <pre className="gf-step__code gf-mono">{r.code}</pre>}
                 {editing === s.id && (
                   <div className="gf-step-editor">
-                    <StepEditor step={s} columns={r?.columnsBefore ?? preview?.columns ?? parentResult.columns ?? []} names={r?.valuesBefore ?? names} onChange={(change) => patch(s.id, change)} />
+                    <StepEditor step={s} columns={r?.columnsBefore ?? preview?.columns ?? parentResult.columns ?? []} names={r?.valuesBefore ?? names} dates={Object.keys(preview?.dateFormats ?? parentResult.dateFormats ?? {})} onChange={(change) => patch(s.id, change)} />
                   </div>
                 )}
               </li>

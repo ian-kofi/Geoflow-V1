@@ -732,12 +732,14 @@ async def _run_node(request: Request):
                 parents=parent_outputs, tag=tag, location=location, place=place, uploads=saved_uploads,
                 safe_path=lambda p: _within(p, "files"))
             spatial_outputs = await run_in_threadpool(spatial.HANDLERS[node_type], context)
-            # How date columns are shown is passed on by every node that keeps those columns
-            if "dateFormats" not in spatial_outputs:
-                inherited = {k: v for p in parent_outputs for k, v in (p.get("dateFormats") or {}).items()
-                             if isinstance(p.get("dateFormats"), dict) and k in (spatial_outputs.get("columns") or [])}
-                if inherited:
-                    spatial_outputs["dateFormats"] = inherited
+            # Date columns, and how they're shown, pass on to every node that keeps them. A pattern set
+            # earlier wins over the standard one ("") a node gives a date column it just saved.
+            inherited = {k: v for p in parent_outputs if isinstance(p.get("dateFormats"), dict)
+                         for k, v in p["dateFormats"].items() if k in (spatial_outputs.get("columns") or [])}
+            dates = {k: v or inherited.get(k, "") for k, v in (spatial_outputs.get("dateFormats") or {}).items()}
+            dates = {**inherited, **dates} if node_type != "DataStepsNode" else dates
+            if dates:
+                spatial_outputs["dateFormats"] = dates
             output_filename = spatial_outputs.pop("outputImage", None)
             output_url = _output_url(output_filename) if output_filename else None
             if spatial_outputs.get("outputSvg"):

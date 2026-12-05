@@ -114,10 +114,11 @@ function Wheel({ items, index, onPick, label, className, isOut }) {
   );
 }
 
-export default function DateWheel({ id, value, onChange, label = 'Date', min, max }) {
+export default function DateWheel({ id, value, onChange, label = 'Date', min, max, firstYear = FIRST_YEAR }) {
   const { year, month, day } = parse(value);
   const lastYear = Math.max(new Date().getFullYear(), year);
-  const years = Array.from({ length: lastYear - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
+  const first = Math.min(firstYear, year);
+  const years = Array.from({ length: lastYear - first + 1 }, (_, i) => first + i);
   const days = Array.from({ length: daysIn(year, month) }, (_, i) => i + 1);
   const low = /^\d{4}-\d{2}-\d{2}$/.test(min ?? '') ? min : null;
   const high = /^\d{4}-\d{2}-\d{2}$/.test(max ?? '') ? max : null;
@@ -157,6 +158,32 @@ export default function DateWheel({ id, value, onChange, label = 'Date', min, ma
         isOut={(i) => out(dateOf(years[i], month, day))}
         label={`${label}: year`}
       />
+    </div>
+  );
+}
+
+/**
+ * A date to compare a date column with: the wheel for the day, and an optional time. Saved as
+ * "2026-12-05", or "2026-12-05 14:30" with a time. Without a time it means the whole day.
+ */
+export function DateTimeValue({ id, value, onChange, label = 'Date' }) {
+  const text = String(value ?? '');
+  const date = /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : '';
+  const time = /\d{2}:\d{2}/.exec(text.slice(10))?.[0] ?? '';
+  const today = new Date().toISOString().slice(0, 10);
+  // A value that isn't a date yet (the column was just picked) starts at today
+  useEffect(() => {
+    if (!date) onChange(today);
+  }, [date]); // eslint-disable-line react-hooks/exhaustive-deps
+  const join = (d, t) => (t ? `${d} ${t}` : d);
+  return (
+    <div className="gf-datetime">
+      <DateWheel id={id} value={date || today} onChange={(d) => onChange(join(d, time))} label={label} firstYear={1900} />
+      <label className="gf-datetime__time">
+        <span>Time</span>
+        <input className="gf-input" type="time" value={time} onChange={(e) => onChange(join(date || today, e.target.value))} aria-label={`${label}: time`} />
+      </label>
+      <p className="gf-hint">{time ? 'Compared to the minute. Clear the time to use the whole day.' : 'No time: the whole day.'}</p>
     </div>
   );
 }
