@@ -10,9 +10,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 
-const RING = 92;   // distance from the middle to each item's centre
-const ITEM = 44;   // an item's size
-const SIZE = 2 * RING + ITEM + 20;
+const SIZE = 240;               // the disc
+const OUTER = SIZE / 2;
+const INNER = 50;               // the middle disc's radius
+const RING = (OUTER + INNER) / 2; // where the icons sit
+const ITEM = 40;                // an item's hit area
+
+const point = (r, a) => `${OUTER + r * Math.cos(a)} ${OUTER + r * Math.sin(a)}`;
+/** The wedge behind item `i` of `n`, from the middle disc to the edge. */
+function wedge(i, n) {
+  const half = Math.PI / n;
+  const mid = (i / n) * 2 * Math.PI - Math.PI / 2;
+  const [a, b] = [mid - half, mid + half];
+  const large = 2 * half > Math.PI ? 1 : 0;
+  return `M ${point(INNER, a)} L ${point(OUTER, a)} A ${OUTER} ${OUTER} 0 ${large} 1 ${point(OUTER, b)} L ${point(INNER, b)} A ${INNER} ${INNER} 0 ${large} 0 ${point(INNER, a)} Z`;
+}
 
 export default function RadialMenu({ x, y, groups, onPick, onClose, title = 'Add a node' }) {
   const flat = groups.reduce((n, g) => n + g.types.length, 0) <= 8;
@@ -67,7 +79,8 @@ export default function RadialMenu({ x, y, groups, onPick, onClose, title = 'Add
   // Kept inside the window
   const left = Math.min(Math.max(x, SIZE / 2 + 8), window.innerWidth - SIZE / 2 - 8);
   const top = Math.min(Math.max(y, SIZE / 2 + 8), window.innerHeight - SIZE / 2 - 8);
-  const shown = active ?? (group && group !== 'all' ? { label: groups.find((g) => g.key === group).label, sub: 'Back to groups' } : { label: title, sub: group ? null : 'Pick a group' });
+  const on = active != null ? items[active] : null;
+  const shown = on ?? (group && group !== 'all' ? { label: groups.find((g) => g.key === group).label, sub: 'Back to groups' } : { label: title, sub: group ? null : 'Pick a group' });
 
   return (
     <div
@@ -79,6 +92,19 @@ export default function RadialMenu({ x, y, groups, onPick, onClose, title = 'Add
       }}
     >
       <div ref={ref} className="gf-radial" style={{ left, top, width: SIZE, height: SIZE }} role="menu" aria-label={title}>
+        <svg className="gf-radial__wedges" width={SIZE} height={SIZE} aria-hidden="true">
+          {on && <path className="gf-radial__wedge" d={wedge(active, items.length)} />}
+        </svg>
+        {on && (
+          // A dot on the middle disc's edge, pointing at the chosen wedge
+          <span
+            className="gf-radial__pointer"
+            style={{
+              left: OUTER + (INNER - 5) * Math.cos((active / items.length) * 2 * Math.PI - Math.PI / 2),
+              top: OUTER + (INNER - 5) * Math.sin((active / items.length) * 2 * Math.PI - Math.PI / 2),
+            }}
+          />
+        )}
         <button
           type="button"
           className="gf-radial__middle"
@@ -96,20 +122,19 @@ export default function RadialMenu({ x, y, groups, onPick, onClose, title = 'Add
               key={item.key}
               type="button"
               role="menuitem"
-              className="gf-radial__item"
+              className={`gf-radial__item ${active === i ? 'is-on' : ''}`}
               style={{
                 left: SIZE / 2 + RING * Math.cos(angle) - ITEM / 2,
                 top: SIZE / 2 + RING * Math.sin(angle) - ITEM / 2,
-                '--accent': item.color,
                 '--i': i,
               }}
               onClick={item.pick}
-              onMouseEnter={() => setActive(item)}
+              onMouseEnter={() => setActive(i)}
               onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(item)}
+              onFocus={() => setActive(i)}
               aria-label={`${item.label}, ${item.sub}`}
             >
-              <Icon name={item.icon} size={18} />
+              <Icon name={item.icon} size={20} />
             </button>
           );
         })}

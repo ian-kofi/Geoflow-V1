@@ -2383,21 +2383,43 @@ body.is-resizing .gf-app {
 /* Rows that would take the date past its limit (From after To, for example) */
 .gf-wheel__item.is-out { opacity: 0.2; text-decoration: line-through; }
 
-/* The ring menu for adding a node (RadialMenu.jsx) */
+/* The ring menu for adding a node (RadialMenu.jsx): a dark disc, plain icons, and a lighter
+   wedge behind the one pointed at */
 .gf-radial-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
 }
 .gf-radial {
+  --radial-bg: oklch(0.2 0 0);
+  --radial-edge: oklch(0.3 0 0);
+  --radial-ink: oklch(0.72 0 0);
+  --radial-ink-on: oklch(0.97 0 0);
+  --radial-wedge: oklch(0.32 0 0 / 0.85);
   position: fixed;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-float);
+  background: color-mix(in srgb, var(--radial-bg) 94%, transparent);
+  border: 1px solid var(--radial-edge);
+  box-shadow: 0 12px 32px oklch(0 0 0 / 0.45);
   backdrop-filter: blur(6px);
   animation: gf-radial-in 140ms var(--ease);
+}
+:root:not([data-theme='dark']) .gf-radial {
+  --radial-bg: oklch(0.99 0 0);
+  --radial-edge: oklch(0.88 0 0);
+  --radial-ink: oklch(0.5 0 0);
+  --radial-ink-on: oklch(0.15 0 0);
+  --radial-wedge: oklch(0.93 0 0 / 0.9);
+  box-shadow: 0 12px 32px oklch(0 0 0 / 0.14);
+}
+.gf-radial__wedges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gf-radial__wedge {
+  fill: var(--radial-wedge);
 }
 .gf-radial__middle {
   position: absolute;
@@ -2407,57 +2429,64 @@ body.is-resizing .gf-app {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: 112px;
-  height: 112px;
-  padding: 10px;
+  width: 100px;
+  height: 100px;
+  padding: 14px;
   transform: translate(-50%, -50%);
-  border: 1px solid var(--border);
+  border: 1px solid var(--radial-edge);
   border-radius: 50%;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--radial-bg);
+  color: var(--radial-ink-on);
   font: inherit;
   text-align: center;
   cursor: pointer;
 }
 .gf-radial__name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
 }
 .gf-radial__sub {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--radial-ink);
+  font-size: 10px;
   line-height: 1.2;
+}
+.gf-radial__pointer {
+  position: absolute;
+  z-index: 1;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--radial-ink-on);
+  pointer-events: none;
 }
 .gf-radial__item {
   position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border: 0;
   border-radius: 50%;
-  background: var(--bg);
-  color: var(--text);
+  background: none;
+  color: var(--radial-ink);
   cursor: pointer;
   animation: gf-radial-item 160ms var(--ease) both;
   animation-delay: calc(var(--i) * 15ms);
-  transition: background-color 120ms var(--ease), transform 120ms var(--ease);
+  transition: color 120ms var(--ease);
 }
-.gf-radial__item:hover,
-.gf-radial__item:focus-visible {
-  background: var(--accent);
-  color: #fff;
-  transform: scale(1.12);
+.gf-radial__item.is-on {
+  color: var(--radial-ink-on);
   outline: none;
 }
 @keyframes gf-radial-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
 }
 @keyframes gf-radial-item {
-  from { opacity: 0; transform: scale(0.6); }
+  from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gf-radial,
