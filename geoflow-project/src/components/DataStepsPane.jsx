@@ -270,9 +270,18 @@ export default function DataStepsPane({ nodeId }) {
   });
   const [preview, setPreview] = useState(null);
   const [problem, setProblem] = useState('');
-  useEffect(() => setPreview(null), [nodeId]); // never show another node's preview
+  // The steps as last run: edits only reach the preview when Run steps is pressed
+  const [ran, setRan] = useState({ steps: node?.data.steps ?? '', n: 0 });
+  const runSteps = () => setRan((r) => ({ steps: node?.data.steps ?? '', n: r.n + 1 }));
+  useEffect(() => {
+    setPreview(null); // never show another node's preview
+    runSteps();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodeId]);
 
   const steps = useMemo(() => parseSteps(node?.data.steps), [node?.data.steps]);
+  const ranSteps = useMemo(() => parseSteps(ran.steps), [ran.steps]);
+  const changed = (node?.data.steps ?? '') !== ran.steps;
   const save = (next) => updateParam(nodeId, 'steps', next.length ? JSON.stringify(next) : '');
   const patch = (id, change) => save(steps.map((s) => (s.id === id ? { ...s, ...change } : s)));
   const move = (i, by) => {
@@ -282,17 +291,17 @@ export default function DataStepsPane({ nodeId }) {
   };
 
   const parentResult = parent?.data.result ?? null;
-  const upto = Math.max(steps.findIndex((s) => s.id === selected), -1);
+  const upto = ranSteps.findIndex((s) => s.id === selected);
   const body = useMemo(
-    () => ({ parent: parentResult, steps, values: parentResult?.values ?? {}, upto: upto >= 0 ? upto : null, look }),
-    [parentResult, steps, upto, look],
+    () => ({ parent: parentResult, steps: ranSteps, values: parentResult?.values ?? {}, upto: upto >= 0 ? upto : null, look, n: ran.n }),
+    [parentResult, ranSteps, upto, look, ran.n],
   );
 
-  // Ask for the preview 400 ms after the last change, dropping the request before it
+  // Ask for the preview of the steps as last run, dropping the request before it
   useEffect(() => {
     if (!parentResult) return undefined;
     const ctl = new AbortController();
-    const t = setTimeout(async () => {
+    (async () => {
       try {
         const res = await fetch(`${API_URL}/data-steps/preview`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal,
@@ -304,8 +313,8 @@ export default function DataStepsPane({ nodeId }) {
       } catch (e) {
         if (e.name !== 'AbortError') setProblem(e.message || 'The preview failed.');
       }
-    }, 400);
-    return () => { clearTimeout(t); ctl.abort(); };
+    })();
+    return () => ctl.abort();
   }, [body, parentResult]);
 
   const togglePython = (on) => {
@@ -347,15 +356,19 @@ export default function DataStepsPane({ nodeId }) {
               </div>
             )}
           </div>
+          <button type="button" className={`gf-btn gf-btn--small ${changed ? 'gf-btn--primary' : ''}`} onClick={runSteps} title={changed ? 'Steps changed since the last run' : 'Run the steps again'}>
+            Run steps
+          </button>
           <label className="gf-toggle">
             <input type="checkbox" checked={python} onChange={(e) => togglePython(e.target.checked)} />
             Python
           </label>
         </div>
         {steps.length === 0 && <p className="gf-hint">No steps yet. Add one to start.</p>}
+        {changed && steps.length > 0 && <p className="gf-hint">Steps changed. Press Run steps to work them out.</p>}
         <ol className="gf-steps">
           {steps.map((s, i) => {
-            const r = preview?.steps?.[i];
+            const r = preview?.steps?.find((x) => x.id === s.id);
             const fx = effect(r);
             return (
               <li key={s.id} className={`gf-step ${selected === s.id ? 'is-selected' : ''} ${s.off ? 'is-off' : ''}`}>
@@ -373,7 +386,7 @@ export default function DataStepsPane({ nodeId }) {
                 {python && r?.code && <pre className="gf-step__code gf-mono">{r.code}</pre>}
                 {editing === s.id && (
                   <div className="gf-step-editor">
-                    <StepEditor step={s} columns={r?.columnsBefore ?? parentResult.columns ?? []} names={r?.valuesBefore ?? names} onChange={(change) => patch(s.id, change)} />
+                    <StepEditor step={s} columns={r?.columnsBefore ?? preview?.columns ?? parentResult.columns ?? []} names={r?.valuesBefore ?? names} onChange={(change) => patch(s.id, change)} />
                   </div>
                 )}
               </li>

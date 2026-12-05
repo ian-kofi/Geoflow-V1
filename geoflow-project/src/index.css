@@ -1761,7 +1761,10 @@ kbd {
 .gf-datasteps__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+}
+.gf-datasteps__head .gf-toggle {
+  margin-left: auto;
 }
 .gf-datasteps__add {
   position: relative;
