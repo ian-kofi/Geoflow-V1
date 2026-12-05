@@ -17,6 +17,8 @@ import { CompassDial, ElevationDial } from './AngleDials.jsx';
 import ColormapPicker from './ColormapPicker.jsx';
 import { describeFiles } from '../workflow/fileStore.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
+import { useUi } from '../uiContext.js';
+import { parseSteps, stepWords } from '../workflow/dataSteps.js';
 import { conditionText, filterConditions, FILTER_OPERATORS, keptColumns } from '../nodes/spatialNodes.js';
 
 /** A file size written for people, like 512 B, 40 KB or 2.5 MB. */
@@ -287,6 +289,28 @@ function ConditionsField({ id, nodeId, value, onChange }) {
   );
 }
 
+/** Data steps: its steps in words, and a button to edit them in the Data tab under the canvas. */
+function StepsField({ nodeId, value }) {
+  const { editSteps } = useUi();
+  const steps = parseSteps(value);
+  return (
+    <div className="gf-steps-field nodrag">
+      {steps.length ? (
+        <ol>
+          {steps.map((s) => (
+            <li key={s.id} className={s.off ? 'is-off' : ''}>{stepWords(s)}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="gf-hint">No steps yet.</p>
+      )}
+      <button type="button" className="gf-btn gf-btn--ghost gf-btn--block" onClick={() => editSteps(nodeId)}>
+        Edit steps
+      </button>
+    </div>
+  );
+}
+
 /** All of a node's settings that aren't hidden by its current choices. */
 export default function ParamFields({ nodeId, def, data, compact = false }) {
   const { updateParam, runNode, running } = useWorkflow();
@@ -449,7 +473,8 @@ export default function ParamFields({ nodeId, def, data, compact = false }) {
               </div>
             );
           case 'datasteps':
-            return null; // edited in the Data tab (added later)
+            control = <StepsField nodeId={nodeId} value={value} />;
+            break;
           default:
             control = null;
         }

@@ -206,6 +206,9 @@ function Editor() {
   const [mapExpanded, setMapExpanded] = useState(false);
   const [outputId, setOutputId] = useState(null);   // the node whose output window is open
   const [mapNodeId, setMapNodeId] = useState(null); // the Interactive Map shown in the Map window, or null for every result
+  // The Data steps node the Data tab works on: the one selected last, until it's deleted
+  const [dataNodeId, setDataNodeId] = useState(null);
+  const [openData, setOpenData] = useState({ n: 0 });
   const toggleMapExpanded = useCallback(() => setMapExpanded((e) => !e), []);
   // Shared with every node through UiContext
   const ui = useMemo(
@@ -221,6 +224,10 @@ function Editor() {
         setInspectorOpen(true);
         setReveal({ id: 'map', n: Date.now() });
         setMapNodeId(id);
+      },
+      editSteps: (id) => {
+        setDataNodeId(id);
+        setOpenData({ n: Date.now() });
       },
     }),
     [],
@@ -331,6 +338,10 @@ function Editor() {
   }, [edges, edgeStateKey]);
 
   const selectedNode = nodes.find((n) => n.selected && isStep(n));
+  const selectedSteps = nodes.find((n) => n.selected && n.type === 'DataStepsNode')?.id;
+  useEffect(() => {
+    setDataNodeId((cur) => selectedSteps ?? (nodes.some((n) => n.id === cur) ? cur : null));
+  }, [selectedSteps, nodes]);
 
   const isValidConnection = useCallback(
     (conn) => {
@@ -636,7 +647,7 @@ function Editor() {
             )}
           </ReactFlow>
         </div>
-        <LogPanel />
+        <LogPanel dataNodeId={dataNodeId} openData={openData} />
       </main>
 
       {inspectorOpen && (

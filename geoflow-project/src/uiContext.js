@@ -5,6 +5,6 @@ import { createContext, useContext } from 'react';
  * opening the Map tab zoomed to its result, or the output window for a node. App.jsx provides
  * the real functions.
  */
-export const UiContext = createContext({ showOnMap: () => {}, openOutput: () => {}, openMap: () => {} });
+export const UiContext = createContext({ showOnMap: () => {}, openOutput: () => {}, openMap: () => {}, editSteps: () => {} });
 
 export const useUi = () => useContext(UiContext);

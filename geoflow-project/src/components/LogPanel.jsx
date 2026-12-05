@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { useLogs } from '../workflow/WorkflowContext.jsx';
+import DataStepsPane, { useDataInput } from './DataStepsPane.jsx';
 
 const HEIGHT_KEY = 'geoflow:console-height';
 const MIN_HEIGHT = 80;
@@ -18,10 +19,20 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute:
  * The Console bar along the bottom of the canvas. Closed, it shows the latest message and a
  * count of errors. Open, it lists every message from this session, scrolled to the newest.
  * The dotted handle above it drags to make it taller or shorter (and opens it), like VS Code's panel.
+ * A second tab, Data, edits the Data steps node picked last (`dataNodeId`); a change of
+ * `openData` ({ n }) opens it.
  */
-export default function LogPanel() {
+export default function LogPanel({ dataNodeId = null, openData }) {
   const { logs, clearLogs } = useLogs();
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState('console');
+  const { parentLabel } = useDataInput(dataNodeId);
+  useEffect(() => {
+    if (openData?.n) {
+      setTab('data');
+      setOpen(true);
+    }
+  }, [openData]);
   const listRef = useRef(null);
   const [height, setHeight] = useState(savedHeight);
   const clamp = (h) => Math.max(MIN_HEIGHT, Math.min(Math.round(window.innerHeight * 0.7), Math.round(h)));
@@ -79,14 +90,38 @@ export default function LogPanel() {
       <span className="gf-sash-dots" aria-hidden="true" />
     </div>
     <div className={`gf-console ${open ? 'is-open' : ''}`}>
-      <button type="button" className="gf-console__bar" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <Icon name="terminal" size={16} />
-        <span className="gf-console__title">Console</span>
-        {errors > 0 && <span className="gf-badge gf-badge--error">{errors}</span>}
-        {!open && last && <span className={`gf-console__last gf-log--${last.level}`}>{last.message}</span>}
-        <Icon name="chevron" size={16} className="gf-console__chevron" />
-      </button>
-      {open && (
+      <div className="gf-console__bar" role="tablist">
+        {[['console', 'Console'], ['data', parentLabel ? `Data: ${parentLabel}` : 'Data']].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={open && tab === id}
+            className="gf-console__tab"
+            onClick={() => {
+              if (open && tab === id) setOpen(false);
+              else {
+                setTab(id);
+                setOpen(true);
+              }
+            }}
+          >
+            {id === 'console' && <Icon name="terminal" size={16} />}
+            {label}
+            {id === 'console' && errors > 0 && <span className="gf-badge gf-badge--error">{errors}</span>}
+          </button>
+        ))}
+        <button type="button" className="gf-console__toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? 'Close the panel' : 'Open the panel'}>
+          {!open && last && <span className={`gf-console__last gf-log--${last.level}`}>{last.message}</span>}
+          <Icon name="chevron" size={16} className="gf-console__chevron" />
+        </button>
+      </div>
+      {open && tab === 'data' && (
+        <div className="gf-console__body gf-console__body--data" style={{ height }}>
+          <DataStepsPane nodeId={dataNodeId} />
+        </div>
+      )}
+      {open && tab === 'console' && (
         <div className="gf-console__body" style={{ height }}>
           <div ref={listRef} className="gf-console__list" aria-live="polite">
             {logs.length === 0 && <div className="gf-console__empty">Run a node to see activity here.</div>}
