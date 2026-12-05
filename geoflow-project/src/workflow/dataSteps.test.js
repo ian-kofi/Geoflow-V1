@@ -56,3 +56,9 @@ test('fillValues matches the backend', () => {
   assert.equal(fillValues('Taller than {avg} m, {nope}', { avg: 17.4012 }), 'Taller than 17.4 m, {nope}');
   assert.equal(fillValues('{n}', { n: 5 }), '5');
 });
+
+test('change type steps in words and kept by parseSteps', () => {
+  const s = { ...newStep('convert'), column: 'time', format: '%d %b %Y' };
+  assert.equal(stepWords(s), 'Change time to date and time, shown as %d %b %Y');
+  assert.equal(parseSteps(JSON.stringify([s])).length, 1);
+});

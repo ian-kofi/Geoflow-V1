@@ -636,7 +636,7 @@ export const SPATIAL_NODE_TYPES = {
     category: 'process',
     icon: 'calculator',
     description:
-      'Calculations and clean-up for a table or shapes, kept in one place: new columns, values like the average height, keeping rows, filling gaps, renaming, summarising by group and sorting. Edit them in the Data tab under the canvas.',
+      'Calculations and clean-up for a table or shapes, kept in one place: new columns, values like the average height, keeping rows, filling gaps, renaming, changing the type of a column (like a time in milliseconds to a readable date), summarising by group and sorting. Edit them in the Data tab under the canvas.',
     settingsInPanel: true,
     defaults: { steps: '' },
     params: [{ key: 'steps', label: 'Steps', type: 'datasteps' }],

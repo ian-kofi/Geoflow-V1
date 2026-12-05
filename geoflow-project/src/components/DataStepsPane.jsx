@@ -10,7 +10,7 @@ import { NODE_TYPES } from '../nodes/registry.js';
 import { FILTER_OPERATORS } from '../nodes/spatialNodes.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
 import {
-  formulaParts, keepConditions, keepFormula, newStep, parseSteps, pickedFormula, STEP_TYPES, stepWords,
+  CONVERT_TYPES, formulaParts, keepConditions, keepFormula, newStep, parseSteps, pickedFormula, STEP_TYPES, stepWords,
 } from '../workflow/dataSteps.js';
 
 const PYTHON_KEY = 'geoflow:show-python';
@@ -178,6 +178,71 @@ function KeepEditor({ step, columns, names, onChange }) {
   );
 }
 
+const DATE_SOURCES = [['auto', 'Work it out'], ['ms', 'Milliseconds since 1970 (like USGS time)'], ['s', 'Seconds since 1970'], ['pattern', 'Text in a pattern']];
+const DATE_FORMATS = [
+  ['', 'Keep as a date'],
+  ['%Y-%m-%d', '2025-12-05'],
+  ['%d/%m/%Y', '05/12/2025'],
+  ['%m/%d/%Y', '12/05/2025'],
+  ['%d %b %Y', '05 Dec 2025'],
+  ['%d %B %Y', '05 December 2025'],
+  ['%Y-%m-%d %H:%M', '2025-12-05 16:30'],
+  ['%d %b %Y, %H:%M:%S', '05 Dec 2025, 16:30:00'],
+  ['%H:%M', '16:30'],
+  ['%A', 'Friday'],
+  ['custom', 'My own pattern'],
+];
+const PATTERN_HINT = 'Patterns use %Y year, %m month, %d day, %b month name, %H hour, %M minute and %S second.';
+
+/** Change type: a column to another type; dates can be read from numbers or text and written out in a pattern. */
+function ConvertEditor({ step, columns, onChange }) {
+  const source = ['auto', 'ms', 's'].includes(step.from ?? 'auto') ? (step.from ?? 'auto') : 'pattern';
+  const known = DATE_FORMATS.some(([f]) => f === (step.format ?? '') && f !== 'custom');
+  const format = known ? (step.format ?? '') : 'custom';
+  return (
+    <>
+      <div className="gf-step-editor__row">
+        <Pick value={step.column} options={columns} onChange={(column) => onChange({ column })} label="Column" none="Column" />
+        <select className="gf-input gf-select" value={step.to ?? 'date'} onChange={(e) => onChange({ to: e.target.value })} aria-label="Change to">
+          {CONVERT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <input className="gf-input" value={step.name ?? ''} onChange={(e) => onChange({ name: e.target.value })} aria-label="Save as" placeholder="New column (optional)" />
+      </div>
+      {step.to === 'date' && (
+        <>
+          <Field label="Read it as">
+            <select className="gf-input gf-select" value={source} onChange={(e) => onChange({ from: e.target.value === 'pattern' ? '%d/%m/%Y' : e.target.value })}>
+              {DATE_SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </Field>
+          {source === 'pattern' && (
+            <Field label="Pattern of the text">
+              <input className="gf-input gf-mono" value={step.from} onChange={(e) => onChange({ from: e.target.value })} spellCheck={false} />
+            </Field>
+          )}
+          <Field label="Show it as">
+            <select className="gf-input gf-select" value={format} onChange={(e) => onChange({ format: e.target.value === 'custom' ? '%d %b %Y' : e.target.value })}>
+              {DATE_FORMATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </Field>
+          {format === 'custom' && (
+            <Field label="My pattern">
+              <input className="gf-input gf-mono" value={step.format} onChange={(e) => onChange({ format: e.target.value })} spellCheck={false} />
+            </Field>
+          )}
+          {(source === 'pattern' || format === 'custom') && <p className="gf-hint">{PATTERN_HINT}</p>}
+          {format && <p className="gf-hint">Shown in a pattern, the dates become text. Keep as a date to sort or compare them.</p>}
+        </>
+      )}
+      {step.to === 'number' && (
+        <Field label="Decimal places">
+          <input className="gf-input" type="number" min="0" max="10" value={step.decimals ?? ''} placeholder="Keep all" onChange={(e) => onChange({ decimals: e.target.value })} />
+        </Field>
+      )}
+    </>
+  );
+}
+
 function StepEditor({ step, columns, names, onChange }) {
   const p = { step, columns, names, onChange };
   switch (step.type) {
@@ -230,6 +295,8 @@ function StepEditor({ step, columns, names, onChange }) {
           </div>
         </>
       );
+    case 'convert':
+      return <ConvertEditor {...p} />;
     case 'sort':
       return (
         <div className="gf-step-editor__row">

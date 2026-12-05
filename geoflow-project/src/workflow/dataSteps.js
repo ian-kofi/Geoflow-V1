@@ -12,7 +12,10 @@ export const STEP_TYPES = [
   ['columns', 'Rename or remove columns'],
   ['group', 'Summarise by group'],
   ['sort', 'Sort'],
+  ['convert', 'Change type'],
 ];
+
+export const CONVERT_TYPES = [['date', 'Date and time'], ['number', 'Number'], ['integer', 'Whole number'], ['text', 'Text'], ['boolean', 'True or false']];
 
 /** The saved steps (a JSON list). Entries that aren't steps are dropped; never throws. */
 export function parseSteps(text) {
@@ -34,6 +37,7 @@ const EMPTY = {
   columns: { remove: [], rename: {} },
   group: { by: [], stat: 'mean', column: '', name: '' },
   sort: { column: '', descending: false },
+  convert: { column: '', to: 'date', from: 'auto', format: '', decimals: '', name: '' },
 };
 
 export function newStep(type) {
@@ -67,6 +71,11 @@ export function stepWords(s) {
     }
     case 'group':
       return `Summarise ${s.stat || '?'} of ${s.column || '?'} by ${list(s.by).join(', ') || '?'}`;
+    case 'convert': {
+      const to = CONVERT_TYPES.find(([t]) => t === s.to)?.[1].toLowerCase() ?? '?';
+      const shown = s.to === 'date' && s.format ? `, shown as ${s.format}` : '';
+      return `Change ${s.column || '?'} to ${to}${shown}${s.name ? ` in ${s.name}` : ''}`;
+    }
     case 'sort':
       return `Sort by ${s.column || '?'}, ${s.descending ? 'largest' : 'smallest'} first`;
     default:

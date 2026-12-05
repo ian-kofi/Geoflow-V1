@@ -125,8 +125,71 @@ def _sort(frame, step, values):
     return frame.sort_values(col, ascending=not desc), None, f"df = df.sort_values('{col}', ascending={not desc})"
 
 
+_TRUE, _FALSE = {"true", "yes", "y", "1"}, {"false", "no", "n", "0"}
+
+
+def _as_date(series, source):
+    """Reads dates: numbers as time since 1970 (milliseconds or seconds; "auto" tells them apart by
+    size), text by pattern or by pandas' own guess."""
+    if source in ("ms", "s") or (source == "auto" and pd.api.types.is_numeric_dtype(series)):
+        numbers = pd.to_numeric(series, errors="coerce")
+        unit = source if source in ("ms", "s") else ("ms" if numbers.abs().max() > 1e11 else "s")
+        return pd.to_datetime(numbers, unit=unit, errors="coerce"), f"pd.to_datetime(df['{{c}}'], unit='{unit}')"
+    if source == "auto":
+        return pd.to_datetime(series, errors="coerce", format="mixed"), "pd.to_datetime(df['{c}'])"
+    try:
+        return pd.to_datetime(series, format=source, errors="coerce"), f"pd.to_datetime(df['{{c}}'], format='{source}')"
+    except ValueError:
+        raise InputError(f"'{source}' isn't a date pattern. Write it like %d/%m/%Y.")
+
+
+def _convert(frame, step, values):
+    """Change type: a column to numbers, whole numbers, text, dates or true and false. Dates can
+    then be written out in any pattern, which makes them text."""
+    col, to = step.get("column"), step.get("to")
+    _need(frame, col)
+    if col == getattr(frame, "_geometry_column_name", None):
+        raise InputError("geometry holds the shapes, so its type can't change.")
+    name = _plain_name(step["name"]) if step.get("name") else col
+    before = frame[col]
+    if to in ("number", "integer"):
+        out, code = pd.to_numeric(before, errors="coerce"), "pd.to_numeric(df['{c}'], errors='coerce')"
+        if to == "integer":
+            out, code = out.round().astype("Int64"), code + ".round().astype('Int64')"
+        elif str(step.get("decimals", "")).strip() != "":
+            places = int(float(step["decimals"]))
+            out, code = out.round(places), code + f".round({places})"
+    elif to == "text":
+        out, code = before.astype("string"), "df['{c}'].astype('string')"
+    elif to == "boolean":
+        words = before.astype("string").str.strip().str.lower()
+        out = pd.Series(pd.NA, index=before.index, dtype="boolean")
+        out[words.isin(_TRUE)], out[words.isin(_FALSE)] = True, False
+        code = "df['{c}'].str.lower().map({'true': True, 'yes': True, 'false': False, 'no': False})"
+    elif to == "date":
+        out, code = _as_date(before, step.get("from") or "auto")
+        fmt = step.get("format") or ""
+        if fmt:
+            out, code = out.dt.strftime(fmt), code + f".dt.strftime('{fmt}')"
+    else:
+        raise InputError("Pick the type to change to.")
+    lost = int((before.notna() & out.isna()).sum())
+    if lost and lost == int(before.notna().sum()):
+        raise InputError(f"None of the values in '{col}' could be read as {_TYPE_WORDS.get(to, to)}.")
+    frame = frame.copy()
+    frame[name] = out
+    line = f"df['{name}'] = {code.replace('{c}', col)}"
+    if lost:
+        line += f"  # {lost:,} values couldn't be read and are now empty"
+    return frame, None, line
+
+
+_TYPE_WORDS = {"number": "numbers", "integer": "whole numbers", "text": "text", "date": "dates", "boolean": "true or false"}
+
+
 _STEPS = {"column": _column, "value": _value, "keep": _keep, "missing": _missing,
-          "columns": _columns, "group": _group, "sort": _sort}
+          "columns": _columns, "group": _group, "sort": _sort,
+          "convert": _convert}
 
 
 def run_steps(frame, steps, values=None, upto=None):
@@ -164,7 +227,8 @@ def run_steps(frame, steps, values=None, upto=None):
 
 
 _LABELS = {"column": "New column", "value": "Value", "keep": "Keep rows", "missing": "Missing values",
-           "columns": "Columns", "group": "Group", "sort": "Sort"}
+           "columns": "Columns", "group": "Group", "sort": "Sort",
+           "convert": "Change type"}
 
 
 def _read(parents, safe_path):
@@ -222,6 +286,11 @@ def preview(parent, steps, values, upto, look, safe_path):
                   "percent": _number(shown[c].isna().mean() * 100, 1) if len(shown) else 0} for c in shown.columns]
     elif look == "describe":
         table = _columns_summary(shown)[1]
-    rows = [{str(k): _number(v) for k, v in r.items()} for r in shown.head(20).to_dict("records")]
+    head = shown.head(20).copy()
+    for c in head.columns:  # dates as plain text for the preview table
+        if pd.api.types.is_datetime64_any_dtype(head[c]):
+            head[c] = head[c].dt.strftime("%Y-%m-%d %H:%M:%S").astype(object).where(head[c].notna(), None)
+    head = head.astype(object).where(head.notna(), None)  # pandas' own gaps (pd.NA) as plain empties
+    rows = [{str(k): _number(v) for k, v in r.items()} for r in head.to_dict("records")]
     return {"steps": reports, "values": values, "columns": [str(c) for c in shown.columns],
             "rowCount": len(shown), "rows": rows, "look": table}

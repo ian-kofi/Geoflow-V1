@@ -143,3 +143,41 @@ def test_reports_carry_the_value_names_known_before_each_step():
     assert report[0]["valuesBefore"] == ["given"]
     assert report[1]["valuesBefore"] == ["given", "avg"]
     assert report[2]["valuesBefore"] == ["given", "avg"]
+
+
+def quakes():
+    return gpd.GeoDataFrame({"time": [1764950400000, 1764954000000, None], "mag": ["4.5", "x", "2"],
+                             "felt": ["yes", "No", None], "day": ["05/12/2025", "06/12/2025", "nope"]},
+                            geometry=[box(i, 0, i + 1, 1) for i in range(3)], crs=4326)
+
+
+def test_change_type_milliseconds_to_a_formatted_date():
+    steps = [{"id": "1", "type": "convert", "column": "time", "to": "date", "from": "auto", "format": "%d %b %Y, %H:%M"}]
+    out, _, report = run_steps(quakes(), steps)
+    assert list(out["time"][:2]) == ["05 Dec 2025, 16:00", "05 Dec 2025, 17:00"] and pd.isna(out["time"][2])
+    assert report[0]["code"] == "df['time'] = pd.to_datetime(df['time'], unit='ms').dt.strftime('%d %b %Y, %H:%M')"
+
+
+def test_change_type_keeps_a_real_date_in_a_new_column_and_previews_it(tmp_path):
+    steps = [{"id": "1", "type": "convert", "column": "time", "to": "date", "from": "ms", "name": "when"}]
+    out, _, _ = run_steps(quakes(), steps)
+    assert pd.api.types.is_datetime64_any_dtype(out["when"]) and "time" in out
+    path = str(tmp_path / "q.geojson"); quakes().to_file(path)
+    p = preview({"vectorPath": path}, steps, {}, None, "info", lambda x: x)
+    assert p["rows"][0]["when"] == "2025-12-05 16:00:00" and p["rows"][2]["when"] is None
+    assert next(r for r in p["look"] if r["column"] == "when")["type"].startswith("datetime64")
+
+
+def test_change_type_text_pattern_numbers_and_true_false():
+    steps = [{"id": "1", "type": "convert", "column": "day", "to": "date", "from": "%d/%m/%Y", "format": "%Y-%m-%d"},
+             {"id": "2", "type": "convert", "column": "mag", "to": "number", "decimals": "0"},
+             {"id": "3", "type": "convert", "column": "felt", "to": "boolean"}]
+    out, _, report = run_steps(quakes(), steps)
+    assert list(out["day"][:2]) == ["2025-12-05", "2025-12-06"]
+    assert list(out["mag"].fillna(-1)) == [4.0, -1, 2.0] and "1 values couldn't be read" in report[1]["code"]
+    assert list(out["felt"].astype(object).where(out["felt"].notna(), None)) == [True, False, None]
+
+
+def test_change_type_says_when_nothing_could_be_read():
+    out, _, report = run_steps(quakes(), [{"id": "1", "type": "convert", "column": "felt", "to": "number"}])
+    assert not report[0]["ok"] and "could be read as numbers" in report[0]["error"]
