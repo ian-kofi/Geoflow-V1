@@ -72,6 +72,11 @@ def _test(values, numeric, op, raw, column, known):
         value = _number(raw, column, known)
     else:
         if op not in ("=", "!="):
+            sample = values.dropna().astype(str).head(20)
+            if len(sample) and pd.to_datetime(sample, errors="coerce", format="mixed").notna().all():
+                raise InputError(f"'{column}' holds dates written as text, so > and < can't compare them. "
+                                 "Add a Change type step to make it a date (or run that step again if it's "
+                                 "already there), then filter.")
             raise InputError(f"'{column}' holds text, so only =, ≠ (not equal), contains, is empty and is not empty "
                              "work on it.")
         value = str(raw)

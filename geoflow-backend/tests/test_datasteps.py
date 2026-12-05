@@ -213,3 +213,13 @@ def test_change_type_text_pattern_numbers_and_true_false():
 def test_change_type_says_when_nothing_could_be_read():
     out, _, report = run_steps(quakes(), [{"id": "1", "type": "convert", "column": "felt", "to": "number"}])
     assert not report[0]["ok"] and "could be read as numbers" in report[0]["error"]
+
+
+def test_filter_says_when_dates_are_text(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    from spatial.filters import filter_rows
+    pd.DataFrame({"time": ["05 Dec 2026, 18:51:58", "04 Dec 2026, 01:11:00"]}).to_csv("t.csv", index=False)
+    f = Context(node_type="FilterNode", params={"conditions": json.dumps([{"column": "time", "op": ">", "value": "2026-12-01"}])},
+                parents=[{"dataframePath": "t.csv"}], tag="f", location="", place=None, safe_path=lambda p: p)
+    with pytest.raises(InputError, match="dates written as text"):
+        filter_rows(f)
