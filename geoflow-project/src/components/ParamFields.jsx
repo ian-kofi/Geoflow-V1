@@ -94,7 +94,7 @@ function FileField({ nodeId, param, value, serverFile }) {
 }
 
 /**
- * A column picker (a Variable's columns to keep, an Interactive Map's tooltip columns): a tick box
+ * A column picker (a Dataset's columns to keep, an Interactive Map's tooltip columns): a tick box
  * for every column, all ticked by default. The names come from the node's last run. The
  * value is '' (every column) or a JSON list of the ticked ones, in the file's order.
  */

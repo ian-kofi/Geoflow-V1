@@ -1231,7 +1231,7 @@ kbd {
   align-items: center;
 }
 
-/* A Variable's column picker */
+/* A Dataset's column picker */
 .gf-columns {
   display: flex;
   flex-direction: column;

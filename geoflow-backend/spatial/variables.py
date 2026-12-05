@@ -1,4 +1,4 @@
-"""The Variable node: a named dataset, like `df = pd.read_csv(...)` in a notebook.
+"""The Dataset node (type VariableNode): a named dataset, like `df = pd.read_csv(...)` in a notebook.
 
 It takes a table or vector data from the node connected to it (Upload File, Map Features,
 an analysis result), keeps the columns and number of rows you pick, and makes it a DataFrame
@@ -40,7 +40,7 @@ def _source(paths):
     if geo:
         return (f"zip://{os.path.abspath(geo)}" if lower[geo].endswith(".zip") else geo), "geo"
     names = ", ".join(os.path.basename(p) for p in paths)
-    raise InputError(f"A Variable can hold a table (CSV or Excel) or geodata (GeoJSON, GeoPackage, KML or a "
+    raise InputError(f"A Dataset can hold a table (CSV or Excel) or geodata (GeoJSON, GeoPackage, KML or a "
                      f"zipped shapefile), not {names}.")
 
 
@@ -86,7 +86,7 @@ def load_table(path, tag):
 
 
 def _connected_source(ctx):
-    """The data connected to the Variable (a table, or the file of vector data), and the name of
+    """The data connected to the Dataset (a table, or the file of vector data), and the name of
     the file it came from, for the Python line in the details."""
     for parent in ctx.inputs():
         named = (parent.get("details") or {}).get("File")
@@ -105,10 +105,10 @@ def _connected_source(ctx):
 def variable(ctx):
     path, kind, named = _connected_source(ctx)
     if not path:
-        # Variables made before they took an input had their own upload; keep those working
+        # Datasets made before they took an input had their own upload; keep those working
         paths = ctx.uploaded_files()
         if not paths:
-            raise InputError("Connect the data to put in this Variable: a table or shapes from Upload File, "
+            raise InputError("Connect the data to put in this Dataset: a table or shapes from Upload File, "
                              "Map Features or another step.")
         path, kind = _source(paths)
     file_name = named or os.path.basename(path.split("://")[-1])

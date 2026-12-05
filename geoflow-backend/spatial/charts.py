@@ -1,5 +1,5 @@
 """The Chart node: a scatter plot or a histogram of a table's columns, like df.plot.scatter(...)
-or df[column].plot.hist(...) in a notebook. It reads a DataFrame (a Variable's table), the
+or df[column].plot.hist(...) in a notebook. It reads a DataFrame (a Dataset's table), the
 attributes of vector data, or rasters, and saves the chart as a picture.
 
 A raster is a grid of numbers, so it charts like a table: every band is a column and every
@@ -49,7 +49,7 @@ def _raster_table(ctx):
 
 def _table(ctx):
     """The connected data as a plain table: rasters as columns of cells when the first input is a
-    raster, otherwise a DataFrame from a Variable or the attributes of vector data (its shapes
+    raster, otherwise a DataFrame from a Dataset or the attributes of vector data (its shapes
     left out)."""
     first = next(iter(ctx.inputs()), {})
     if ctx.safe_path(first.get("rasterPath")):
@@ -63,7 +63,7 @@ def _table(ctx):
             if path:
                 gdf = read_vector(path)
                 return pd.DataFrame(gdf.drop(columns=gdf.geometry.name))
-    raise InputError("Connect a table (a Variable), vector data or a raster to chart.")
+    raise InputError("Connect a table (a Dataset), vector data or a raster to chart.")
 
 
 def _numbers(df, column, axis):

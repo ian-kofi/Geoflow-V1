@@ -39,7 +39,7 @@ export function conditionText(c) {
   return ['empty', 'notempty'].includes(c.op) ? `${c.column} ${op}` : `${c.column} ${op} ${c.value ?? ''}`;
 }
 
-/** A Variable's kept columns, stored as a JSON list. Empty (or unreadable) means every column. */
+/** A Dataset's kept columns, stored as a JSON list. Empty (or unreadable) means every column. */
 export function keptColumns(value) {
   try {
     const list = value ? JSON.parse(value) : [];
@@ -168,7 +168,7 @@ export const SPATIAL_NODE_TYPES = {
     resizable: { width: 360, height: 360, minWidth: 220, minHeight: 200 },
     settingsInPanel: true,
     description:
-      'Draws a scatter plot or a histogram from a table (a Variable), the attributes of vector data, or rasters, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. A raster is a grid of numbers: each band is a column and each cell a row, and two rasters chart cell by cell, like NDVI against height. Pick the columns for each axis in the right panel. Drag its corners to resize.',
+      'Draws a scatter plot or a histogram from a table (a Dataset), the attributes of vector data, or rasters, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. A raster is a grid of numbers: each band is a column and each cell a row, and two rasters chart cell by cell, like NDVI against height. Pick the columns for each axis in the right panel. Drag its corners to resize.',
     defaults: { chartType: 'scatter', xColumn: '', yColumn: '', bins: 20, chartTitle: '' },
     params: [
       { key: 'chartType', label: 'Chart', type: 'segmented', options: [['scatter', 'Scatter'], ['histogram', 'Histogram']] },
@@ -189,7 +189,7 @@ export const SPATIAL_NODE_TYPES = {
   VariableNode: {
     accepts: ['table', 'vector'],
     produces: ['table', 'vector'],
-    label: 'Variable',
+    label: 'Dataset',
     category: 'input',
     icon: 'table',
     description:
@@ -242,7 +242,7 @@ export const SPATIAL_NODE_TYPES = {
     icon: 'upload',
     hasInput: false,
     description:
-      'Use a file you already have: a map file (GeoTIFF, GeoJSON, GeoPackage, KML or shapefile, picking all its parts or a .zip) or a table (CSV or Excel). Connect a table to a Variable to pick its columns and rows.',
+      'Use a file you already have: a map file (GeoTIFF, GeoJSON, GeoPackage, KML or shapefile, picking all its parts or a .zip) or a table (CSV or Excel). Connect a table to a Dataset to pick its columns and rows.',
     defaults: {},
     params: [
       {

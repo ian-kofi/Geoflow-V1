@@ -109,7 +109,7 @@ def local_file(ctx: Context):
     lower = {p: p.lower() for p in paths}
     table_path = next((p for p in paths if lower[p].endswith(TABLE_EXTENSIONS)), None)
     if table_path:
-        return load_table(table_path, ctx.tag)   # a table: rows and columns, for a Variable or a Chart
+        return load_table(table_path, ctx.tag)   # a table: rows and columns, for a Dataset or a Chart
     raster_path = next((p for p in paths if lower[p].endswith(RASTER_EXTENSIONS)), None)
     if raster_path:
         raster = read_raster(raster_path)

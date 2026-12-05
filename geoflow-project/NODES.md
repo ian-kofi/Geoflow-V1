@@ -20,7 +20,7 @@ Settings are sent to the backend as form fields named by their **Key**.
 
 ## Contents
 
-- Start here: [Place](#place), [Variable](#variable), [Filter](#filter)
+- Start here: [Place](#place), [Dataset](#dataset), [Filter](#filter)
 - Get map data: [Outline](#outline), [Satellite Photo](#satellite-photo), [Map Features](#map-features), [Country Drawing](#country-drawing), [Satellite and Elevation Data](#satellite-and-elevation-data), [Upload File](#upload-file)
 - Hills and terrain: [Steepness (Slope)](#steepness-slope), [Slope Direction (Aspect)](#slope-direction-aspect), [Ruggedness](#ruggedness), [Hillshade](#hillshade), [Contour Lines](#contour-lines), [Height Above River (HAND)](#height-above-river-hand)
 - Analyse images: [Combine Factors](#combine-factors), [Raster Calculator](#raster-calculator), [Vegetation and Water Index](#vegetation-and-water-index), [Group into Classes](#group-into-classes), [Change Resolution](#change-resolution), [Change Coordinate System](#change-coordinate-system), [Cut with Outline](#cut-with-outline), [Average per Area](#average-per-area)
@@ -52,7 +52,7 @@ Where your map is. Search for a country, region, city or town and pick the right
 
 **Example**: In the **Slope stability** template: **Place** → Outline.
 
-### Variable
+### Dataset
 
 Type `VariableNode`
 
@@ -77,7 +77,7 @@ Holds a dataset under a name, like df = pd.read_csv(...) in Python. Connect a ta
 | Longitude column<br>*For tables only. Left empty, a column named longitude, lon, lng or x is used. Only shown for some choices of the other settings.* | `lonColumn` | Text, for example `Found by name if empty` |  |
 | Latitude column<br>*Left empty, a column named latitude, lat or y is used. Only shown for some choices of the other settings.* | `latColumn` | Text, for example `Found by name if empty` |  |
 
-**Example**: Outline → **Variable** → Combine Layers.
+**Example**: Outline → **Dataset** → Combine Layers.
 
 ### Filter
 
@@ -225,7 +225,7 @@ Recent satellite photos (a cloud free mix of the clearest days), measurements fr
 
 Type `LocalFileNode`
 
-Use a file you already have: a map file (GeoTIFF, GeoJSON, GeoPackage, KML or shapefile, picking all its parts or a .zip) or a table (CSV or Excel). Connect a table to a Variable to pick its columns and rows.
+Use a file you already have: a map file (GeoTIFF, GeoJSON, GeoPackage, KML or shapefile, picking all its parts or a .zip) or a table (CSV or Excel). Connect a table to a Dataset to pick its columns and rows.
 
 **Inputs**
 
@@ -800,7 +800,7 @@ A live map of everything connected to it: move around, switch layers on and off,
 
 Type `ChartNode`
 
-Draws a scatter plot or a histogram from a table (a Variable), the attributes of vector data, or rasters, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. A raster is a grid of numbers: each band is a column and each cell a row, and two rasters chart cell by cell, like NDVI against height. Pick the columns for each axis in the right panel. Drag its corners to resize.
+Draws a scatter plot or a histogram from a table (a Dataset), the attributes of vector data, or rasters, like df.plot.scatter(...) or df[column].plot.hist(...) in Python. A raster is a grid of numbers: each band is a column and each cell a row, and two rasters chart cell by cell, like NDVI against height. Pick the columns for each axis in the right panel. Drag its corners to resize.
 
 **Inputs**
 
