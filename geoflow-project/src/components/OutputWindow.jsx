@@ -12,7 +12,7 @@ import { conditionText, filterConditions, keptColumns } from '../nodes/spatialNo
 
 /** A setting's value in words: the option's label for a list, Yes or No for a toggle. */
 function settingText(param, value) {
-  if (param.type === 'columns') return keptColumns(value).join(', ') || 'All columns';
+  if (param.type === 'columns') return value === '[]' ? 'None' : keptColumns(value).join(', ') || 'All columns';
   if (param.type === 'conditions') return filterConditions(value).filter((c) => c.column).map(conditionText).join('; ') || 'None';
   if (value === undefined || value === null || value === '') return 'not set';
   if (param.options) return param.options.find(([v]) => String(v) === String(value))?.[1] ?? String(value);

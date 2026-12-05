@@ -46,6 +46,11 @@ export function conditionText(c) {
 }
 
 /** A Dataset's kept columns, stored as a JSON list. Empty (or unreadable) means every column. */
+/** A column picker's choice: null for every column (an empty value), or the list, [] when none are ticked. */
+export function chosenColumns(value) {
+  return value === '[]' ? [] : keptColumns(value).length ? keptColumns(value) : null;
+}
+
 export function keptColumns(value) {
   try {
     const list = value ? JSON.parse(value) : [];
@@ -282,8 +287,8 @@ export const SPATIAL_NODE_TYPES = {
       },
     ],
     summary: (d) => {
-      const kept = keptColumns(d.keepColumns).length;
-      return `${d.varName || 'df'} = ${d.becomes === 'geodataframe' ? 'GeoDataFrame' : 'DataFrame'}${kept ? ` · ${kept} columns` : ''}${d.rowLimit ? ` · first ${d.rowLimit} rows` : ''}`;
+      const kept = chosenColumns(d.keepColumns)?.length;
+      return `${d.varName || 'df'} = ${d.becomes === 'geodataframe' ? 'GeoDataFrame' : 'DataFrame'}${kept === 0 ? ' · no columns' : kept ? ` · ${kept} columns` : ''}${d.rowLimit ? ` · first ${d.rowLimit} rows` : ''}`;
     },
   },
   LocalFileNode: {

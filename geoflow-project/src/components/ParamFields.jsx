@@ -19,7 +19,7 @@ import { describeFiles } from '../workflow/fileStore.js';
 import { useWorkflow } from '../workflow/WorkflowContext.jsx';
 import { useUi } from '../uiContext.js';
 import { parseSteps, stepWords, valueNames } from '../workflow/dataSteps.js';
-import { conditionText, filterConditions, FILTER_OPERATORS, keptColumns } from '../nodes/spatialNodes.js';
+import { chosenColumns, conditionText, filterConditions, FILTER_OPERATORS } from '../nodes/spatialNodes.js';
 
 /** A file size written for people, like 512 B, 40 KB or 2.5 MB. */
 function formatBytes(bytes) {
@@ -93,6 +93,8 @@ function FileField({ nodeId, param, value, serverFile }) {
   );
 }
 
+const resolve = (v, data) => (typeof v === 'function' ? v(data) : v);
+
 /**
  * A column picker (a Dataset's columns to keep, an Interactive Map's tooltip columns): a tick box
  * for every column, all ticked by default. The names come from the node's last run. The
@@ -101,16 +103,22 @@ function FileField({ nodeId, param, value, serverFile }) {
 function ColumnsField({ id, nodeId, value, own, onChange }) {
   const columns = useColumns(nodeId, own);
   if (!columns?.length) return <p className="gf-hint">Connect data and run it, to list its columns.</p>;
-  const kept = keptColumns(value);
-  const ticked = new Set(kept.length ? kept : columns);
+  // An empty value means every column; '[]' means none are ticked
+  const ticked = new Set(chosenColumns(value) ?? columns);
+  const all = columns.every((c) => ticked.has(c));
   const toggle = (name) => {
     const next = columns.filter((c) => (c === name ? !ticked.has(c) : ticked.has(c)));
-    onChange(next.length === columns.length || next.length === 0 ? '' : JSON.stringify(next));
+    onChange(next.length === columns.length ? '' : JSON.stringify(next));
   };
   return (
     <div id={id} className="gf-columns nodrag nowheel" role="group">
       <label className="gf-toggle">
-        <input type="checkbox" checked={ticked.size === columns.length} onChange={() => onChange('')} />
+        <input
+          type="checkbox"
+          checked={all}
+          ref={(el) => el && (el.indeterminate = !all && ticked.size > 0)}
+          onChange={() => onChange(all ? '[]' : '')}
+        />
         All columns
       </label>
       {columns.map((c) => (
@@ -221,8 +229,6 @@ function useColumns(nodeId, own) {
  * layers), otherwise straight from what's connected to it, so the list is there before the
  * node first runs.
  */
-const resolve = (v, data) => (typeof v === 'function' ? v(data) : v);
-
 function ColumnSelect({ id, nodeId, value, own, noneLabel, onChange }) {
   const columns = useColumns(nodeId, own);
   if (!columns.length) return <p className="gf-hint">Connect data and run it, to list its columns.</p>;

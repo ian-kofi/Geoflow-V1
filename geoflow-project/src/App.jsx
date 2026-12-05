@@ -42,7 +42,7 @@ import OutputWindow from './components/OutputWindow.jsx';
 import Icon from './components/Icon.jsx';
 import { normaliseWorkflow, placeNodes } from './workflow/importFormat.js';
 import { canConnect, edgeKind, KIND_NAMES } from './workflow/inputs.js';
-import { keptColumns } from './nodes/spatialNodes.js';
+import { chosenColumns } from './nodes/spatialNodes.js';
 import { COLORMAPS } from './colormaps.js';
 
 // Every node type is drawn by the same component, GeoNode, which reads its look from the registry.
@@ -296,8 +296,8 @@ function Editor() {
     () =>
       mapNode && {
         title: fillValues(mapNode.data.title?.trim() || 'Interactive Map', mapValues),
-        tooltip: keptColumns(mapNode.data.tooltipColumns),
-        popup: keptColumns(mapNode.data.popupColumns),
+        tooltip: chosenColumns(mapNode.data.tooltipColumns),
+        popup: chosenColumns(mapNode.data.popupColumns),
         basemap: mapNode.data.basemap,
         // Colour by a column: its colour scale and the range or values it covers on this map
         colourBy: mapNode.data.colourColumn

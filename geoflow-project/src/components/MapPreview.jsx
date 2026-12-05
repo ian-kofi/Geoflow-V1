@@ -86,7 +86,7 @@ function toLngLatBounds(list) {
  * column with a value when none are chosen. At most `limit` rows.
  */
 function featureRows(properties, columns, limit) {
-  const names = columns?.length ? columns : Object.keys(properties);
+  const names = columns ?? Object.keys(properties);   // null means every column, [] none
   return names
     .filter((c) => properties[c] !== undefined && properties[c] !== null && properties[c] !== '')
     .slice(0, limit)
