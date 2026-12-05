@@ -175,3 +175,25 @@ export function fillValues(text, values) {
     return v == null ? all : String(Number(Number(v).toFixed(2)));
   });
 }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/**
+ * A date as saved in a file ("2025-12-05T16:00:00", taken as UTC like the backend does) written
+ * in a Python strftime pattern, like '%d %b %Y'. Text that isn't a date comes back as it was.
+ */
+export function formatDate(value, pattern) {
+  const text = String(value);
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(text) ? text : `${text.replace(' ', 'T')}Z`);
+  if (!pattern || Number.isNaN(d.getTime())) return text;
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  const h = d.getUTCHours();
+  const codes = {
+    Y: d.getUTCFullYear(), y: pad(d.getUTCFullYear() % 100), m: pad(d.getUTCMonth() + 1), d: pad(d.getUTCDate()),
+    H: pad(h), I: pad(h % 12 || 12), p: h < 12 ? 'AM' : 'PM', M: pad(d.getUTCMinutes()), S: pad(d.getUTCSeconds()),
+    b: MONTHS[d.getUTCMonth()].slice(0, 3), B: MONTHS[d.getUTCMonth()], a: DAYS[d.getUTCDay()].slice(0, 3), A: DAYS[d.getUTCDay()],
+    '%': '%',
+  };
+  return pattern.replace(/%([YymdHIpMSbBaA%])/g, (_, c) => String(codes[c]));
+}

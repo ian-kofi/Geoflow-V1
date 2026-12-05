@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSteps, stepWords, formulaParts, pickedFormula, keepFormula, keepConditions, valueNames, newStep, fillValues } from './dataSteps.js';
+import { formatDate, parseSteps, stepWords, formulaParts, pickedFormula, keepFormula, keepConditions, valueNames, newStep, fillValues } from './dataSteps.js';
 
 test('parseSteps drops what it cannot use', () => {
   assert.deepEqual(parseSteps('not json'), []);
@@ -61,4 +61,10 @@ test('change type steps in words and kept by parseSteps', () => {
   const s = { ...newStep('convert'), column: 'time', format: '%d %b %Y' };
   assert.equal(stepWords(s), 'Change time to date and time, shown as %d %b %Y');
   assert.equal(parseSteps(JSON.stringify([s])).length, 1);
+});
+
+test('formatDate writes saved dates in a Python pattern', () => {
+  assert.equal(formatDate('2025-12-05T16:07:09', '%d %b %Y, %H:%M:%S'), '05 Dec 2025, 16:07:09');
+  assert.equal(formatDate('2025-12-05T16:07:09.000+00:00', '%A %d/%m/%y %I%p'), 'Friday 05/12/25 04PM');
+  assert.equal(formatDate('not a date', '%Y'), 'not a date');
 });

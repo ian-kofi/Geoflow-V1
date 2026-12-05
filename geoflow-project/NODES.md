@@ -98,7 +98,7 @@ Keeps only the rows that meet your conditions, like buildings taller than 20 m o
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
 | Keep rows that meet | `match` | `all` All (AND)<br>`any` Any (OR) | `all` |
-| Conditions<br>*Numbers compare with >, ≥, <, ≤, = and ≠; text with =, ≠ and contains (not case sensitive).* | `conditions` | Conditions as a JSON list: `[{"column": "price", "op": ">", "value": "500000"}]`. op is one of >, >=, <, <=, =, !=, contains, empty, notempty |  |
+| Conditions<br>*Numbers compare with >, ≥, <, ≤, = and ≠; text with =, ≠ and contains (not case sensitive); dates with all of them, written like 2026-12-05 (the whole day) or 2026-12-05 14:30.* | `conditions` | Conditions as a JSON list: `[{"column": "price", "op": ">", "value": "500000"}]`. op is one of >, >=, <, <=, =, !=, contains, empty, notempty |  |
 
 **Example**: Outline → **Filter** → Combine Layers.
 

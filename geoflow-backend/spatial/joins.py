@@ -7,7 +7,7 @@ import pandas as pd
 import pyproj
 import shapely
 
-from .common import VECTOR_KEYS, InputError
+from .common import VECTOR_KEYS, InputError, read_table
 from .raster_ops import TABLE_DIR
 from .vector_io import read_vector, vector_result
 from .vector_ops import _local_utm
@@ -22,7 +22,7 @@ def _read(ctx, handle, label):
     for parent in ctx.inputs(handle):
         table = ctx.safe_path(parent.get("dataframePath"))
         if table:
-            return pd.read_csv(table)
+            return read_table(table, parent)
         for key in ("exportPath", *VECTOR_KEYS):
             path = ctx.safe_path(parent.get(key))
             if path:

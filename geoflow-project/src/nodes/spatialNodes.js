@@ -620,7 +620,7 @@ export const SPATIAL_NODE_TYPES = {
         key: 'conditions',
         label: 'Conditions',
         type: 'conditions',
-        hint: 'Numbers compare with >, ≥, <, ≤, = and ≠; text with =, ≠ and contains (not case sensitive).',
+        hint: 'Numbers compare with >, ≥, <, ≤, = and ≠; text with =, ≠ and contains (not case sensitive); dates with all of them, written like 2026-12-05 (the whole day) or 2026-12-05 14:30.',
       },
     ],
     summary: (d) => {

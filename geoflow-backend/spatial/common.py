@@ -149,3 +149,33 @@ class Context:
             return date.fromisoformat(value) if value else default
         except ValueError:
             raise InputError(f"'{value}' is not a valid date (use YYYY-MM-DD).")
+
+
+def read_table(path, parent):
+    """A table another node passed on. A CSV keeps no types, so the columns that node marked as
+    dates (its dateFormats) are read back as dates."""
+    import pandas as pd
+    df = pd.read_csv(path)
+    for column in parent.get("dateFormats") or {}:
+        if column in df:
+            df[column] = pd.to_datetime(df[column], errors="coerce")
+    return df
+
+
+def date_operands(series, raw):
+    """A date column and a typed date, ready to compare. A date written without a time compares
+    whole days, so "= 2026-12-05" is any time that day and "> 2026-12-05" starts the next day."""
+    import pandas as pd
+    text = str(raw).strip()
+    try:
+        value = pd.Timestamp(text)
+    except (ValueError, TypeError):
+        value = pd.NaT
+    if pd.isna(value):
+        raise InputError(f"'{text}' isn't a date. Write it like 2026-12-05, or 2026-12-05 14:30 with a time.")
+    tz = getattr(series.dt, "tz", None)
+    if tz is not None and value.tzinfo is None:
+        value = value.tz_localize(tz)
+    if ":" not in text:
+        return series.dt.normalize(), value.normalize()
+    return series, value

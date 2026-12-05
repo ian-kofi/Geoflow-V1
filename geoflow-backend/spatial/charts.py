@@ -20,7 +20,7 @@ import numpy as np
 import geopandas as gpd
 import pandas as pd
 
-from .common import VECTOR_KEYS, InputError, fill_values
+from .common import VECTOR_KEYS, InputError, fill_values, read_table
 from .raster_io import align_to, read_raster
 from .vector_io import read_vector
 
@@ -63,7 +63,7 @@ def _table(ctx):
     for parent in ctx.inputs():
         path = ctx.safe_path(parent.get("dataframePath"))
         if path:
-            return pd.read_csv(path)
+            return read_table(path, parent)
         for key in VECTOR_KEYS:
             path = ctx.safe_path(parent.get(key))
             if path:

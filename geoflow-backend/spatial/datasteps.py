@@ -8,7 +8,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-from .common import VECTOR_KEYS, InputError, fill_values
+from .common import VECTOR_KEYS, InputError, fill_values, read_table
 from .inspect import _columns_summary, _number
 from .raster_ops import TABLE_DIR
 from .vector_io import vector_result
@@ -144,8 +144,9 @@ def _as_date(series, source):
 
 
 def _convert(frame, step, values):
-    """Change type: a column to numbers, whole numbers, text, dates or true and false. Dates can
-    then be written out in any pattern, which makes them text."""
+    """Change type: a column to numbers, whole numbers, text, dates or true and false. A date
+    stays a date, so it can still be compared and sorted; its pattern is only how it's shown, kept
+    in the table's attrs as dateFormats and passed on with the result."""
     col, to = step.get("column"), step.get("to")
     _need(frame, col)
     if col == getattr(frame, "_geometry_column_name", None):
@@ -168,9 +169,6 @@ def _convert(frame, step, values):
         code = "df['{c}'].str.lower().map({'true': True, 'yes': True, 'false': False, 'no': False})"
     elif to == "date":
         out, code = _as_date(before, step.get("from") or "auto")
-        fmt = step.get("format") or ""
-        if fmt:
-            out, code = out.dt.strftime(fmt), code + f".dt.strftime('{fmt}')"
     else:
         raise InputError("Pick the type to change to.")
     lost = int((before.notna() & out.isna()).sum())
@@ -178,7 +176,14 @@ def _convert(frame, step, values):
         raise InputError(f"None of the values in '{col}' could be read as {_TYPE_WORDS.get(to, to)}.")
     frame = frame.copy()
     frame[name] = out
+    formats = {k: v for k, v in frame.attrs.get("dateFormats", {}).items() if k != name}
+    fmt = step.get("format") or ""
+    if to == "date" and fmt:
+        formats[name] = fmt
+    frame.attrs["dateFormats"] = formats
     line = f"df['{name}'] = {code.replace('{c}', col)}"
+    if to == "date" and fmt:
+        line += f"\n# shown as df['{name}'].dt.strftime('{fmt}'), but kept as a date for comparing and sorting"
     if lost:
         line += f"  # {lost:,} values couldn't be read and are now empty"
     return frame, None, line
@@ -231,12 +236,18 @@ _LABELS = {"column": "New column", "value": "Value", "keep": "Keep rows", "missi
            "convert": "Change type"}
 
 
+def date_formats(frame):
+    """How each date column is shown: the patterns Change type set, for the date columns still there."""
+    return {c: f for c, f in frame.attrs.get("dateFormats", {}).items()
+            if c in frame.columns and pd.api.types.is_datetime64_any_dtype(frame[c])}
+
+
 def _read(parents, safe_path):
     """The first table or set of shapes among the connected results."""
     for parent in parents:
         table = safe_path(parent.get("dataframePath"))
         if table:
-            return pd.read_csv(table)
+            return read_table(table, parent)
         for key in ("exportPath", *VECTOR_KEYS):
             path = safe_path(parent.get(key))
             if path:
@@ -251,6 +262,7 @@ def data_steps(ctx):
         steps = []
     steps = [s for s in steps if isinstance(s, dict)] if isinstance(steps, list) else []
     frame = _read(ctx.inputs(), ctx.safe_path)
+    frame.attrs["dateFormats"] = {k: v for p in ctx.inputs() for k, v in (p.get("dateFormats") or {}).items()}
     out, values, reports = run_steps(frame, steps, ctx.values())
     for i, r in enumerate(reports):
         if not r["ok"]:
@@ -260,6 +272,7 @@ def data_steps(ctx):
         raise InputError(f"No rows are left after step {left}, so there is nothing to pass on.")
     details = {"Steps": f"{len(steps)} steps", "Rows": f"{len(out):,} of {len(frame):,}",
                **{k: fill_values("{%s}" % k, values) for k in values}}
+    formats = date_formats(out)
     if isinstance(out, gpd.GeoDataFrame):
         result = vector_result(out, "steps", ctx.tag, details=details)
     else:
@@ -268,12 +281,13 @@ def data_steps(ctx):
         out.to_csv(path, index=False)
         result = {"dataframePath": path, "tablePath": path, "columns": [str(c) for c in out.columns],
                   "details": details}
-    return {**result, "values": values, "steps": reports}
+    return {**result, "values": values, "steps": reports, **({"dateFormats": formats} if formats else {})}
 
 
 def preview(parent, steps, values, upto, look, safe_path):
     """Runs the steps on the connected data for the editor: reports, values and a look at the table."""
     frame = _read([parent or {}], safe_path)
+    frame.attrs["dateFormats"] = dict((parent or {}).get("dateFormats") or {})
     steps = [s for s in steps or [] if isinstance(s, dict)]
     out, values, reports = run_steps(frame, steps, values, upto)
     shown = pd.DataFrame(out).drop(columns=[getattr(out, "_geometry_column_name", None)], errors="ignore")
@@ -289,7 +303,8 @@ def preview(parent, steps, values, upto, look, safe_path):
     head = shown.head(20).copy()
     for c in head.columns:  # dates as plain text for the preview table
         if pd.api.types.is_datetime64_any_dtype(head[c]):
-            head[c] = head[c].dt.strftime("%Y-%m-%d %H:%M:%S").astype(object).where(head[c].notna(), None)
+            pattern = date_formats(out).get(c, "%Y-%m-%d %H:%M:%S")
+            head[c] = head[c].dt.strftime(pattern).astype(object).where(head[c].notna(), None)
     head = head.astype(object).where(head.notna(), None)  # pandas' own gaps (pd.NA) as plain empties
     rows = [{str(k): _number(v) for k, v in r.items()} for r in head.to_dict("records")]
     return {"steps": reports, "values": values, "columns": [str(c) for c in shown.columns],

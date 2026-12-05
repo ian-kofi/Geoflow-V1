@@ -180,7 +180,7 @@ function KeepEditor({ step, columns, names, onChange }) {
 
 const DATE_SOURCES = [['auto', 'Work it out'], ['ms', 'Milliseconds since 1970 (like USGS time)'], ['s', 'Seconds since 1970'], ['pattern', 'Text in a pattern']];
 const DATE_FORMATS = [
-  ['', 'Keep as a date'],
+  ['', '2025-12-05 16:30:00 (standard)'],
   ['%Y-%m-%d', '2025-12-05'],
   ['%d/%m/%Y', '05/12/2025'],
   ['%m/%d/%Y', '12/05/2025'],
@@ -231,7 +231,7 @@ function ConvertEditor({ step, columns, onChange }) {
             </Field>
           )}
           {(source === 'pattern' || format === 'custom') && <p className="gf-hint">{PATTERN_HINT}</p>}
-          {format && <p className="gf-hint">Shown in a pattern, the dates become text. Keep as a date to sort or compare them.</p>}
+          <p className="gf-hint">It stays a date, so Keep rows and Filter can compare it, like time &gt; 2026-12-01 (a date with no time means the whole day). The pattern is only how it&apos;s shown.</p>
         </>
       )}
       {step.to === 'number' && (

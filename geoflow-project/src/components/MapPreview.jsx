@@ -7,6 +7,7 @@ import Map, { Layer, NavigationControl, Popup, ScaleControl, Source } from 'reac
 import 'maplibre-gl/dist/maplibre-gl.css';
 import Icon from './Icon.jsx';
 import { BASEMAP_KEY, LEGEND_KEY } from '../config.js';
+import { formatDate } from '../workflow/dataSteps.js';
 
 // Two addresses for the same Esri service, so the map can fetch tiles from both at once.
 const ESRI_IMAGERY = ['server', 'services'].map(
@@ -85,13 +86,14 @@ function toLngLatBounds(list) {
  * A feature's values as [column, text] rows: the chosen columns in their order, or every
  * column with a value when none are chosen. At most `limit` rows.
  */
-function featureRows(properties, columns, limit) {
+function featureRows(properties, columns, limit, dateFormats = {}) {
   const names = columns ?? Object.keys(properties);   // null means every column, [] none
   return names
     .filter((c) => properties[c] !== undefined && properties[c] !== null && properties[c] !== '')
     .slice(0, limit)
     .map((c) => {
       const v = properties[c];
+      if (dateFormats[c]) return [c, formatDate(v, dateFormats[c])];
       return [c, typeof v === 'number' ? v.toLocaleString(undefined, { maximumFractionDigits: 3 }) : String(v)];
     });
 }
@@ -289,7 +291,7 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
     const p = feature.properties ?? {};
     if (settings) {
       // An Interactive Map shows the columns chosen for its tooltip (all of them if none are)
-      const rows = featureRows(p, settings.tooltip, 8);
+      const rows = featureRows(p, settings.tooltip, 8, layerOf(feature)?.dateFormats);
       // The tooltip is kept inside the map, however narrow the panel is
       const width = e.target.getContainer().clientWidth;
       const maxWidth = Math.min(260, width - 16);
@@ -309,7 +311,7 @@ export default function MapPreview({ layers, settings = null, theme = 'light', f
     (e) => {
       const feature = e.features?.[0];
       if (!feature) return setPopup(null);
-      setPopup({ lng: e.lngLat.lng, lat: e.lngLat.lat, title: layerOf(feature)?.label, rows: featureRows(feature.properties ?? {}, settings?.popup, 40) });
+      setPopup({ lng: e.lngLat.lng, lat: e.lngLat.lat, title: layerOf(feature)?.label, rows: featureRows(feature.properties ?? {}, settings?.popup, 40, layerOf(feature)?.dateFormats) });
     },
     [settings, layerOf],
   );

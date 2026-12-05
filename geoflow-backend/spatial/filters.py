@@ -13,7 +13,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-from .common import VECTOR_KEYS, InputError
+from .common import VECTOR_KEYS, InputError, date_operands, read_table
 from .raster_io import preview_like, raster_result, read_raster
 from .raster_ops import TABLE_DIR
 from .vector_io import vector_result
@@ -57,6 +57,13 @@ def _test(values, numeric, op, raw, column, known):
         return pd.isna(values)
     if op == "notempty":
         return ~pd.isna(values)
+    if pd.api.types.is_datetime64_any_dtype(values):
+        if op == "contains":
+            raise InputError(f"'contains' is for text, but '{column}' holds dates.")
+        values, value = date_operands(values, raw)
+        result = {">": values > value, ">=": values >= value, "<": values < value, "<=": values <= value,
+                  "=": values == value, "!=": values != value}[op]
+        return result & ~pd.isna(values) if op != "!=" else result
     if op == "contains":
         if numeric:
             raise InputError(f"'contains' is for text, but '{column}' holds numbers.")
@@ -75,7 +82,7 @@ def _test(values, numeric, op, raw, column, known):
     return result & ~pd.isna(values) if op != "!=" else result
 
 
-def _code(rows, match, known, numeric_of):
+def _code(rows, match, known, numeric_of, frame=None):
     """The conditions as the pandas line you'd write."""
     def one(r):
         col, op, raw = r["column"], r["op"], r.get("value", "")
@@ -85,6 +92,9 @@ def _code(rows, match, known, numeric_of):
             return f"df['{col}'].notna()"
         if op == "contains":
             return f"df['{col}'].str.contains('{raw}')"
+        if frame is not None and pd.api.types.is_datetime64_any_dtype(frame[col]):
+            whole_day = ".dt.normalize()" if ":" not in str(raw) else ""
+            return f"(df['{col}']{whole_day} {OPERATORS[op]} '{str(raw).strip()}')"
         try:
             value = repr(float(raw)).removesuffix(".0")
         except ValueError:
@@ -139,10 +149,10 @@ def filter_rows(ctx):
 
         table = ctx.safe_path(parent.get("dataframePath"))
         if table:
-            df = pd.read_csv(table)
+            df = read_table(table, parent)
             numeric = lambda c: pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])
             out = df[_mask(df, rows, match, numeric, known).fillna(False).astype(bool)]
-            code = _code(rows, match, known, numeric)
+            code = _code(rows, match, known, numeric, df)
             os.makedirs(TABLE_DIR, exist_ok=True)
             csv_path = os.path.join(TABLE_DIR, f"filter_{ctx.tag}.csv")
             out.to_csv(csv_path, index=False)
@@ -156,7 +166,7 @@ def filter_rows(ctx):
                 gdf = gpd.read_file(path)
                 numeric = lambda c: pd.api.types.is_numeric_dtype(gdf[c]) and not pd.api.types.is_bool_dtype(gdf[c])
                 out = gdf[_mask(gdf, rows, match, numeric, known).fillna(False).astype(bool)]
-                code = _code(rows, match, known, numeric)
+                code = _code(rows, match, known, numeric, gdf)
                 if out.empty:
                     raise InputError("No rows meet the conditions, so there is nothing to keep.")
                 return {**vector_result(out, "filter", ctx.tag,

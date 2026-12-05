@@ -151,11 +151,43 @@ def quakes():
                             geometry=[box(i, 0, i + 1, 1) for i in range(3)], crs=4326)
 
 
-def test_change_type_milliseconds_to_a_formatted_date():
-    steps = [{"id": "1", "type": "convert", "column": "time", "to": "date", "from": "auto", "format": "%d %b %Y, %H:%M"}]
+def test_change_type_milliseconds_to_a_date_shown_in_a_pattern(tmp_path):
+    steps = [{"id": "1", "type": "convert", "column": "time", "to": "date", "from": "auto", "format": "%d %b %Y, %H:%M"},
+             {"id": "2", "type": "keep", "formula": "time >= '2025-12-05 16:30'"}]
     out, _, report = run_steps(quakes(), steps)
-    assert list(out["time"][:2]) == ["05 Dec 2025, 16:00", "05 Dec 2025, 17:00"] and pd.isna(out["time"][2])
-    assert report[0]["code"] == "df['time'] = pd.to_datetime(df['time'], unit='ms').dt.strftime('%d %b %Y, %H:%M')"
+    assert pd.api.types.is_datetime64_any_dtype(out["time"]) and len(out) == 1   # still a date, so it compares
+    assert out.attrs["dateFormats"] == {"time": "%d %b %Y, %H:%M"}
+    assert report[0]["code"].startswith("df['time'] = pd.to_datetime(df['time'], unit='ms')\n# shown as")
+    path = str(tmp_path / "q.geojson"); quakes().to_file(path)
+    p = preview({"vectorPath": path}, steps[:1], {}, None, "rows", lambda x: x)
+    assert p["rows"][0]["time"] == "05 Dec 2025, 16:00"
+
+
+def test_a_date_without_a_time_compares_whole_days():
+    steps = [{"id": "1", "type": "convert", "column": "time", "to": "date", "from": "ms"},
+             {"id": "2", "type": "keep", "formula": "time == '2025-12-05'"}]
+    out, _, _ = run_steps(quakes(), steps)
+    assert len(out) == 2
+    out, _, report = run_steps(quakes(), steps[:1] + [{"id": "2", "type": "keep", "formula": "time > 'soon'"}])
+    assert "isn't a date" in report[1]["error"]
+
+
+def test_dates_survive_a_table_and_the_filter_node(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    from spatial.filters import filter_rows
+    pd.DataFrame({"time": [1764950400000, 1765036800000], "mag": [1, 2]}).to_csv("t.csv", index=False)
+    steps = [{"id": "1", "type": "convert", "column": "time", "to": "date", "format": "%d/%m/%Y"}]
+    ctx = Context(node_type="DataStepsNode", params={"steps": json.dumps(steps)}, parents=[{"dataframePath": "t.csv"}],
+                  tag="t", location="", place=None, safe_path=lambda p: p)
+    r = data_steps(ctx)
+    assert r["dateFormats"] == {"time": "%d/%m/%Y"}
+    for op, value, kept in ((">", "2025-12-05", [2]), ("=", "2025-12-06", [2]), ("<=", "2025-12-05", [1])):
+        conditions = json.dumps([{"column": "time", "op": op, "value": value}])
+        f = Context(node_type="FilterNode", params={"conditions": conditions}, parents=[r], tag="f", location="",
+                    place=None, safe_path=lambda p: p)
+        result = filter_rows(f)
+        assert list(pd.read_csv(result["dataframePath"])["mag"]) == kept
+    assert result["details"]["Code"] == "df[(df['time'].dt.normalize() <= '2025-12-05')]"
 
 
 def test_change_type_keeps_a_real_date_in_a_new_column_and_previews_it(tmp_path):
@@ -169,11 +201,11 @@ def test_change_type_keeps_a_real_date_in_a_new_column_and_previews_it(tmp_path)
 
 
 def test_change_type_text_pattern_numbers_and_true_false():
-    steps = [{"id": "1", "type": "convert", "column": "day", "to": "date", "from": "%d/%m/%Y", "format": "%Y-%m-%d"},
+    steps = [{"id": "1", "type": "convert", "column": "day", "to": "date", "from": "%d/%m/%Y"},
              {"id": "2", "type": "convert", "column": "mag", "to": "number", "decimals": "0"},
              {"id": "3", "type": "convert", "column": "felt", "to": "boolean"}]
     out, _, report = run_steps(quakes(), steps)
-    assert list(out["day"][:2]) == ["2025-12-05", "2025-12-06"]
+    assert list(out["day"][:2].dt.strftime("%Y-%m-%d")) == ["2025-12-05", "2025-12-06"] and pd.isna(out["day"][2])
     assert list(out["mag"].fillna(-1)) == [4.0, -1, 2.0] and "1 values couldn't be read" in report[1]["code"]
     assert list(out["felt"].astype(object).where(out["felt"].notna(), None)) == [True, False, None]
 

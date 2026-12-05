@@ -10,7 +10,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from .common import InputError
+from .common import InputError, date_operands
 from .raster_ops import _BIN_OPS as _RASTER_BIN_OPS, _CMP_OPS
 
 _BIN_OPS = {k: v for k, v in _RASTER_BIN_OPS.items() if k is not ast.FloorDiv}
@@ -56,6 +56,10 @@ def _number(x):
     return x
 
 
+def _is_dates(x):
+    return isinstance(x, pd.Series) and pd.api.types.is_datetime64_any_dtype(x)
+
+
 def evaluate_frame(expression, frame, values):
     """Works out a formula over a table. Gives a column (one value per row) or a single number."""
     tree, names = _parse(expression)
@@ -84,7 +88,11 @@ def evaluate_frame(expression, frame, values):
             return ~ev(node.operand)
         if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in _CMP_OPS:
             left, right = ev(node.left), ev(node.comparators[0])
-            if type(node.ops[0]) not in (ast.Eq, ast.NotEq):
+            if _is_dates(left) and isinstance(right, str):
+                left, right = date_operands(left, right)
+            elif _is_dates(right) and isinstance(left, str):
+                right, left = date_operands(right, left)
+            elif type(node.ops[0]) not in (ast.Eq, ast.NotEq):
                 left, right = _number(left), _number(right)
             return _CMP_OPS[type(node.ops[0])](left, right)
         if isinstance(node, ast.BoolOp):
