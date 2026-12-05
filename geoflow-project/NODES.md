@@ -72,7 +72,7 @@ Holds a dataset under a name, like df = pd.read_csv(...) in Python. Connect a ta
 |---|---|---|---|
 | Name | `varName` | Text, for example `houses` | `df` |
 | Becomes<br>*DataFrame is a table. GeoDataFrame puts the rows on the map, from the shapes in the file or from longitude and latitude columns.* | `becomes` | `dataframe` DataFrame<br>`geodataframe` GeoDataFrame | `dataframe` |
-| Columns to keep | `keepColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column |  |
+| Columns to keep | `keepColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column; `[]` keeps none |  |
 | Rows to keep<br>*0 keeps every row. Otherwise the first rows, like df.head(N).* | `rowLimit` | Number, 0 or more, in steps of 1 | `0` |
 | Longitude column<br>*For tables only. Left empty, a column named longitude, lon, lng or x is used. Only shown for some choices of the other settings.* | `lonColumn` | Text, for example `Found by name if empty` |  |
 | Latitude column<br>*Left empty, a column named latitude, lat or y is used. Only shown for some choices of the other settings.* | `latColumn` | Text, for example `Found by name if empty` |  |
@@ -735,7 +735,7 @@ Calculations and clean-up for a table or shapes, kept in one place: new columns,
 
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
-| Steps | `steps` | The steps as a JSON list, each with an `id`, a `type` (column, value, keep, missing, columns, group or sort) and the settings for that type, like `[{"id": "s1", "type": "sort", "column": "height", "descending": true}]`. Empty means no steps |  |
+| Steps | `steps` | The steps as a JSON list, each with an `id`, a `type` (`column` for New column, `value` for Value, `keep` for Keep rows, `missing` for Missing values, `columns` for Rename or remove columns, `group` for Summarise by group, `sort` for Sort or `convert` for Change type) and the settings for that type, like `[{"id": "s1", "type": "sort", "column": "height", "descending": true}]`. Empty means no steps |  |
 
 **Example**: Outline → **Data steps** → Combine Layers.
 
@@ -840,8 +840,8 @@ A live map of everything connected to it: move around, switch layers on and off,
 | Setting | Key | Allowed values | Default |
 |---|---|---|---|
 | Map title | `title` | Text, for example `House prices in Accra` |  |
-| Hovering shows<br>*The columns shown when the pointer is over a feature.* | `tooltipColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column |  |
-| Clicking shows<br>*The columns shown in the box that opens when a feature is clicked.* | `popupColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column |  |
+| Hovering shows<br>*The columns shown when the pointer is over a feature.* | `tooltipColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column; `[]` keeps none |  |
+| Clicking shows<br>*The columns shown in the box that opens when a feature is clicked.* | `popupColumns` | Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column; `[]` keeps none |  |
 | Base map | `basemap` | `map` Street map<br>`satellite` Satellite | `map` |
 | Colour by<br>*Numbers get a colour scale from lowest to highest; text gets one colour per value (up to 12). Layers without this column keep their own colour, and features with no value are grey.* | `colourColumn` | One column name, from the connected layers, or empty for none |  |
 | Colour map<br>*Only shown for some choices of the other settings.* | `colormap` | One of 30 colour maps: `terrain`, `gist_earth`, `cubehelix`, `ocean`, `viridis`, `magma`, `inferno`, `plasma`, `cividis`, `turbo`, `Greys`, `Reds`, `Oranges`, `YlOrRd`, `OrRd`, `YlOrBr`, `Greens`, `YlGn`, `Blues`, `PuBu`, `Purples`, `RdYlGn`, `RdYlBu`, `RdBu`, `BrBG`, `PiYG`, `Spectral`, `coolwarm`, `twilight`, `hsv` | `viridis` |

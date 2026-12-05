@@ -18,6 +18,8 @@ import { createServer } from 'vite';
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const load = (file) => vite.ssrLoadModule(file);
 const { CATEGORIES, NODE_TYPES } = await load('/src/nodes/registry.js');
+const { STEP_TYPES } = await load('/src/workflow/dataSteps.js');
+const or = (list) => `${list.slice(0, -1).join(', ')} or ${list.at(-1)}`;
 const { COLORMAPS } = await load('/src/colormaps.js');
 const { RECIPES } = await load('/src/workflow/recipes.js');
 const { TEMPLATES } = await load('/src/workflow/templates.js');
@@ -89,9 +91,9 @@ function allowed(p) {
     case 'column':
       return 'One column name, from the connected layers, or empty for none';
     case 'columns':
-      return 'Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column';
+      return 'Column names to keep, as a JSON list like `["height", "lat"]`. Empty keeps every column; `[]` keeps none';
     case 'datasteps':
-      return 'The steps as a JSON list, each with an `id`, a `type` (column, value, keep, missing, columns, group or sort) and the settings for that type, like `[{"id": "s1", "type": "sort", "column": "height", "descending": true}]`. Empty means no steps';
+      return `The steps as a JSON list, each with an \`id\`, a \`type\` (${or(STEP_TYPES.map(([t, label]) => `\`${t}\` for ${label}`))}) and the settings for that type, like \`[{"id": "s1", "type": "sort", "column": "height", "descending": true}]\`. Empty means no steps`;
     default:
       throw new Error(`Unknown setting type "${p.type}" on ${p.key}. Describe it in allowed().`);
   }
