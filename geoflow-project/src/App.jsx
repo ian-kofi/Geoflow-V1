@@ -22,11 +22,12 @@ import {
 import GeoNode from './nodes/GeoNode.jsx';
 import StickyNote, { createNote, NOTE_DRAG_HANDLE, NOTE_SIZE, NOTE_TYPE } from './nodes/StickyNote.jsx';
 import { cleanNoteHtml } from './nodes/noteHtml.js';
-import { createNode, NODE_TYPES } from './nodes/registry.js';
+import { CATEGORIES, createNode, NODE_TYPES } from './nodes/registry.js';
 import Sidebar, { DRAG_MIME } from './components/Sidebar.jsx';
 import Toolbar from './components/Toolbar.jsx';
 import Inspector, { collectMapLayers, MapPreview } from './components/Inspector.jsx';
 import LogPanel from './components/LogPanel.jsx';
+import RadialMenu from './components/RadialMenu.jsx';
 import { WorkflowProvider, useWorkflow } from './workflow/WorkflowContext.jsx';
 import { createsCycle } from './workflow/graph.js';
 import { fileStore } from './workflow/fileStore.js';
@@ -167,6 +168,9 @@ function Editor() {
   const { screenToFlowPosition, fitView, getEdges, getNode, getNodes } = useReactFlow();
   const { runAll, runNode, stop, running, markStale, log } = useWorkflow();
   const [quickMapOpen, setQuickMapOpen] = useState(initial.firstVisit);
+  // The ring menu for adding a node: {x, y} on screen, `at` on the canvas, and `from` when a wire
+  // was dropped on empty canvas ({nodeId, handleId, handleType} of the connector it came from)
+  const [radial, setRadial] = useState(null);
   const [pendingRun, setPendingRun] = useState(null);
 
   // After the Make a map assistant adds its nodes, wait until they're on the canvas, then zoom
@@ -386,6 +390,7 @@ function Editor() {
       }
       const node = { ...(type === NOTE_TYPE ? createNote(pos) : createNode(type, pos)), selected: true };
       setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), node]);
+      return node.id;
     },
     [screenToFlowPosition, setNodes],
   );
@@ -405,6 +410,72 @@ function Editor() {
       addNode(type, { x: pos.x - 130, y: pos.y - 24 });
     },
     [screenToFlowPosition, addNode],
+  );
+
+  // Right-clicking empty canvas opens the ring menu there
+  const onPaneContextMenu = useCallback(
+    (e) => {
+      e.preventDefault();
+      setRadial({ x: e.clientX, y: e.clientY, at: screenToFlowPosition({ x: e.clientX, y: e.clientY }) });
+    },
+    [screenToFlowPosition],
+  );
+
+  // A wire dropped on empty canvas opens the menu with only the nodes it can connect to
+  const onConnectEnd = useCallback(
+    (e, state) => {
+      if (state.isValid || state.toNode || !state.fromNode || !e.target?.classList?.contains('react-flow__pane')) return;
+      const { clientX, clientY } = e.changedTouches?.[0] ?? e;
+      setRadial({
+        x: clientX,
+        y: clientY,
+        at: screenToFlowPosition({ x: clientX, y: clientY }),
+        from: { nodeId: state.fromNode.id, handleId: state.fromHandle?.id ?? null, handleType: state.fromHandle?.type },
+      });
+    },
+    [screenToFlowPosition],
+  );
+
+  // The node types the menu offers, by group, each with the input a dropped wire would plug into
+  const radialGroups = useMemo(() => {
+    if (!radial) return [];
+    const from = radial.from && getNode(radial.from.nodeId);
+    const fromDef = from && NODE_TYPES[from.type];
+    // Where a wire from an output would plug into a node of this type: undefined if it can't
+    const inputFor = (def) => {
+      if (def.hasInput === false) return undefined;
+      if (def.inputs) return def.inputs.find((i) => canConnect(fromDef, from.data.result, def, i.id))?.id;
+      return canConnect(fromDef, from.data.result, def, null) ? null : undefined;
+    };
+    const fits = ([, def]) => {
+      if (!from) return true;
+      if (radial.from.handleType === 'source') return inputFor(def) !== undefined;
+      return def.hasOutput !== false && canConnect(def, null, fromDef, radial.from.handleId);
+    };
+    return Object.entries(CATEGORIES)
+      .map(([key, cat]) => ({ key, ...cat, types: Object.entries(NODE_TYPES).filter(([, def]) => def.category === key).filter(fits) }))
+      .filter((g) => g.types.length)
+      .map((g) => ({ ...g, inputFor }));
+  }, [radial, getNode]);
+
+  // Adds the picked node at the menu, connected to the wire it came from if there was one
+  const onRadialPick = useCallback(
+    (type) => {
+      const { at, from } = radial;
+      setRadial(null);
+      const def = NODE_TYPES[type];
+      // From an output the new node sits to the right of the drop, from an input to the left
+      const x = !from ? at.x - 130 : from.handleType === 'source' ? at.x : at.x - 260;
+      const id = addNode(type, { x, y: at.y - 24 });
+      if (!from) return;
+      if (from.handleType === 'source') {
+        const handle = radialGroups[0].inputFor(def);
+        onConnect({ source: from.nodeId, sourceHandle: from.handleId, target: id, targetHandle: handle ?? null });
+      } else {
+        onConnect({ source: id, sourceHandle: null, target: from.nodeId, targetHandle: from.handleId });
+      }
+    },
+    [radial, radialGroups, addNode, onConnect],
   );
 
   // Swaps the whole canvas for another workflow (a template, an import or a clear)
@@ -482,6 +553,8 @@ function Editor() {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onConnectEnd={onConnectEnd}
+            onPaneContextMenu={onPaneContextMenu}
             onEdgesDelete={onEdgesDelete}
             onNodesDelete={onNodesDelete}
             onBeforeDelete={onBeforeDelete}
@@ -536,7 +609,7 @@ function Editor() {
                 <button type="button" className="gf-btn gf-btn--primary gf-empty-canvas__main" onClick={() => setQuickMapOpen(true)}>
                   <Icon name="map" size={16} /> Make a map
                 </button>
-                <p className="gf-hint">Or start from an example, or drag building blocks from the left:</p>
+                <p className="gf-hint">Or start from an example, or add building blocks from the left or by right-clicking the canvas:</p>
                 <div className="gf-empty-canvas__actions">
                   {TEMPLATES.map((t) => (
                     <button key={t.id} type="button" className="gf-btn gf-btn--ghost" onClick={() => onTemplate(t)}>
@@ -579,6 +652,16 @@ function Editor() {
           mapSettings={mapSettings}
           onShowAllResults={() => setMapNodeId(null)}
           onClose={() => setInspectorOpen(false)}
+        />
+      )}
+      {radial && radialGroups.length > 0 && (
+        <RadialMenu
+          x={radial.x}
+          y={radial.y}
+          groups={radialGroups}
+          title={radial.from ? 'Connect a node' : 'Add a node'}
+          onPick={onRadialPick}
+          onClose={() => setRadial(null)}
         />
       )}
       {quickMapOpen && <QuickMapDialog onClose={() => setQuickMapOpen(false)} onCreate={createQuickMap} />}

@@ -2382,3 +2382,84 @@ body.is-resizing .gf-app {
 .gf-wheel__item.is-chosen { color: var(--text); font-weight: 600; }
 /* Rows that would take the date past its limit (From after To, for example) */
 .gf-wheel__item.is-out { opacity: 0.2; text-decoration: line-through; }
+
+/* The ring menu for adding a node (RadialMenu.jsx) */
+.gf-radial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.gf-radial {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(6px);
+  animation: gf-radial-in 140ms var(--ease);
+}
+.gf-radial__middle {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 112px;
+  height: 112px;
+  padding: 10px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.gf-radial__name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.gf-radial__sub {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+}
+.gf-radial__item {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  animation: gf-radial-item 160ms var(--ease) both;
+  animation-delay: calc(var(--i) * 15ms);
+  transition: background-color 120ms var(--ease), transform 120ms var(--ease);
+}
+.gf-radial__item:hover,
+.gf-radial__item:focus-visible {
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.12);
+  outline: none;
+}
+@keyframes gf-radial-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+}
+@keyframes gf-radial-item {
+  from { opacity: 0; transform: scale(0.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-radial,
+  .gf-radial__item { animation: none; }
+}
