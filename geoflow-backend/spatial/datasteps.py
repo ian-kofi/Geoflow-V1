@@ -2,6 +2,7 @@
 rename, group, sort), run in order. Each step also gives the pandas line that does the same."""
 import re
 
+import numpy as np
 import pandas as pd
 
 from .common import InputError
@@ -16,43 +17,57 @@ def _plain_name(name):
     return name
 
 
+def _formula(step):
+    f = step.get("formula")
+    if not isinstance(f, str) or not f.strip():
+        raise InputError("Type a formula for this step.")
+    return f
+
+
 def _need(frame, *columns):
     for c in columns:
+        if not isinstance(c, str) or not c:
+            raise InputError("Pick a column.")
         if c not in frame.columns:
             raise InputError(f"There's no column named '{c}'. Columns: {', '.join(map(str, frame.columns))}")
 
 
 def _column(frame, step, values):
-    name = _plain_name(step.get("name"))
-    result = evaluate_frame(step["formula"], frame, values)
+    name, formula = _plain_name(step.get("name")), _formula(step)
+    if name == "geometry" or name == getattr(frame, "_geometry_column_name", None):
+        raise InputError("geometry holds the shapes, pick another name.")
+    result = evaluate_frame(formula, frame, values)
     frame = frame.copy()
     frame[name] = result
-    return frame, None, f"df['{name}'] = {pandas_code(step['formula'], set(values))}"
+    return frame, None, f"df['{name}'] = {pandas_code(formula, set(values))}"
 
 
 def _value(frame, step, values):
-    name = _plain_name(step.get("name"))
+    name, formula = _plain_name(step.get("name")), _formula(step)
     if name in frame.columns:
         raise InputError(f"{name} is already a column. Pick another name for the value.")
-    result = evaluate_frame(step["formula"], frame, values)
-    if isinstance(result, pd.Series):
+    result = evaluate_frame(formula, frame, values)
+    if isinstance(result, (pd.Series, str, bool, np.bool_)):
         raise InputError("A value has to be one number. Use a statistic like mean(height_MS).")
     if pd.isna(result):
-        used = [n for n in formula_names(step["formula"]) if n in frame.columns]
+        used = [n for n in formula_names(formula) if n in frame.columns]
         raise InputError(f"{name} has no value: there are no rows with {', '.join(sorted(used)) or 'data'} left.")
-    return frame, float(result), f"{name} = {pandas_code(step['formula'], set(values))}"
+    return frame, float(result), f"{name} = {pandas_code(formula, set(values))}"
 
 
 def _keep(frame, step, values):
-    result = evaluate_frame(step["formula"], frame, values)
+    formula = _formula(step)
+    result = evaluate_frame(formula, frame, values)
     if not isinstance(result, pd.Series) or result.dtype != bool:
         raise InputError("Keep rows needs a condition, like height_MS > 10.")
-    return frame[result], None, f"df = df[{pandas_code(step['formula'], set(values))}]"
+    return frame[result], None, f"df = df[{pandas_code(formula, set(values))}]"
 
 
 def _missing(frame, step, values):
     cols = list(step.get("columns") or [])
     _need(frame, *cols)
+    if not cols:  # none picked means every column except the shapes
+        cols = [c for c in frame.columns if c != getattr(frame, "_geometry_column_name", None)]
     if step.get("action") == "drop":
         return frame.dropna(subset=cols), None, f"df = df.dropna(subset={cols})"
     fill = step.get("fill")
@@ -86,13 +101,16 @@ def _columns(frame, step, values):
 def _group(frame, step, values):
     by, stat, col = step.get("by"), step.get("stat"), step.get("column")
     _need(frame, by, col)
+    name = _plain_name(step["name"]) if step.get("name") else f"{stat}_{col}"
+    if name == by:
+        raise InputError(f"'{by}' is already the group column. Pick another name for the result.")
     if stat not in _STATS:
         raise InputError(f"Pick a statistic: {', '.join(sorted(_STATS))}.")
     if stat != "count" and not pd.api.types.is_numeric_dtype(frame[col]):
         raise InputError(f"'{col}' holds text, so the {stat} can't be worked out.")
     out = pd.DataFrame(frame)  # drops the map part, a group is a plain table
-    out = getattr(out.groupby(by)[col], stat)().reset_index(name=f"{stat}_{col}")
-    return out, None, f"df = df.groupby('{by}')['{col}'].{stat}().reset_index(name='{stat}_{col}')"
+    out = getattr(out.groupby(by)[col], stat)().reset_index(name=name)
+    return out, None, f"df = df.groupby('{by}')['{col}'].{stat}().reset_index(name='{name}')"
 
 
 def _sort(frame, step, values):
@@ -106,18 +124,17 @@ _STEPS = {"column": _column, "value": _value, "keep": _keep, "missing": _missing
 
 
 def run_steps(frame, steps, values=None, upto=None):
-    """Runs the steps in order, up to step index `upto` if given.
-    Returns the table, all values (incoming plus made) and one report per step run."""
+    """Runs every step in order and reports on each. The table and values returned are the ones
+    right after step index `upto` (after the last step if not given)."""
     values, report, failed = dict(values or {}), [], False
+    result = None
     for i, step in enumerate(steps):
-        if upto is not None and i > upto:
-            break
         entry = {"id": step.get("id"), "ok": True, "error": None, "rowsBefore": len(frame),
                  "rowsAfter": len(frame), "value": None, "code": ""}
-        if failed:
-            entry.update(ok=False, error="Not run: an earlier step has a problem.")
-        elif step.get("off"):
+        if step.get("off"):
             entry["off"] = True
+        elif failed:
+            entry.update(ok=False, error="Not run: an earlier step has a problem.")
         else:
             try:
                 handler = _STEPS.get(step.get("type"))
@@ -127,8 +144,12 @@ def run_steps(frame, steps, values=None, upto=None):
                 if value is not None:
                     values[step["name"]] = value
                 entry.update(rowsAfter=len(frame), value=value, code=code)
-            except InputError as e:
-                entry.update(ok=False, error=str(e))
+            except Exception as e:
+                msg = str(e) if isinstance(e, InputError) else "Couldn't run this step. Check its settings and the data."
+                entry.update(ok=False, error=msg)
                 failed = True
         report.append(entry)
+        if i == upto:
+            result = (frame, dict(values))
+    frame, values = result or (frame, values)
     return frame, values, report

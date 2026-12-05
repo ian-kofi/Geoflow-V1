@@ -29,9 +29,45 @@ def test_column_missing_rename_sort_group():
 
 def test_off_steps_and_upto():
     steps = [{"id": "1", "type": "keep", "formula": "height_MS > 15", "off": True},
-             {"id": "2", "type": "sort", "column": "height_MS", "descending": True}]
-    out, _, report = run_steps(buildings(), steps, upto=0)
+             {"id": "2", "type": "sort", "column": "height_MS", "descending": True},
+             {"id": "3", "type": "keep", "formula": "height_MS > 25"}]
+    out, _, report = run_steps(buildings(), steps, upto=1)
     assert len(out) == 4 and report[0].get("off")
+    assert len(report) == 3 and report[2]["rowsAfter"] == 1
+
+def test_off_step_after_failure_is_still_off():
+    steps = [{"id": "1", "type": "sort", "column": "nope"}, {"id": "2", "type": "sort", "column": "x", "off": True}]
+    _, _, report = run_steps(buildings(), steps)
+    assert report[1]["ok"] and report[1]["off"]
+
+def test_group_custom_name_and_clash():
+    g = {"id": "1", "type": "group", "by": "borough", "stat": "sum", "column": "height_MS", "name": "total"}
+    out, _, _ = run_steps(buildings(), [g])
+    assert list(out.columns) == ["borough", "total"]
+    _, _, report = run_steps(buildings(), [{**g, "name": "borough"}])
+    assert "already the group column" in report[0]["error"]
+
+def test_missing_with_no_columns_means_all():
+    out, _, report = run_steps(buildings(), [{"id": "1", "type": "missing", "columns": [], "action": "drop"}])
+    assert len(out) == 3 and report[0]["ok"] and "subset=[]" not in report[0]["code"]
+    out, _, _ = run_steps(buildings(), [{"id": "1", "type": "missing", "columns": [], "action": "fill", "fill": 0}])
+    assert list(out["height_MS"]) == [10.0, 20.0, 30.0, 0.0] and isinstance(out, gpd.GeoDataFrame)
+    out, _, _ = run_steps(buildings(), [{"id": "1", "type": "missing", "columns": ["height_MS"], "action": "fill", "fill": "mean"}])
+    assert list(out["height_MS"]) == [10.0, 20.0, 30.0, 20.0]
+
+def test_half_made_steps_give_plain_errors():
+    for step in [{"type": "keep"}, {"type": "value", "name": "a"}, {"type": "sort"},
+                 {"type": "sort", "column": ["a"]}, {"type": "group", "by": [], "stat": "mean", "column": "height_MS"},
+                 {"type": "column", "name": "geometry", "formula": "1"},
+                 {"type": "value", "name": "t", "formula": "borough = 'A'"},
+                 {"type": "value", "name": "t", "formula": "'abc'"}]:
+        _, _, report = run_steps(buildings(), [{"id": "1", **step}])
+        assert not report[0]["ok"] and report[0]["error"] and "Traceback" not in report[0]["error"], step
+
+def test_unexpected_failure_is_a_plain_error():
+    df = pd.DataFrame({"m": [1, "a", 2]})
+    _, _, report = run_steps(df, [{"id": "1", "type": "sort", "column": "m"}])
+    assert report[0]["error"] == "Couldn't run this step. Check its settings and the data."
 
 def test_error_stops_later_steps():
     steps = [{"id": "1", "type": "column", "name": "x", "formula": "nope * 2"},
