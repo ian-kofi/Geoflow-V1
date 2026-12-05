@@ -33,3 +33,19 @@ def test_text_column_ignores_value_names(tmp_path):
     result = filter_rows(ctx_for(tmp_path, "A", {"A": 1.0}, column="borough"))
     assert len(gpd.read_file(result["vectorPath"])) == 2
     assert "'A'" in result["details"]["Code"]
+
+
+def test_mistyped_column_with_a_value_name_is_a_plain_error(tmp_path):
+    with pytest.raises(InputError, match="no column named 'hieght_MS'"):
+        filter_rows(ctx_for(tmp_path, "avg_height", {"avg_height": 20}, column="hieght_MS"))
+
+
+def test_chart_title_fills_values(tmp_path, monkeypatch):
+    from spatial import charts
+    monkeypatch.setattr(charts, "OUTPUT_DIR", str(tmp_path))
+    seen = []
+    monkeypatch.setattr(charts.plt, "close", lambda fig: seen.append(fig.axes[0].get_title(loc="left")))
+    ctx = ctx_for(tmp_path, "avg_height", {"n": 3})
+    ctx.params = {"chartType": "histogram", "xColumn": "height_MS", "chartTitle": "{n} things"}
+    charts.chart(ctx)
+    assert seen == ["3 things"]

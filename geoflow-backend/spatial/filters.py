@@ -44,10 +44,10 @@ def _number(text, column, known):
         pass
     if text in known:
         return float(known[text])
+    hint = (f"Values from earlier steps: {', '.join(known)}." if known else "There are no values from earlier steps.")
     if str(text).isidentifier():
-        names = ", ".join(known)
-        raise InputError(f"There's no value named '{text}'. " +
-                         (f"Values from earlier steps: {names}." if known else "There are no values from earlier steps."))
+        raise InputError(f"'{column}' holds numbers, so compare it with a number or a value name. "
+                         f"There's no value named '{text}'. {hint}")
     raise InputError(f"'{column}' holds numbers, so compare it with a number, not '{text}'.")
 
 
@@ -141,8 +141,8 @@ def filter_rows(ctx):
         if table:
             df = pd.read_csv(table)
             numeric = lambda c: pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])
-            code = _code(rows, match, known, numeric)
             out = df[_mask(df, rows, match, numeric, known).fillna(False).astype(bool)]
+            code = _code(rows, match, known, numeric)
             os.makedirs(TABLE_DIR, exist_ok=True)
             csv_path = os.path.join(TABLE_DIR, f"filter_{ctx.tag}.csv")
             out.to_csv(csv_path, index=False)
@@ -155,8 +155,8 @@ def filter_rows(ctx):
             if path:
                 gdf = gpd.read_file(path)
                 numeric = lambda c: pd.api.types.is_numeric_dtype(gdf[c]) and not pd.api.types.is_bool_dtype(gdf[c])
-                code = _code(rows, match, known, numeric)
                 out = gdf[_mask(gdf, rows, match, numeric, known).fillna(False).astype(bool)]
+                code = _code(rows, match, known, numeric)
                 if out.empty:
                     raise InputError("No rows meet the conditions, so there is nothing to keep.")
                 return {**vector_result(out, "filter", ctx.tag,
