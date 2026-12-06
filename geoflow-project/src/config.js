@@ -3,7 +3,9 @@
 // Where the backend is. Set VITE_API_URL when building to change it. 'same-origin' means the
 // backend also serves this app (as on the Render demo), so it's at the same address.
 const configuredApi = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
-export const API_URL = configuredApi === 'same-origin' ? window.location.origin : configuredApi;
+// No window when the node catalogue loads this file in Node during the build
+const here = typeof window === 'undefined' ? '' : window.location.origin;
+export const API_URL = configuredApi === 'same-origin' ? here : configuredApi;
 
 // Names of the things saved in the browser between visits
 export const STORAGE_KEY = 'geoflow:workflow:v1';
