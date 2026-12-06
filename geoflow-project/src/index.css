@@ -2455,6 +2455,10 @@ body.is-resizing .gf-app {
   box-shadow: var(--shadow-small);
   color: var(--note-ink);
 }
+/* Notes sit above every node, even a selected or dragged one (React Flow sets z-index inline) */
+.react-flow__node-StickyNote {
+  z-index: 5000 !important;
+}
 .gf-note--green { --paper: var(--note-green); --edge: var(--note-green-edge); }
 .gf-note--blue { --paper: var(--note-blue); --edge: var(--note-blue-edge); }
 .gf-note--pink { --paper: var(--note-pink); --edge: var(--note-pink-edge); }
