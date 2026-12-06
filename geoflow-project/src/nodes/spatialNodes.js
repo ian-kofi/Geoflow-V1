@@ -185,7 +185,7 @@ export const SPATIAL_NODE_TYPES = {
     resizable: { width: 360, height: 360, minWidth: 220, minHeight: 200 },
     settingsInPanel: true,
     description:
-      'Plots data the way you would in a notebook: a map of shapes coloured by a column (gdf.plot), or a scatter, histogram, bar, line, box or correlation heatmap (seaborn). Connect a table (a Dataset), vector data or rasters; a raster is a grid of numbers, so each band is a column and each cell a row. The matching Python shows under the plot. Download it as a PNG or an SVG. Drag its corners to resize.',
+      'Plots data the way you would in a notebook: a map of shapes coloured by a column (gdf.plot), or a scatter, histogram, bar, line, box or correlation heatmap (seaborn). Connect a table (a Dataset), vector data or rasters. For a map, connect several shape layers: the ones without the Colour by column are drawn underneath in light grey, like countries under cities; a raster is a grid of numbers, so each band is a column and each cell a row. The matching Python shows under the plot. Download it as a PNG or an SVG. Drag its corners to resize.',
     defaults: {
       chartType: 'scatter', xColumn: '', yColumn: '', hueColumn: '', stat: 'mean', bins: 20, colormap: 'viridis', chartTitle: '', mapAxes: 'none', mapUnits: 'degrees',
       styleOpen: false, gridLines: 'auto', gridStyle: 'solid', frame: 'open', plotColour: '', markerSize: 0, lineWidth: 2,

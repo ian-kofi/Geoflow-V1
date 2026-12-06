@@ -73,16 +73,20 @@ def _table(ctx):
 
 
 def _shapes(ctx, own_crs=False):
-    """The connected shapes, for a map: in longitude and latitude, or in the file's own
-    coordinate system if own_crs."""
+    """Every connected set of shapes, one per connection, for a map: in longitude and latitude,
+    or in each file's own coordinate system if own_crs."""
+    layers = []
     for parent in ctx.inputs():
         for key in VECTOR_KEYS:
             path = ctx.safe_path(parent.get(key))
             if path:
                 gdf = read_vector(path)
                 crs = gpd.read_file(path, rows=0).crs if own_crs else None
-                return gdf.to_crs(crs) if crs else gdf
-    raise InputError("A map needs shapes. Connect vector data, like buildings from Upload File or Data steps.")
+                layers.append(gdf.to_crs(crs) if crs else gdf)
+                break
+    if not layers:
+        raise InputError("A map needs shapes. Connect vector data, like buildings from Upload File or Data steps.")
+    return layers
 
 
 def _column(df, column, what):
@@ -309,19 +313,32 @@ def _map_axes(ctx, gdf, ax):
     return gdf, prep, lines
 
 
+BASE_GREY = "#d9d9d9"   # layers drawn underneath for reference, like countries under cities
+
+
 def _map(ctx, ax):
-    gdf = _shapes(ctx, own_crs=ctx.text("mapUnits") == "own" and ctx.text("mapAxes", "none") != "none")
-    gdf, prep, axes_code = _map_axes(ctx, gdf, ax)
+    """Draws every connected layer. The layers with the colour column (or, without one, the last
+    connected layer) are the subject; the rest go underneath in light grey for reference."""
+    layers = _shapes(ctx, own_crs=ctx.text("mapUnits") == "own" and ctx.text("mapAxes", "none") != "none")
     column, cmap = ctx.text("hueColumn"), ctx.text("colormap", "viridis")
+    main = [g for g in layers if column in g.columns] if column else layers[-1:]
+    if not main:
+        _column(layers[0], column, "colour")   # says the column is missing, and lists the columns
+    base = [g for g in layers if not any(g is m for m in main)]
+    gdf, prep, axes_code = _map_axes(ctx, pd.concat(main) if len(main) > 1 else main[0], ax)
+    for g in base:
+        g.to_crs(gdf.crs).plot(ax=ax, color=BASE_GREY, edgecolor="white", linewidth=0.3)
+    # With reference layers the code draws them first, then the subject on the same axes
+    start = f"{prep}ax = base.plot(color='{BASE_GREY}', edgecolor='white')\ngdf.plot(ax=ax, " if base else f"{prep}ax = gdf.plot("
     if column:
         _column(gdf, column, "colour")
-        gdf.plot(ax=ax, column=column, cmap=cmap, legend=True, missing_kwds={"color": "#d9d9d9"},
+        gdf.plot(ax=ax, column=column, cmap=cmap, legend=True, missing_kwds={"color": BASE_GREY},
                  legend_kwds={"shrink": 0.8, "label": column} if pd.api.types.is_numeric_dtype(gdf[column]) else {"frameon": False})
-        code = f"{prep}ax = gdf.plot(column='{column}', cmap='{cmap}', legend=True){axes_code}"
+        code = f"{start}column='{column}', cmap='{cmap}', legend=True){axes_code}"
         title = f"{column} across the area"
     else:
         gdf.plot(ax=ax, color=_series(ctx), edgecolor="white", linewidth=0.3)
-        code, title = f"{prep}ax = gdf.plot(){axes_code}", "The shapes"
+        code, title = f"{start.rstrip(', ')}){axes_code}", "The shapes"
     ax.set_aspect("equal" if not gdf.crs or not gdf.crs.is_geographic else 1 / np.cos(np.radians(gdf.total_bounds[1::2].mean())))
     return title, {"Code": code, "Shapes": f"{len(gdf):,}"}, 0
 

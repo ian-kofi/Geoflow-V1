@@ -96,3 +96,23 @@ def test_map_with_only_the_x_axis(tmp_path, monkeypatch):
     charts.chart(ctx)
     ax = seen[0]
     assert ax.xaxis.get_visible() and not ax.yaxis.get_visible() and ax.get_xlabel() == "East to west"
+
+
+def test_map_draws_reference_layers_in_grey_under_the_coloured_one(tmp_path, monkeypatch):
+    import geopandas as gpd
+    from shapely.geometry import Point, box
+    monkeypatch.setattr(charts, "OUTPUT_DIR", str(tmp_path))
+    seen = []
+    monkeypatch.setattr(charts.plt, "close", lambda fig: seen.append(fig.axes[0]))
+    countries = gpd.GeoDataFrame({"name": ["A", "B"]}, geometry=[box(0, 0, 10, 10), box(10, 0, 20, 10)], crs=4326)
+    cities = gpd.GeoDataFrame({"distance_m": [5.0, 50.0]}, geometry=[Point(2, 2), Point(15, 5)], crs=4326)
+    countries.to_file(tmp_path / "c.geojson"); cities.to_file(tmp_path / "p.geojson")
+    ctx = ctx_for(tmp_path, "", {})
+    ctx.parents = [{"vectorPath": str(tmp_path / "c.geojson")}, {"vectorPath": str(tmp_path / "p.geojson")}]
+    ctx.params = {"chartType": "map", "hueColumn": "distance_m"}
+    out = charts.chart(ctx)
+    ax = seen[0]
+    assert ax.get_xlim()[1] >= 20   # the countries are drawn, not only the cities
+    first = ax.collections[0].get_facecolor()[0]
+    assert abs(first[0] - 0xd9 / 255) < 0.01   # countries first, in light grey
+    assert out["details"]["Code"].startswith("ax = base.plot(color='#d9d9d9', edgecolor='white')\ngdf.plot(ax=ax, column='distance_m'")
