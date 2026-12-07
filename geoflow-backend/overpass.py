@@ -14,6 +14,7 @@ import json
 import time
 import hashlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from urllib.parse import urljoin
 
 import requests
 import geopandas as gpd
@@ -74,20 +75,26 @@ def _attempt(url, query, timeout):
 
     The status is one of:
         "ok"     it worked, and details is the data
-        "busy"   the server was overloaded or didn't answer, worth trying again
+        "busy"   the server was overloaded, didn't answer or isn't working, worth trying the others
         "heavy"  the server gave up because the query was too big for it
-        "error"  the query itself was rejected, so trying again won't help
+        "error"  the server rejected the query itself (HTTP 400)
     """
     host = url.split("/")[2]
     started = time.time()
+    send = lambda to: requests.post(to, data={"data": query}, headers=HEADERS, timeout=(10, timeout + 30),
+                                    allow_redirects=False)
     try:
-        response = requests.post(url, data={"data": query}, headers=HEADERS, timeout=(10, timeout + 30))
+        response = send(url)
+        if response.is_redirect:  # requests would follow a 301 or 302 as a GET and drop the query
+            response = send(urljoin(url, response.headers["location"]))
     except requests.RequestException as e:
         return "busy", f"{host}: {type(e).__name__}"
     if response.status_code in RETRYABLE_STATUS:
         return "busy", f"{host}: HTTP {response.status_code}"
-    if response.status_code != 200:
-        return "error", f"{host}: HTTP {response.status_code} {response.text[:200]}"
+    if response.status_code == 400:
+        return "error", f"{host}: {response.text[:200]}"
+    if response.status_code != 200:   # a moved or broken mirror: the other servers may still answer
+        return "busy", f"{host}: HTTP {response.status_code}"
     try:
         data = response.json()
     except ValueError:
@@ -106,12 +113,14 @@ def _post(query, timeout):
         with open(cache_path, encoding="utf-8") as f:
             return json.load(f)
 
-    errors, heavy = [], []
+    errors = []
+    # Two servers giving the same hopeless answer settles it; one could just be misbehaving
+    agree = min(2, len(OVERPASS_URLS))
     for round_no, wait in enumerate(RETRY_WAITS, start=1):
         if wait:
             print(f"Overpass busy; retrying in {wait}s (round {round_no}/{len(RETRY_WAITS)})")
             time.sleep(wait)
-        errors.clear()
+        errors, heavy, rejected = [], [], []
         # Not a `with` block on purpose: leaving one would wait for the slower servers to finish
         # as well, when we only need the first answer.
         pool = ThreadPoolExecutor(max_workers=len(OVERPASS_URLS))
@@ -124,14 +133,14 @@ def _post(query, timeout):
                     with open(cache_path, "w", encoding="utf-8") as f:
                         json.dump(payload, f)
                     return payload
-                if status == "error":
-                    raise RuntimeError(f"Overpass rejected the query ({payload})")
-                (heavy if status == "heavy" else errors).append(payload)
+                {"heavy": heavy, "error": rejected}.get(status, errors).append(payload)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
 
-        # If at least two servers said the query was too big, waiting won't help.
-        if heavy and len(heavy) + len(errors) == len(OVERPASS_URLS) and len(heavy) >= 2:
+        # No server answered. If they agree the query is wrong or too big, waiting won't help.
+        if len(rejected) >= agree:
+            raise RuntimeError(f"Overpass rejected the query ({rejected[0]})")
+        if len(heavy) >= agree:
             raise RuntimeError(f"Overpass could not finish the query for this area ({heavy[0]}). "
                                "Try a smaller area or a lighter layer such as highways.")
 
