@@ -132,9 +132,16 @@ def _blend(canvas, colour, alpha, mode):
     """Paints one layer onto the canvas: `colour` (one colour, or one per pixel) wherever `alpha`
     says how strongly. "multiply" darkens what is below instead of covering it, the usual way to
     lay a hillshade's shadows onto colours."""
-    a = alpha[..., None]
-    top = canvas * colour if mode == "multiply" else colour
-    canvas[:] = canvas * (1 - a) + top * a
+    # Only the pixels the layer touches, in float32: whole-canvas float64 temporaries of a thin
+    # outline took ~350 MB at 2048 px and crashed the 512 MB host (HTTP 502, 2026-12-08).
+    mask = alpha > 0
+    if not mask.any():
+        return
+    a = alpha[mask].astype(np.float32)[:, None]
+    below = canvas[mask]
+    colour = colour[mask] if np.ndim(colour) == 3 else colour   # one colour per pixel, or one for all
+    top = below * colour if mode == "multiply" else colour
+    canvas[mask] = below * (1 - a) + top * a
 
 
 def composite_layers(base_geojson_path, layers, tag="", max_size=MAX_SIZE, extent=None):
