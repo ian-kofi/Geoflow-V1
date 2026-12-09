@@ -124,24 +124,32 @@ def _load_picture(path, bounds, extent, size):
         px0, px1, py0, py1 = px0 / factor, px1 / factor, py0 / factor, py1 / factor
 
     out = np.asarray(img.transform((width, height), _EXTENT, (px0, py0, px1, py1), resample=_BICUBIC,
-                                   fillcolor=(0, 0, 0, 0)), dtype=np.float32) / 255.0
-    return out[..., :3], out[..., 3]
+                                   fillcolor=(0, 0, 0, 0)))
+    del img
+    # Colours stay 0-255 bytes (_blend scales them strip by strip): a float copy is 45 MB at 2048 px
+    return out[..., :3], out[..., 3].astype(np.float32) / 255.0
 
 
 def _blend(canvas, colour, alpha, mode):
     """Paints one layer onto the canvas: `colour` (one colour, or one per pixel) wherever `alpha`
     says how strongly. "multiply" darkens what is below instead of covering it, the usual way to
     lay a hillshade's shadows onto colours."""
-    # Only the pixels the layer touches, in float32: whole-canvas float64 temporaries of a thin
-    # outline took ~350 MB at 2048 px and crashed the 512 MB host (HTTP 502, 2026-12-08).
-    mask = alpha > 0
-    if not mask.any():
-        return
-    a = alpha[mask].astype(np.float32)[:, None]
-    below = canvas[mask]
-    colour = colour[mask] if np.ndim(colour) == 3 else colour   # one colour per pixel, or one for all
-    top = below * colour if mode == "multiply" else colour
-    canvas[mask] = below * (1 - a) + top * a
+    # In strips of rows, only the pixels the layer touches, in float32: whole-canvas float64
+    # temporaries took ~350 MB at 2048 px and crashed the 512 MB host (HTTP 502, 2026-12-08).
+    per_pixel = np.ndim(colour) == 3   # one colour per pixel, or one for all
+    for r0 in range(0, canvas.shape[0], 256):
+        rows = slice(r0, r0 + 256)
+        mask = alpha[rows] > 0
+        if not mask.any():
+            continue
+        strip = canvas[rows]   # a view: writing to it paints the canvas
+        a = alpha[rows][mask].astype(np.float32)[:, None]
+        below = strip[mask]
+        col = colour[rows][mask] if per_pixel else colour
+        if col.dtype == np.uint8:   # a picture's colours come as bytes
+            col = col.astype(np.float32) / 255.0
+        top = below * col if mode == "multiply" else col
+        strip[mask] = below * (1 - a) + top * a
 
 
 def composite_layers(base_geojson_path, layers, tag="", max_size=MAX_SIZE, extent=None):
@@ -243,8 +251,11 @@ def composite_layers(base_geojson_path, layers, tag="", max_size=MAX_SIZE, exten
         if pictures and layer is pictures[-1] and base_gdf is not None:
             # Once the pictures are down, dim them outside the outline so the place stands out.
             # Only where they cover: pictures already cut to the outline keep a clean page round them.
-            dim = 1 - (1 - OUTSIDE_DIM) * painted[~inside]
-            canvas[~inside] *= dim[:, None]
+            for r0 in range(0, height, 256):   # in strips, as _blend does, to keep memory low
+                rows = slice(r0, r0 + 256)
+                outside = ~inside[rows]
+                strip = canvas[rows]
+                strip[outside] *= (1 - (1 - OUTSIDE_DIM) * painted[rows][outside])[:, None]
     Image.fromarray((np.clip(canvas, 0, 1) * 255).astype(np.uint8)).save(output_path)
     print(f"Composite saved: {output_path} ({width}x{height})")
     return output_filename
